@@ -1,0 +1,69 @@
+/// Shared layout mixins for UI Kit components.
+///
+/// @group shared
+
+@use 'tokens' as *;
+
+// ============================================
+// Fluid center
+// ============================================
+
+// Breakpoint at which two $min-column children + a typical gap no longer fit
+// side-by-side. Below this the layout stacks and we switch to centered text.
+// 2 × 18rem + ~4rem gap ≈ 40rem.
+$_stacking-threshold: $min-column * 2 + 4rem;
+
+/// Centre a flex child that may wrap to full width — **parent-side** mixin.
+///
+/// Apply this to the `flex-wrap: wrap` **container**, not the child.
+///
+/// **Problem:** In a two-column `flex-wrap: wrap` layout, each side is
+/// start-aligned. When the container narrows and children wrap to their own
+/// line, they stretch to full width — but their content sits flush-start,
+/// leaving an awkward void on the inline-end side.
+///
+/// **Why not `margin-inline: auto` on the child?** In flexbox, `flex-grow`
+/// consumes free space *before* auto margins can claim it. Even after
+/// `max-inline-size` clamps the item, browsers do not redistribute the
+/// clamped-off space to auto margins — they resolve to 0.
+///
+/// **Solution:** Set `justify-content: center` on the **parent** and make it
+/// an inline-size container. `justify-content` positions items within whatever
+/// free space remains *after* flex sizing + max clamping. When two items share
+/// a line and flex-grow fills it, free space = 0 and centering has no visible
+/// effect. When one item wraps to its own line and gets clamped by
+/// `max-inline-size`, the remaining space is distributed equally → the item
+/// centres. A `@container` query on the child switches `text-align` to
+/// `center` only when the parent is narrow enough for stacking — layout
+/// itself stays intrinsically fluid (no breakpoints for stacking).
+///
+/// Pair with `fluid-center-child($max)` on the item that should cap + center.
+///
+/// @access public
+@mixin fluid-center-parent {
+  justify-content: center;
+  container-type: inline-size;
+}
+
+/// Cap a flex child's inline size so it centres when wrapped.
+///
+/// Apply to individual children inside a `fluid-center-parent` container.
+/// The cap has no visual effect in two-column mode (the item is narrower
+/// than `$max` anyway); when the child wraps to its own line, the cap
+/// limits its width and the parent's `justify-content: center` centres it.
+/// Text alignment switches to `center` only when the parent container is
+/// narrow enough that children stack (below `$_stacking-threshold`).
+///
+/// @param {Length} $max [$measure-half] - Maximum inline size of the block
+/// @access public
+@mixin fluid-center-child($max: $measure-half) {
+  max-inline-size: $max;
+
+  // Default: left-aligned text (two-column mode)
+  text-align: start;
+
+  // When parent is narrow → children stacked → centre text
+  @container (max-width: #{$_stacking-threshold}) {
+    text-align: center;
+  }
+}

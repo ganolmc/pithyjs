@@ -1,0 +1,35 @@
+# @pithyjs/store
+
+## 0.2.0-beta.3
+
+### Minor Changes
+
+- 25bb098: `Store` gains `flush()`, which writes the save the debounce is holding back and writes nothing when no save is pending, and `hasPendingSave()`, which is true from an edit until its save lands, including while the write is in flight and after it fails. Unlike `persist()`, `flush()` never writes a state that no edit produced.
+
+  A failed save no longer blocks the ones after it. Before, once one `flush()` or `persist()` rejected, every later `flush()` and `persist()` rejected with the same error and the next debounced save never reached the adapter, so nothing was saved again until reload. Each later save now retries.
+
+  A save that failed after it was cancelled no longer comes back. Before, when `cancel()` ran (as `destroy()` and `heal()` do) while a write was in flight and that write then failed, the store put the cancelled state back as pending, and the next `flush()` or `persist()` wrote it.
+
+  Adapters gain an optional `saveIf(state, expected)`, implemented by `MemoryAdapter` and `BrowserAdapter`: the same rotating write as `save()`, done in one transaction and only while `expected(primary)` holds for the primary as stored. It returns whether it wrote.
+
+  `mutate()` takes `persist: false` to commit a change without scheduling a save, for state that is already in storage or must not be written by itself.
+
+## 0.1.1-beta.2
+
+### Patch Changes
+
+- c5b0c60: `@pithyjs/store` and `@pithyjs/ssr` are now published. A static export (`pithy-ssg`) from packages installed off npm now renders what it renders inside this monorepo. It evaluates every `@pithyjs` module in Vite's own runner, so `loadJITCompiler()` and the app share one copy of the compiler, and `pithySSR()` does the same for dev SSR. `@pithyjs/ssr` lists `parse5` and `happy-dom` 20 as required peers: the export needs both, and happy-dom 15 left `{{ }}` inside a nested `<For>` unrendered. It now requires Node 20.19+ or 22.12+, where `require()` can load happy-dom 20, which is ESM-only. `pithySSR()` initializes the compiler and design system once per dev server rather than once per process, so a restarted server no longer renders without them. `@pithyjs/design-system` exports the `typography`, `layout` and `iconography` `_generated/tokens` stylesheets that ui-kit's SCSS uses. `@pithyjs/ui-kit` exports `shared/tokens` and `shared/feedback-tone` for app SCSS, and `AlertDialog` and `FilePicker` take their styles from `@pithyjs/ui-kit/styles` like every other component, so Node can import `@pithyjs/ui-kit`. Every package's source maps now embed its TypeScript sources, so Vite no longer warns about missing files; this adds about a third to each unpacked `dist`. `@pithyjs/compiler`'s bundled template parser no longer points at a source map it does not ship.
+
+## 0.1.1-beta.1
+
+### Patch Changes
+
+- Updated dependencies [2cccf68]
+  - @pithyjs/signals@0.1.0-beta.2
+
+## 0.1.1-beta.0
+
+### Patch Changes
+
+- Updated dependencies [948059a]
+  - @pithyjs/signals@0.1.0-beta.1

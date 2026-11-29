@@ -1,0 +1,194 @@
+{
+  "kind": "component",
+  "id": "ui.contact-section",
+  "name": "ContactSection",
+  "displayName": "Contact Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "mail",
+  "bidi": true,
+  "description": "Contact information section with semantic address element, contact details, and form placeholder. Children projected into form area for V0.2 forms or external embeds.",
+
+  "props": [
+    {
+      "name": "heading",
+      "reactive": true,
+      "label": "Heading",
+      "type": "string | Signal<string>",
+      "default": "Contact Us",
+      "placeholder": "Get in touch",
+      "description": "Section heading text"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 2,
+      "description": "Heading level for semantic correctness"
+    },
+    {
+      "name": "description",
+      "reactive": true,
+      "label": "Description",
+      "type": "string | Signal<string>",
+      "placeholder": "We'd love to hear from you. Reach out anytime.",
+      "description": "Section description below heading"
+    },
+    {
+      "name": "contacts",
+      "reactive": true,
+      "label": "Contacts",
+      "type": "ContactInfo[] | Signal<ContactInfo[]>",
+      "placeholder": [
+        {
+          "label": "Email",
+          "value": "hello@example.com",
+          "href": "mailto:hello@example.com",
+          "icon": "mail"
+        },
+        {
+          "label": "Phone",
+          "value": "+1 (555) 010-0000",
+          "href": "tel:+15550100000",
+          "icon": "phone"
+        },
+        {
+          "label": "Address",
+          "value": "123 Main St, Suite 100, San Francisco, CA 94103",
+          "icon": "map-pin"
+        }
+      ],
+      "description": "Array of contact items with label, value, optional icon and href",
+      "itemSchema": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Contact method label (e.g. 'Email', 'Phone')"
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "Contact value (e.g. 'hello@example.com')"
+        },
+        "icon": {
+          "type": "string",
+          "editor": { "type": "icon" },
+          "description": "Optional icon name"
+        },
+        "href": {
+          "type": "string",
+          "description": "Optional link href (e.g. 'mailto:', 'tel:')"
+        }
+      }
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "xl",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "form",
+      "displayName": "Form",
+      "description": "Contact form rendered beside the contact info.",
+      "accepts": ["ui.form"],
+      "max": 1
+    }
+  ],
+
+  "tokens": {
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)"
+  },
+
+  "spacing": {
+    "heading-to-description": "--space-sm (close friends — heading and description)",
+    "description-to-contacts": "--space-lg (acquaintances — different content groups)",
+    "info-to-form": "--space-xl (strangers — contact info side and form side)",
+    "contact-items": "--space-sm (close friends — between contact list items)",
+    "icon-to-value": "--space-xs (lovers — icon and contact value)"
+  },
+
+  "designGuidance": {
+    "surface": "Contact section has no background — it relies on the page surface. The form/content side (projected children) should provide its own surface treatment (e.g. --color-surface-variant background with --radius-md).",
+    "depth": "No shadows on the section. Depth comes from the two-column layout and the contrast between the info side (text) and form side (contained card).",
+    "borders": "No section borders. Contact links use --color-text at rest with hover transition to --color-primary + underline.",
+    "interactivity": "Contact links are interactive — color transition on hover (motion-safe). Icons are decorative. The form side should contain interactive content (email button, form embed).",
+    "bestPractices": [
+      "Always provide href for actionable contacts — mailto: for email, tel: for phone",
+      "Form side should use a surface-variant background card, not a dashed wireframe placeholder",
+      "If no form is available, show a 'Send us a message' card with an email link — never show empty/wireframe states",
+      "Contact items use semantic <address> + <ul> — do not replace with divs",
+      "Two-column layout stacks on narrow viewports — design both orientations"
+    ]
+  },
+
+  "constraints": [
+    "Contact info rendered in semantic <address> element",
+    "href on contacts should use proper protocols (mailto:, tel:)",
+    "Children projected into form placeholder area (right side)",
+    "Layout uses flex-wrap with min-column tokens — stacks naturally when container is too narrow for two columns",
+    "Container uses fluid-center-parent (justify-content: center) and info side uses fluid-center-child (max-inline-size) — info block centers when wrapped to full width; form absorbs remaining space in two-column mode so centering has no effect",
+    "With an empty form slot the form area is hidden and the info column centers at content width, with centered contact rows"
+  ],
+
+  "a11y": [
+    "Renders semantic <section> element with aria-labelledby linked to heading",
+    "Uses <address> element for contact information",
+    "Contact links use proper href protocols for assistive tech",
+    "Icons are decorative (aria-hidden=true)",
+    "Contact list uses semantic <ul>/<li> markup",
+    "Contact list carries an explicit role=\"list\" because u-list-reset applies list-style: none !important, which strips list semantics in Safari/VoiceOver — the attribute is load-bearing, not redundant, and must not be removed",
+    "A contact's label reaches assistive tech by TWO different mechanisms, chosen by whether the value is a link. A linked value is an <a>, a nameable role, so it takes aria-label=\"Label: value\". A value with no usable href (an address, or an href rejected by isSafeHref) is a <span> — role=generic, where ARIA-in-HTML PROHIBITS naming and browsers discard aria-label — so its label is a visually hidden <span class=\"u-sr-only\"> instead. Do not unify these on aria-label: on the span it is inert, and the label is silently lost. axe does not flag it, because a prohibited name is discarded rather than reported"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "contact",
+      "get in touch",
+      "reach us",
+      "contact form",
+      "contact info",
+      "contact details"
+    ],
+    "avoid": [
+      "div for contact info — use ContactSection with contacts array",
+      "links without proper protocol — use mailto: for email, tel: for phone"
+    ],
+    "patterns": [
+      "Basic contact: <ContactSection contacts=\"contactItems\"/>",
+      "With form placeholder: <ContactSection contacts=\"contactItems\"><p>Form coming in V0.2</p></ContactSection>",
+      "Custom heading: <ContactSection heading=\"'Get in Touch'\" description=\"'We would love to hear from you'\" contacts=\"contactItems\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-contact",
+      "title": "Contact section with details",
+      "pithy": "<ContactSection contacts=\"[{label:'Email',value:'hi@example.com',href:'mailto:hi@example.com',icon:'mail'}]\"/>",
+      "assertions": [
+        "renders <section>",
+        "<address> element present",
+        "contact link with mailto:"
+      ]
+    }
+  ]
+}

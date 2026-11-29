@@ -1,0 +1,15 @@
+/// Fluid Spacing System Styles
+/// Entry point for CSS-only spacing usage
+///
+/// @example
+///   @use '@pithyjs/design-system/spacing/styles';
+///
+/// @example
+///   // Or import individual files
+///   @use '@pithyjs/design-system/spacing/styles/tokens';
+///   @use '@pithyjs/design-system/spacing/styles/utilities';
+///
+/// @group spacing
+
+@forward 'tokens';
+@forward 'utilities';

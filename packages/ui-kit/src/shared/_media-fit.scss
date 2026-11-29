@@ -1,0 +1,63 @@
+/// Slot media sizing — resolves the `data-media-fit` the renderer stamps from a
+/// slot's PIDL `media` field. Geometry lives here (fluid, token-driven); the
+/// Image's own `fit` prop controls pixel-fill within that geometry.
+/// @group shared
+
+@mixin _img-fill($object-fit) {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: $object-fit;
+}
+
+[data-media-fit='fill'] {
+  &.ui-image,
+  .ui-image {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  &.ui-image .ui-image-img,
+  .ui-image .ui-image-img {
+    @include _img-fill(cover);
+  }
+}
+
+[data-media-fit='fit'] {
+  &.ui-image,
+  .ui-image {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  &.ui-image .ui-image-img,
+  .ui-image .ui-image-img {
+    @include _img-fill(contain);
+  }
+}
+
+[data-media-fit='logo'] {
+  &.ui-image,
+  .ui-image {
+    block-size: var(--icon-size-lg);
+    inline-size: auto;
+    max-inline-size: 100%;
+    flex-shrink: 0;
+  }
+  &.ui-image .ui-image-img,
+  .ui-image .ui-image-img {
+    block-size: 100%;
+    inline-size: auto;
+    object-fit: contain;
+  }
+}
+
+[data-media-fit='avatar'] {
+  &.ui-image,
+  .ui-image {
+    aspect-ratio: 1;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  &.ui-image .ui-image-img,
+  .ui-image .ui-image-img {
+    @include _img-fill(cover);
+  }
+}

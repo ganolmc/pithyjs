@@ -1,0 +1,824 @@
+/// Border Utility Classes
+/// Utility classes for applying border tokens
+///
+/// These utilities use CSS custom properties from the border token system.
+/// Values automatically adapt when switching presets (minimal, subtle, standard, strong).
+///
+/// @group borders
+/// @requires {function} border - Provides semantic border CSS var()
+/// @requires {function} border-width - Provides width CSS var() with fallbacks
+/// @requires {function} border-style - Provides style CSS var() with fallbacks
+///
+/// @example scss - Semantic usage
+///   <div class="u-border-card">Card with semantic border</div>
+///   <input class="u-border-control">Input with control border</input>
+///
+/// @example scss - Width utilities
+///   <div class="u-border-thin">Thin border all around</div>
+///   <div class="u-border-t-hairline">Hairline top border only</div>
+///
+/// @example scss - Divide utilities
+///   <ul class="u-divide-y">Horizontal dividers between items</ul>
+
+@use 'sass:map';
+@use 'tokens' as *;
+
+// ============================================
+// Configuration
+// ============================================
+
+/// Semantic border names for utility generation
+/// @type List
+/// @access private
+$_semantic-borders: (
+  divider,
+  card,
+  control,
+  control-hover,
+  control-focus,
+  control-disabled,
+  focus-ring,
+  error,
+  success,
+  warning,
+  info
+);
+
+/// Border width sizes mapped to CSS var function
+/// @type Map
+/// @access private
+$_border-width-sizes: (
+  none: 0,
+  hairline: border-width(hairline),
+  thin: border-width(thin),
+  medium: border-width(medium),
+  thick: border-width(thick),
+);
+
+/// Border style types mapped to CSS var function
+/// @type Map
+/// @access private
+$_border-style-types: (
+  none: none,
+  solid: border-style(solid),
+  dashed: border-style(dashed),
+  dotted: border-style(dotted),
+  double: border-style(double),
+);
+
+/// Side configurations for directional utilities
+/// @type Map
+/// @access private
+$_border-sides: (
+  t: border-top,
+  r: border-right,
+  b: border-bottom,
+  l: border-left,
+);
+
+/// Side configurations for width-only utilities
+/// @type Map
+/// @access private
+$_border-width-sides: (
+  t: border-top-width,
+  r: border-right-width,
+  b: border-bottom-width,
+  l: border-left-width,
+);
+
+// ============================================
+// Semantic Border Utilities
+// ============================================
+
+/// Semantic border utilities apply the full border shorthand
+/// @example
+///   <div class="u-border-divider">Divider border</div>
+///   <div class="u-border-card">Card border</div>
+///   <input class="u-border-control">Control border</input>
+///   <div class="u-border-error">Error state border</div>
+
+@each $semantic in $_semantic-borders {
+  .u-border-#{$semantic} {
+    border: border($semantic) !important;
+  }
+}
+
+// ============================================
+// Width Utilities (All Sides)
+// ============================================
+
+/// Width utilities apply border-width to all four sides.
+/// Non-none sizes also set border-style: solid and border-color: var(--color-border)
+/// as sensible defaults. Override with u-border-style-* or u-border-color-* as needed.
+/// @example
+///   <div class="u-border-none">No border</div>
+///   <div class="u-border-hairline">1px solid border (default style + color)</div>
+///   <div class="u-border-thin u-border-style-dashed">2px dashed border</div>
+///   <div class="u-border-medium">3px solid border (default style + color)</div>
+///   <div class="u-border-thick u-border-color-accent">4px solid accent border</div>
+
+@each $size, $value in $_border-width-sizes {
+  .u-border-#{$size} {
+    border-width: #{$value} !important;
+    @if $size != none {
+      border-style: solid;
+      border-color: var(--color-border);
+    }
+  }
+}
+
+// ============================================
+// Style Utilities
+// ============================================
+
+/// Style utilities apply border-style to all four sides
+/// @example
+///   <div class="u-border-style-solid">Solid border style</div>
+///   <div class="u-border-style-dashed">Dashed border style</div>
+///   <div class="u-border-style-dotted">Dotted border style</div>
+///   <div class="u-border-style-double">Double border style</div>
+
+@each $style, $value in $_border-style-types {
+  .u-border-style-#{$style} {
+    border-style: #{$value} !important;
+  }
+}
+
+// ============================================
+// Side-Specific Width Utilities
+// ============================================
+
+/// Side utilities apply border to specific edges
+/// Resets all borders first, then applies only to the specified side
+///
+/// Sides:
+/// - `t` (top): top border
+/// - `r` (right): right border
+/// - `b` (bottom): bottom border
+/// - `l` (left): left border
+///
+/// @example
+///   <div class="u-border-t-thin">Thin top border only</div>
+///   <div class="u-border-b-hairline">Hairline bottom border only</div>
+///   <div class="u-border-l-medium u-border-r-medium">Medium left and right</div>
+
+/// Map side abbreviations to full property names
+/// @type Map
+/// @access private
+$_side-properties: (
+  t: (
+    width: border-top-width,
+    style: border-top-style,
+    color: border-top-color,
+  ),
+  r: (
+    width: border-right-width,
+    style: border-right-style,
+    color: border-right-color,
+  ),
+  b: (
+    width: border-bottom-width,
+    style: border-bottom-style,
+    color: border-bottom-color,
+  ),
+  l: (
+    width: border-left-width,
+    style: border-left-style,
+    color: border-left-color,
+  ),
+);
+
+@each $side, $props in $_side-properties {
+  @each $size, $value in $_border-width-sizes {
+    .u-border-#{$side}-#{$size} {
+      @if $size == none {
+        // Remove border on this side only
+        #{map.get($props, width)}: 0 !important;
+      } @else {
+        // Apply border to this side only (doesn't affect other sides)
+        #{map.get($props, width)}: #{$value} !important;
+        #{map.get($props, style)}: solid !important;
+        #{map.get($props, color)}: var(--color-border) !important;
+      }
+    }
+  }
+}
+
+// ============================================
+// Side-Specific Semantic Utilities
+// ============================================
+
+/// Side-specific semantic utilities apply semantic borders to specific edges
+/// @example
+///   <div class="u-border-t-divider">Divider on top edge</div>
+///   <div class="u-border-b-card">Card border on bottom</div>
+///   <div class="u-border-l-error">Error border on left</div>
+
+@each $side, $property in $_border-sides {
+  @each $semantic in $_semantic-borders {
+    .u-border-#{$side}-#{$semantic} {
+      #{$property}: border($semantic) !important;
+    }
+  }
+}
+
+// ============================================
+// Axis Utilities
+// ============================================
+
+/// Horizontal axis (left and right) width utilities
+/// Only affects left and right borders, doesn't change top/bottom
+/// @example
+///   <div class="u-border-x-thin">Thin borders on left and right only</div>
+
+@each $size, $value in $_border-width-sizes {
+  .u-border-x-#{$size} {
+    @if $size == none {
+      // Remove left and right borders only
+      border-left-width: 0 !important;
+      border-right-width: 0 !important;
+    } @else {
+      // Apply to left and right only (doesn't affect top/bottom)
+      border-left-width: #{$value} !important;
+      border-right-width: #{$value} !important;
+      border-left-style: solid !important;
+      border-right-style: solid !important;
+      border-left-color: var(--color-border) !important;
+      border-right-color: var(--color-border) !important;
+    }
+  }
+}
+
+/// Vertical axis (top and bottom) width utilities
+/// Only affects top and bottom borders, doesn't change left/right
+/// @example
+///   <div class="u-border-y-thin">Thin borders on top and bottom only</div>
+
+@each $size, $value in $_border-width-sizes {
+  .u-border-y-#{$size} {
+    @if $size == none {
+      // Remove top and bottom borders only
+      border-top-width: 0 !important;
+      border-bottom-width: 0 !important;
+    } @else {
+      // Apply to top and bottom only (doesn't affect left/right)
+      border-top-width: #{$value} !important;
+      border-bottom-width: #{$value} !important;
+      border-top-style: solid !important;
+      border-bottom-style: solid !important;
+      border-top-color: var(--color-border) !important;
+      border-bottom-color: var(--color-border) !important;
+    }
+  }
+}
+
+// ============================================
+// Logical Property Utilities (i18n Support)
+// ============================================
+// These utilities adapt to writing direction (LTR/RTL) and writing mode.
+// Use these instead of physical properties (t/r/b/l/x/y) for i18n-aware layouts.
+//
+// Mapping in LTR horizontal writing:
+//   inline       = left + right
+//   block        = top + bottom
+//   inline-start = left
+//   inline-end   = right
+//   block-start  = top
+//   block-end    = bottom
+//
+// In RTL, inline-start/end are swapped automatically.
+
+/// Inline axis (horizontal in LTR) width utilities
+/// Adapts to writing direction - use instead of .u-border-x-* for i18n
+/// @example
+///   <div class="u-border-inline-thin">Borders on inline axis</div>
+
+@each $size, $value in $_border-width-sizes {
+  .u-border-inline-#{$size} {
+    @if $size == none {
+      border-inline-width: 0 !important;
+    } @else {
+      border-inline-width: #{$value} !important;
+      border-inline-style: solid !important;
+      border-inline-color: var(--color-border) !important;
+    }
+  }
+}
+
+/// Block axis (vertical in horizontal writing) width utilities
+/// Adapts to writing mode - use instead of .u-border-y-* for i18n
+/// @example
+///   <div class="u-border-block-thin">Borders on block axis</div>
+
+@each $size, $value in $_border-width-sizes {
+  .u-border-block-#{$size} {
+    @if $size == none {
+      border-block-width: 0 !important;
+    } @else {
+      border-block-width: #{$value} !important;
+      border-block-style: solid !important;
+      border-block-color: var(--color-border) !important;
+    }
+  }
+}
+
+/// Logical edge properties map for generating edge-specific utilities
+/// @type Map
+/// @access private
+$_logical-edges: (
+  inline-start: (
+    width: border-inline-start-width,
+    style: border-inline-start-style,
+    color: border-inline-start-color,
+  ),
+  inline-end: (
+    width: border-inline-end-width,
+    style: border-inline-end-style,
+    color: border-inline-end-color,
+  ),
+  block-start: (
+    width: border-block-start-width,
+    style: border-block-start-style,
+    color: border-block-start-color,
+  ),
+  block-end: (
+    width: border-block-end-width,
+    style: border-block-end-style,
+    color: border-block-end-color,
+  ),
+);
+
+/// Logical edge utilities (inline-start, inline-end, block-start, block-end)
+/// These adapt to writing direction and mode for proper i18n support
+/// @example
+///   <div class="u-border-inline-start-thin">Border at inline start (left in LTR)</div>
+///   <div class="u-border-block-end-medium">Border at block end (bottom in horizontal)</div>
+
+@each $edge, $props in $_logical-edges {
+  @each $size, $value in $_border-width-sizes {
+    .u-border-#{$edge}-#{$size} {
+      @if $size == none {
+        #{map.get($props, width)}: 0 !important;
+      } @else {
+        #{map.get($props, width)}: #{$value} !important;
+        #{map.get($props, style)}: solid !important;
+        #{map.get($props, color)}: var(--color-border) !important;
+      }
+    }
+  }
+}
+
+// ============================================
+// Divide Utilities
+// ============================================
+
+/// Divide utilities add borders between child elements
+/// Uses CSS > * + * selector pattern
+///
+/// @example
+///   <ul class="u-divide-y">
+///     <li>Item 1</li>
+///     <li>Item 2</li>  <!-- has border-top -->
+///     <li>Item 3</li>  <!-- has border-top -->
+///   </ul>
+
+/// Vertical divide (horizontal lines between stacked items)
+@each $size, $value in $_border-width-sizes {
+  @if $size != none {
+    .u-divide-y-#{$size} > * + * {
+      border-top-width: #{$value};
+      border-top-style: solid;
+      border-top-color: var(--color-divider);
+    }
+  }
+}
+
+/// Horizontal divide (vertical lines between inline items)
+@each $size, $value in $_border-width-sizes {
+  @if $size != none {
+    .u-divide-x-#{$size} > * + * {
+      border-left-width: #{$value};
+      border-left-style: solid;
+      border-left-color: var(--color-divider);
+    }
+  }
+}
+
+/// Default divide utilities (uses hairline width)
+.u-divide-y > * + * {
+  border-top: border(divider);
+}
+
+.u-divide-x > * + * {
+  border-left: border(divider);
+}
+
+// ============================================
+// Ring Utilities (Box-Shadow Based)
+// ============================================
+// Tailwind-inspired ring utilities using box-shadow
+// Zero layout shift, supports offset for gap effect
+// Uses $ring-widths, $ring-offsets, $ring-colors from tokens
+
+// --------------------------------------------
+// Base Ring Utility
+// --------------------------------------------
+
+/// Apply ring on focus
+/// Uses the combined --ring variable for offset + ring shadow
+/// @example
+///   <button class="u-ring">Button with focus ring</button>
+
+.u-ring {
+  --ring-offset: 0px; // No gap by default
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: ring() !important;
+  }
+}
+
+/// Apply ring immediately (not just on focus)
+/// @example
+///   <div class="u-ring-visible">Always visible ring</div>
+
+.u-ring-visible {
+  --ring-offset: 0px; // No gap by default
+  box-shadow: ring() !important;
+}
+
+// --------------------------------------------
+// Ring Width Utilities
+// --------------------------------------------
+
+/// Ring width utilities - set --ring-width locally
+/// @example
+///   <button class="u-ring u-ring-sm">Small ring</button>
+///   <button class="u-ring u-ring-md">Medium ring</button>
+///   <button class="u-ring u-ring-lg">Large ring</button>
+
+@each $size, $value in $ring-widths {
+  @if $size == default or $size == none {
+    // Skip - .u-ring uses default width, and ring-none is not provided
+    // (removing focus indicators violates WCAG 2.4.7)
+  } @else {
+    .u-ring-#{$size} {
+      --ring-width: #{$value};
+    }
+  }
+}
+
+// --------------------------------------------
+// Ring Offset Utilities
+// --------------------------------------------
+
+/// Ring offset utilities - set --ring-offset locally
+/// Creates a gap between the element and the ring
+/// @example
+///   <button class="u-ring u-ring-offset">Default offset</button>
+///   <button class="u-ring u-ring-offset-sm">Small offset</button>
+///   <button class="u-ring u-ring-offset-md">Medium offset</button>
+
+@each $size, $value in $ring-offsets {
+  @if $size == default {
+    .u-ring-offset {
+      --ring-offset: #{$value};
+    }
+  } @else if $size == none {
+    .u-ring-offset-none {
+      --ring-offset: 0px;
+    }
+  } @else {
+    .u-ring-offset-#{$size} {
+      --ring-offset: #{$value};
+    }
+  }
+}
+
+// --------------------------------------------
+// Ring Color Utilities
+// --------------------------------------------
+
+/// Ring color utilities - set --ring-color locally
+/// @example
+///   <button class="u-ring u-ring-primary">Primary colored ring</button>
+///   <button class="u-ring u-ring-danger">Danger colored ring</button>
+
+@each $color, $value in $ring-colors {
+  @if $color == default {
+    // Default is already applied via --ring-color
+  } @else {
+    .u-ring-#{$color} {
+      --ring-color: #{$value};
+    }
+  }
+}
+
+// --------------------------------------------
+// Ring Offset Color Utilities
+// --------------------------------------------
+
+/// Ring offset color utilities - set --ring-offset-color locally
+/// Useful when the ring is over a non-surface background
+/// @example
+///   <button class="u-ring u-ring-offset u-ring-offset-color-primary">
+///     Ring with primary-colored offset
+///   </button>
+
+$_ring-offset-color-options: (
+  'surface': var(--color-surface),
+  'surface-raised': var(--color-surface-variant),
+  // NOT `--color-overlay`: that is `oklch(0% 0 0)` — pure black in BOTH modes,
+  // because it is the modal-scrim base meant to be used with alpha (BACKLOG #10).
+  // As a ring OFFSET it would paint opaque black behind the ring in light mode.
+  // `--color-surface-dim` is the real, mode-aware dim surface (92% light / 8% dark),
+  // which is what "the element sits on a dimmed backdrop" actually means here.
+  'surface-overlay': var(--color-surface-dim),
+  'transparent': transparent,
+);
+
+@each $name, $value in $_ring-offset-color-options {
+  .u-ring-offset-color-#{$name} {
+    --ring-offset-color: #{$value};
+  }
+}
+
+// --------------------------------------------
+// Inset Ring Utilities
+// --------------------------------------------
+
+/// Inset ring - ring appears inside the element
+/// @example
+///   <div class="u-ring-inset">Inset ring on focus</div>
+
+.u-ring-inset {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ring-width, 2px)
+      var(--ring-color, var(--color-focus-ring)) !important;
+  }
+}
+
+.u-ring-inset-visible {
+  box-shadow: inset 0 0 0 var(--ring-width, 2px)
+    var(--ring-color, var(--color-focus-ring)) !important;
+}
+
+// ============================================
+// Border Color Utilities
+// ============================================
+
+/// Border color utilities using semantic colors
+/// @type Map
+/// @access private
+$_border-colors: (
+  default: var(--color-border),
+  divider: var(--color-divider),
+  primary: var(--color-primary),
+  secondary: var(--color-secondary),
+  tertiary: var(--color-tertiary),
+  danger: var(--color-danger),
+  success: var(--color-success),
+  warning: var(--color-warning),
+  info: var(--color-info),
+  focus: var(--color-focus-ring),
+);
+
+@each $name, $color in $_border-colors {
+  .u-border-color-#{$name} {
+    border-color: #{$color} !important;
+  }
+}
+
+// ============================================
+// Reset Utility
+// ============================================
+
+/// Remove all borders
+.u-border-0 {
+  border: 0 !important;
+}
+
+/// Remove specific side borders
+@each $side, $property in $_border-sides {
+  .u-border-#{$side}-0 {
+    #{$property}: 0 !important;
+  }
+}
+
+// ============================================
+// Gradient Border Utilities
+// ============================================
+
+/// Gradient border utilities using the background-clip technique
+/// These create beautiful gradient borders without affecting layout
+///
+/// @example
+///   <div class="u-gradient-border-purple-pink">Purple to pink gradient border</div>
+///   <div class="u-gradient-border-primary-secondary">Theme gradient border</div>
+
+/// Gradient border preset utilities
+/// Uses the gradient-border mixin with preset gradients
+@each $name, $gradient in $gradient-presets {
+  .u-gradient-border-#{$name} {
+    @include gradient-border($gradient, thin, var(--color-surface));
+  }
+}
+
+/// Gradient border width modifiers
+/// Apply after the base gradient-border class
+.u-gradient-border-hairline {
+  border-width: border-width(hairline) !important;
+}
+
+.u-gradient-border-thin {
+  border-width: border-width(thin) !important;
+}
+
+.u-gradient-border-medium {
+  border-width: border-width(medium) !important;
+}
+
+.u-gradient-border-thick {
+  border-width: border-width(thick) !important;
+}
+
+/// Animated gradient border (shimmer effect)
+/// Creates a subtle animated gradient that shifts colors
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.u-gradient-border-animated {
+  border: border-width(thin) solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+        90deg,
+        var(--color-primary),
+        var(--color-secondary),
+        var(--color-tertiary),
+        var(--color-primary)
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    300% 100%;
+  animation: gradient-shift 3s ease infinite;
+  will-change: background-position;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+// ============================================
+// Responsive Border Utilities
+// ============================================
+
+/// Responsive border utilities use CSS clamp() to scale borders
+/// fluidly across viewport widths without media queries.
+///
+/// Ideal for:
+/// - Large display walls / kiosks
+/// - Responsive dashboards
+/// - Adaptive UIs that need proportional borders
+///
+/// @example
+///   <div class="u-border-responsive">Scales 2px-3px across viewports</div>
+///   <div class="u-border-responsive-strong">Scales 2px-4px for emphasis</div>
+
+/// Subtle responsive border (1px - 2px)
+/// Best for minimal, barely-there borders that scale subtly
+.u-border-responsive-subtle {
+  border: responsive-border-preset('subtle');
+}
+
+/// Standard responsive border (2px - 3px)
+/// General purpose fluid border for most use cases
+.u-border-responsive,
+.u-border-responsive-standard {
+  border: responsive-border-preset('standard');
+}
+
+/// Strong responsive border (2px - 4px)
+/// More prominent borders for data-heavy UIs
+.u-border-responsive-strong {
+  border: responsive-border-preset('strong');
+}
+
+/// Display responsive border (2px - 5px)
+/// For large screens, kiosks, and display walls
+.u-border-responsive-display {
+  border: responsive-border-preset('display');
+}
+
+// --------------------------------------------
+// Responsive Border Color Variants
+// --------------------------------------------
+
+/// Responsive borders with semantic colors
+.u-border-responsive-primary {
+  border: responsive-border-preset('standard', solid, var(--color-primary));
+}
+
+.u-border-responsive-secondary {
+  border: responsive-border-preset('standard', solid, var(--color-secondary));
+}
+
+.u-border-responsive-success {
+  border: responsive-border-preset('standard', solid, var(--color-success));
+}
+
+.u-border-responsive-warning {
+  border: responsive-border-preset('standard', solid, var(--color-warning));
+}
+
+.u-border-responsive-danger {
+  border: responsive-border-preset('standard', solid, var(--color-danger));
+}
+
+.u-border-responsive-info {
+  border: responsive-border-preset('standard', solid, var(--color-info));
+}
+
+// --------------------------------------------
+// Responsive Border Style Variants
+// --------------------------------------------
+
+/// Responsive dashed border
+.u-border-responsive-dashed {
+  border: responsive-border-preset('standard', dashed);
+}
+
+/// Responsive dotted border
+.u-border-responsive-dotted {
+  border: responsive-border-preset('standard', dotted);
+}
+
+// --------------------------------------------
+// Responsive Border Side Utilities
+// --------------------------------------------
+
+/// Top-only responsive border
+.u-border-responsive-t {
+  border: 0;
+  border-top: responsive-border-preset('standard');
+}
+
+/// Bottom-only responsive border
+.u-border-responsive-b {
+  border: 0;
+  border-bottom: responsive-border-preset('standard');
+}
+
+/// Left-only responsive border
+.u-border-responsive-l {
+  border: 0;
+  border-left: responsive-border-preset('standard');
+}
+
+/// Right-only responsive border
+.u-border-responsive-r {
+  border: 0;
+  border-right: responsive-border-preset('standard');
+}
+
+/// Horizontal (left + right) responsive border
+.u-border-responsive-x {
+  border: 0;
+  border-left: responsive-border-preset('standard');
+  border-right: responsive-border-preset('standard');
+}
+
+/// Vertical (top + bottom) responsive border
+.u-border-responsive-y {
+  border: 0;
+  border-top: responsive-border-preset('standard');
+  border-bottom: responsive-border-preset('standard');
+}
+
+// --------------------------------------------
+// Responsive Divide Utilities
+// --------------------------------------------
+
+/// Responsive vertical dividers between stacked items
+.u-divide-responsive-y > * + * {
+  border-top: responsive-border-preset('subtle');
+}
+
+/// Responsive horizontal dividers between inline items
+.u-divide-responsive-x > * + * {
+  border-left: responsive-border-preset('subtle');
+}

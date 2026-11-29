@@ -1,0 +1,15 @@
+/// Card organism styles
+/// Content container with named slots (media, header, body, footer),
+/// five variants, two orientations, and a pseudo-link overlay for
+/// full-card navigation.
+///
+/// @group organisms/content
+
+@forward 'card-tokens';
+@forward 'card-root';
+@forward 'card-variants';
+@forward 'card-slots';
+@forward 'card-horizontal';
+@forward 'card-overlay';
+@forward 'card-link';
+@forward 'card-states';

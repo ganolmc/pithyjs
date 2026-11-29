@@ -1,0 +1,41 @@
+{
+  "name": "@pithyjs/store",
+  "version": "0.2.0-beta.3",
+  "description": "General-purpose reactive state management with undo/redo and pluggable persistence for PithyJS",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.json && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "dev": "tsc --watch",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "@pithyjs/signals": "workspace:*"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.5",
+    "typescript": "^5.0.0",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/store"
+  },
+  "license": "MIT"
+}

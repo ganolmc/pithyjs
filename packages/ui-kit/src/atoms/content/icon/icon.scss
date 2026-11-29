@@ -1,0 +1,66 @@
+/// Icon component styles
+/// Accessible inline icon wrapper sized by design-system iconography tokens.
+/// Uses currentColor inheritance — zero raw values.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/iconography/_generated/tokens' as icon-tokens;
+@use '../mixins' as content;
+
+// ============================================
+// Base wrapper — inline icon container
+// ============================================
+
+.ui-icon {
+  // Inline-flex keeps icon inline with text while centering SVG content
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // Shrink-to-fit — default md size (overridden by u-icon-* utilities)
+  inline-size: icon-tokens.icon-size-var(md);
+  block-size: icon-tokens.icon-size-var(md);
+  // Inherit parent text color by default
+  color: currentColor;
+  // Ensure SVG children fill the container
+  line-height: 0;
+  // Clip overflow — fixed-size box should not leak content beyond its bounds
+  overflow: hidden;
+  // Prevent icon from shrinking in flex layouts
+  flex-shrink: 0;
+  // Optical alignment with adjacent text
+  vertical-align: middle;
+
+  // SVG children should fill the icon container.
+  // No fill/stroke override — SVGs control their own rendering:
+  //   Solid icons:   use fill="currentColor" (or inherit from parent color)
+  //   Outline icons: use fill="none" stroke="currentColor"
+  // This avoids CSS fill overriding SVG presentation attributes.
+  > svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+// ============================================
+// Size variants (from --icon-size-* tokens)
+// ============================================
+
+@each $level, $_value in icon-tokens.$size-tokens {
+  .u-icon-#{$level} {
+    inline-size: icon-tokens.icon-size-var($level);
+    block-size: icon-tokens.icon-size-var($level);
+  }
+}
+
+// ============================================
+// Color scheme (maps data-color to --color-* tokens)
+// ============================================
+
+@include content.color-scheme('.ui-icon');
+
+// ============================================
+// High Contrast (forced-colors + increased contrast)
+// ============================================
+
+@include content.forced-colors('.ui-icon');
+@include content.high-contrast('.ui-icon');

@@ -1,0 +1,37 @@
+/// Navbar container (flex row)
+/// @group organisms/navigation
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+
+// ============================================
+// Container (flex row)
+// ============================================
+
+.ui-navbar-container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  padding-inline: var(--space-lg);
+  padding-block: var(--control-padding-y-md);
+  min-inline-size: 0;
+  max-inline-size: map.get(layout.$container-breakpoints, 'xl');
+  margin-inline: auto;
+  position: relative;
+  z-index: var(--z-above);
+
+  @include a11y.motion-safe {
+    transition: padding-block var(--motion-duration-normal)
+      var(--motion-easing-standard);
+  }
+}
+
+.ui-navbar[data-density='compact'] .ui-navbar-container {
+  padding-block: var(--control-padding-y-sm);
+}
+
+.ui-navbar[data-density='comfortable'][data-scrolled='true']
+  .ui-navbar-container {
+  padding-block: var(--control-padding-y-sm);
+}

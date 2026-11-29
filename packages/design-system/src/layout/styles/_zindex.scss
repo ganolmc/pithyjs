@@ -1,0 +1,112 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.layout.zindex",
+///   "title": "Z-Index Layer Tokens",
+///   "category": "feature"
+/// }
+
+/// Z-Index Layer System
+/// Semantic z-index tokens with extensibility gaps.
+///
+/// @group layout
+
+@use 'sass:map';
+
+// ============================================
+// Configuration
+// ============================================
+
+/// Z-index layer values
+/// @type Map
+$_z-layers: (
+  base: 0,
+  raised: 10,
+  sticky: 20,
+  dropdown: 100,
+  popover: 150,
+  tooltip: 200,
+  toast: 300,
+  overlay: 400,
+  modal: 500,
+  critical: 600,
+);
+
+/// Z-index offset values
+/// @type Map
+$_z-offsets: (
+  below: -1,
+  above: 1,
+);
+
+// ============================================
+// Token Generation Mixin
+// ============================================
+
+/// Generate z-index CSS custom properties
+/// @output CSS custom properties for all z-index layers
+@mixin tokens {
+  :root {
+    @each $name, $value in $_z-layers {
+      --z-#{$name}: #{$value};
+    }
+
+    @each $name, $value in $_z-offsets {
+      --z-#{$name}: #{$value};
+    }
+  }
+}
+
+// ============================================
+// Utility Classes Mixin
+// ============================================
+
+/// Generate z-index utility classes
+/// @output Utility classes for all z-index layers
+@mixin utilities {
+  @each $name, $value in $_z-layers {
+    .u-z-#{$name} {
+      z-index: var(--z-#{$name}) !important;
+    }
+  }
+
+  @each $name, $value in $_z-offsets {
+    .u-z-#{$name} {
+      z-index: var(--z-#{$name}) !important;
+    }
+  }
+
+  .u-isolate {
+    isolation: isolate !important;
+  }
+}
+
+// ============================================
+// Helper Functions
+// ============================================
+
+/// Get z-index value by layer name
+/// @param {String} $layer - Layer name (base, modal, etc.)
+/// @return {Number} Z-index value
+@function z($layer) {
+  @if map.has-key($_z-layers, $layer) {
+    @return map.get($_z-layers, $layer);
+  }
+  @if map.has-key($_z-offsets, $layer) {
+    @return map.get($_z-offsets, $layer);
+  }
+  @error "Unknown z-index layer: #{$layer}";
+}
+
+/// Get z-index CSS variable reference
+/// @param {String} $layer - Layer name
+/// @return {String} CSS var() reference
+@function z-var($layer) {
+  @return var(--z-#{$layer});
+}
+
+// ============================================
+// Auto-include (default behavior)
+// ============================================
+
+@include tokens;
+@include utilities;

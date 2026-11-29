@@ -1,0 +1,143 @@
+/// Card slot styles — media, header, body, footer, eyebrow
+/// @group organisms/content
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Slots — media / header / body / footer
+// ============================================
+
+.ui-card-media {
+  overflow: hidden;
+  border-radius: inherit;
+  inline-size: 100%;
+  max-block-size: shared.$card-media-max-block;
+
+  > * {
+    display: block;
+    inline-size: 100%;
+  }
+
+  :where(img, video, picture, iframe, canvas) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: shared.$card-media-max-block;
+    object-fit: contain;
+  }
+}
+
+// An explicit aspect ratio locks the media box and crops to fill it.
+.ui-card-media[data-aspect] {
+  > * {
+    block-size: 100%;
+  }
+
+  :where(img, video, picture, iframe, canvas) {
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+// Vertical mode media bleed — negative-inset so media kisses the card's
+// inline + top edges while body padding below remains. The `data-orientation`
+// default is "vertical"; horizontal is handled inside the @container block.
+.ui-card[data-orientation='vertical']:not([data-padding='none'])
+  .ui-card-media {
+  margin-block-start: calc(-1 * var(--_card-padding));
+  margin-inline: calc(-1 * var(--_card-padding));
+  inline-size: calc(100% + 2 * var(--_card-padding));
+  max-inline-size: none;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+// Media → header/body gap boost — the layout's flex `gap: --space-sm` is
+// Close Friends spacing (great for header↔body), but a full-bleed image is a
+// distinct content cluster from the text block below it: Friends spacing
+// (--space-md). We supplement the flex gap so the total visual gap equals
+// --space-md without disturbing header↔body.
+.ui-card[data-orientation='vertical'] .ui-card-media + .ui-card-header,
+.ui-card[data-orientation='vertical'] .ui-card-media + .ui-card-body {
+  margin-block-start: calc(var(--space-md) - var(--space-sm));
+}
+
+// Aspect ratios
+.ui-card-media[data-aspect='1/1'] {
+  aspect-ratio: 1 / 1;
+}
+.ui-card-media[data-aspect='4/3'] {
+  aspect-ratio: 4 / 3;
+}
+.ui-card-media[data-aspect='16/9'] {
+  aspect-ratio: 16 / 9;
+}
+.ui-card-media[data-aspect='3/2'] {
+  aspect-ratio: 3 / 2;
+}
+.ui-card-media[data-aspect='21/9'] {
+  aspect-ratio: 21 / 9;
+}
+
+.ui-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs); // eyebrow ↔ title ↔ meta: Lovers / Close Friends
+}
+
+// Eyebrow — primary-colored, uppercase, letter-spaced kicker above the
+// heading. Mirrors the .ui-section-eyebrow pattern from section templates
+// so card-in-section consumers read as one editorial voice.
+.ui-card-eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: map.get(typo.$letter-spacings, 'widest');
+  text-transform: uppercase;
+  color: var(--color-primary);
+  // Tight rhythm: the eyebrow hugs the heading (Lovers spacing).
+  line-height: 1;
+}
+
+// Slide-in title underline for clickable cards — telegraphs "this card
+// navigates" on hover/focus-within. Parent-triggered: the card's hover
+// activates the heading's underline, not the heading's own :hover.
+// Only the FIRST heading lights up so multi-heading layouts stay clean.
+.ui-card[data-clickable='true']:not([data-disabled='true'])
+  .ui-card-header
+  :is(h1, h2, h3, h4, h5, h6):first-of-type {
+  display: inline-block;
+  max-inline-size: fit-content;
+  @include a11y.slide-underline($offset: -0.1em, $self-activate: false);
+}
+
+.ui-card[data-clickable='true']:not([data-disabled='true']):hover
+  .ui-card-header
+  :is(h1, h2, h3, h4, h5, h6):first-of-type,
+.ui-card[data-clickable='true']:not([data-disabled='true']):focus-within
+  .ui-card-header
+  :is(h1, h2, h3, h4, h5, h6):first-of-type {
+  @include a11y.slide-underline-active;
+}
+
+.ui-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // paragraph rhythm: Close Friends
+  min-inline-size: 0;
+}
+
+.ui-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  // Pin footer to the block-end of the layout column so grid-arranged cards
+  // line up at the base.
+  margin-block-start: auto;
+  padding-block-start: var(--space-sm);
+}

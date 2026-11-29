@@ -1,0 +1,46 @@
+/// FormField molecule — visible label + required indicator above a form atom.
+/// @group atoms/forms
+
+@use 'sass:map';
+@use '../../../shared/tokens' as shared;
+
+// ============================================
+// Wrapper
+// ============================================
+
+.ui-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  inline-size: 100%;
+}
+
+// ============================================
+// Label — size matches input font via shared control-font-sizes
+// ============================================
+
+.ui-form-field-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  line-height: var(--leading-normal);
+}
+
+@each $size in shared.$control-sizes {
+  .ui-form-field-label-#{$size} {
+    font-size: map.get(shared.$control-font-sizes, $size);
+  }
+}
+
+// ============================================
+// Required asterisk
+// ============================================
+
+.ui-form-field-required {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}

@@ -1,0 +1,639 @@
+/// Select component styles — custom dropdown
+/// Trigger button pattern with listbox dropdown, search filter,
+/// error shake, success state, and polished keyboard navigation.
+///
+/// Uses stable border-width to prevent layout shift on hover/focus.
+/// State changes only modify border-color; focus emphasis via box-shadow ring().
+///
+/// @group atoms/forms
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/borders/styles/tokens' as borders;
+@use '../../../shared/tokens' as shared;
+@use '../../../shared/form-animations' as form-anim;
+
+$dropdown-max-block: calc(var(--space-xl) * 4);
+
+// ============================================
+// Base wrapper
+// ============================================
+
+.ui-select {
+  display: inline-flex;
+  position: relative;
+  inline-size: 100%;
+
+  // Spinner inherits error/success color
+  @include form-anim.form-spinner-adaptive(
+    '.ui-select-loading .ui-select-trigger'
+  );
+}
+
+// ============================================
+// Trigger button — fully reset, looks like Input
+// ============================================
+
+.ui-select-trigger {
+  appearance: none;
+  border: borders.border(control);
+  background-color: var(--color-surface);
+  outline: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  inline-size: 100%;
+  text-align: start;
+  border-radius: inherit;
+  user-select: none;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-border),
+      box-shadow var(--motion-duration-normal) var(--motion-easing-entrance),
+      var(--motion-transition-color),
+      var(--motion-transition-background);
+  }
+}
+
+// ============================================
+// Value display + placeholder
+// ============================================
+
+.ui-select-value {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select-placeholder {
+  color: var(--color-text-muted);
+  opacity: shared.$placeholder-opacity;
+}
+
+// ============================================
+// Required indicator — asterisk on placeholder when no value selected
+// ============================================
+
+.ui-select[data-required]:not([data-filled]) .ui-select-placeholder::after {
+  content: ' *';
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+// ============================================
+// Sizes — font one step below control size
+// ============================================
+
+@each $size in shared.$control-sizes {
+  // Dropdown is portaled to <body>, so it can't inherit --_select-option-font-size
+  // from .ui-select — it carries its own data-size mirror.
+  .ui-select[data-size='#{$size}'],
+  .ui-select-dropdown[data-size='#{$size}'] {
+    --_select-option-font-size: #{map.get(shared.$control-font-sizes, $size)};
+  }
+
+  .ui-select[data-size='#{$size}'] {
+    --_form-btn-size: #{map.get(shared.$control-btn-sizes, $size)};
+
+    .ui-select-trigger {
+      font-size: map.get(shared.$control-font-sizes, $size);
+      padding: var(--control-padding-y-#{$size})
+        var(--control-padding-x-#{$size});
+      // Height derives from the (fluid) control font — matches Input/Button.
+      @include a11y.control-block-size($size);
+      --_select-icon-size: #{map.get(shared.$control-icon-sizes, $size)};
+    }
+  }
+}
+
+// ============================================
+// Focus — trigger focus ring
+// ============================================
+
+// The ring is the single focus indicator; this selector out-specifies the
+// design system's global `:focus-visible` outline whatever the load order.
+.ui-select:not([data-readonly]) .ui-select-trigger:focus-visible {
+  outline: none;
+  border-color: var(--color-focus-ring);
+  --ring-offset: 0px;
+  box-shadow:
+    borders.ring(),
+    0 0 var(--shadow-base-blur) var(--ring-width)
+      color-mix(
+        in oklch,
+        var(--ring-color) calc(var(--state-selected-opacity) * 100%),
+        transparent
+      );
+  background-color: var(--color-surface-bright);
+}
+
+// ============================================
+// Hover (not disabled, not readonly, not open)
+// ============================================
+
+.ui-select:hover:not([data-disabled]):not([data-readonly]):not([data-open])
+  .ui-select-trigger:not(:focus-visible) {
+  background-color: var(--color-surface-bright);
+}
+
+.ui-select:hover:not([data-disabled]):not([data-readonly]):not([data-open]):not(
+    [data-error]
+  ):not([data-success])
+  .ui-select-trigger:not(:focus-visible) {
+  border-color: var(--color-primary);
+}
+
+// ============================================
+// Open state — keep focus ring while dropdown is visible
+// ============================================
+
+.ui-select[data-open] .ui-select-trigger {
+  border-color: var(--color-focus-ring);
+  --ring-offset: 0px;
+  box-shadow:
+    borders.ring(),
+    0 0 var(--shadow-base-blur) var(--ring-width)
+      color-mix(
+        in oklch,
+        var(--ring-color) calc(var(--state-selected-opacity) * 100%),
+        transparent
+      );
+  background-color: var(--color-surface-bright);
+}
+
+// ============================================
+// Chevron
+// ============================================
+
+.ui-select-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--_select-icon-size);
+  block-size: var(--_select-icon-size);
+  color: var(--color-text-muted);
+  line-height: 1;
+
+  @include a11y.motion-safe {
+    transition:
+      transform var(--motion-duration-fast) var(--motion-easing-standard),
+      var(--motion-transition-color);
+  }
+}
+
+.ui-select:hover:not([data-disabled]):not([data-readonly]) .ui-select-chevron {
+  color: var(--color-text);
+}
+
+.ui-select[data-open] .ui-select-chevron {
+  color: var(--color-text);
+  transform: rotate(180deg);
+}
+
+// ============================================
+// Dropdown exit keyframes — distinct names so browsers always replay
+// (reusing the entrance keyframe name with reverse/direction won't replay)
+// ============================================
+
+@keyframes _select-exit-down {
+  to {
+    opacity: 0;
+    transform: translateY(var(--motion-distance-medium));
+  }
+}
+
+@keyframes _select-exit-up {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--motion-distance-medium)));
+  }
+}
+
+// ============================================
+// Dropdown container — uses design system slide-up entrance
+// ============================================
+
+.ui-select-dropdown {
+  // Props live on the dropdown so they survive body-portaling.
+  --_select-dropdown-z: var(--z-dropdown);
+  --_select-dropdown-max-block: #{$dropdown-max-block};
+  --_select-scrollbar-size: #{shared.$scrollbar-thumb-size};
+  --_scroll-bg: var(--color-surface);
+
+  // positionDropdown() feeds trigger geometry as px custom props; gap math
+  // stays here so fluid --space-xs resolves natively.
+  position: fixed;
+  inline-size: var(--_select-trigger-inline-size);
+  inset-inline-start: var(--_select-trigger-inline-start);
+  inset-inline-end: auto;
+  inset-block-start: calc(var(--_select-trigger-bottom) + var(--space-xs));
+  inset-block-end: auto;
+  z-index: var(--_select-dropdown-z);
+  background-color: var(--color-surface);
+  border: borders.border(card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-slide-up) var(--motion-duration-fast)
+      var(--motion-easing-entrance);
+  }
+
+  &.ui-select-dropdown-closing {
+    @include a11y.motion-safe {
+      animation: _select-exit-down var(--motion-duration-normal)
+        var(--motion-easing-exit) forwards;
+    }
+  }
+
+  &[data-placement='top'] {
+    inset-block-start: auto;
+    inset-block-end: calc(var(--_select-trigger-from-bottom) + var(--space-xs));
+
+    @include a11y.motion-safe {
+      animation: var(--motion-animation-slide-down) var(--motion-duration-fast)
+        var(--motion-easing-entrance);
+    }
+
+    &.ui-select-dropdown-closing {
+      @include a11y.motion-safe {
+        animation: _select-exit-up var(--motion-duration-normal)
+          var(--motion-easing-exit) forwards;
+      }
+    }
+  }
+}
+
+// Portalled out of a Modal's stacking context, so it rises above the Modal.
+.ui-select-dropdown[data-in-modal] {
+  --_select-dropdown-z: calc(var(--z-modal) + 1);
+}
+
+// ============================================
+// Search input
+// ============================================
+
+.ui-select-search {
+  padding: var(--space-xs);
+  border-block-end: var(--border-width-hairline) solid var(--color-border);
+}
+
+.ui-select-search-input {
+  appearance: none;
+  border: borders.border(control);
+  background-color: var(--color-surface);
+  outline: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  inline-size: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--_select-option-font-size);
+  border-radius: var(--radius-sm);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-border), var(--motion-transition-shadow);
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: shared.$placeholder-opacity;
+
+    @include a11y.motion-safe {
+      transition: var(--motion-transition-opacity);
+    }
+  }
+
+  &::selection {
+    background-color: color-mix(
+      in oklch,
+      var(--color-primary) calc(var(--state-selected-opacity) * 100%),
+      transparent
+    );
+    color: inherit;
+  }
+
+  &:focus {
+    border-color: var(--ring-color, var(--color-focus-ring));
+    --ring-offset: 0px;
+    box-shadow: borders.ring();
+
+    &::placeholder {
+      opacity: 0;
+    }
+  }
+}
+
+// ============================================
+// Listbox
+// ============================================
+
+.ui-select-listbox {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-xs) 0;
+  max-block-size: var(--_select-dropdown-max-block);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  // Scroll overflow shadows (top + bottom fade indicators)
+  @include form-anim.scroll-shadows;
+
+  // Thin scrollbar for long lists
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+
+  &::-webkit-scrollbar {
+    inline-size: var(--_select-scrollbar-size);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+}
+
+// ============================================
+// Option
+// ============================================
+
+.ui-select-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  margin-inline: var(--space-xs);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--_select-option-font-size);
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+
+  &:hover:not(.ui-select-option-disabled) {
+    @include a11y.state-background(hover, var(--color-primary));
+  }
+
+  &:active:not(.ui-select-option-disabled) {
+    @include a11y.state-background(pressed, var(--color-primary));
+  }
+
+  &.ui-select-option-active {
+    @include a11y.state-background(hover, var(--color-primary));
+    outline: var(--border-width-hairline) solid var(--color-primary);
+    outline-offset: calc(-1 * var(--border-width-hairline));
+  }
+
+  &.ui-select-option-selected {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-medium);
+    background-color: color-mix(
+      in oklch,
+      var(--color-primary) calc(var(--state-selected-opacity) * 100%),
+      transparent
+    );
+  }
+
+  &.ui-select-option-disabled {
+    opacity: var(--state-disabled-opacity);
+    cursor: not-allowed;
+  }
+}
+
+.ui-select-option-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  mark {
+    background: none;
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.ui-select-option-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+  color: var(--color-primary);
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-scale-in) var(--motion-duration-fast)
+      var(--motion-easing-entrance);
+  }
+}
+
+// ============================================
+// Empty state
+// ============================================
+
+.ui-select-empty {
+  padding: var(--space-md);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--_select-option-font-size);
+}
+
+// ============================================
+// Clear button
+// ============================================
+
+.ui-select-clear {
+  @include form-anim.form-inline-button(var(--color-text));
+}
+
+// ============================================
+// State Icons (success / error)
+// ============================================
+
+.ui-select-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--_select-icon-size);
+  block-size: var(--_select-icon-size);
+  line-height: 1;
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-color);
+  }
+}
+
+.ui-select-state-icon-success {
+  color: var(--color-success);
+}
+
+.ui-select-state-icon-error {
+  color: var(--color-danger);
+}
+
+@include a11y.motion-safe {
+  .ui-select-state-icon-pop {
+    animation: var(--motion-animation-fade-scale-in)
+      var(--motion-duration-normal) var(--motion-easing-entrance);
+  }
+}
+
+// ============================================
+// Success state
+// ============================================
+
+.ui-select[data-success] {
+  .ui-select-trigger {
+    border-color: var(--color-success);
+  }
+
+  &:focus-within {
+    --ring-color: var(--color-success);
+  }
+}
+
+// ============================================
+// Error state (after success — source order wins)
+// ============================================
+
+.ui-select[data-error] {
+  .ui-select-trigger {
+    border-color: var(--color-danger);
+  }
+
+  &:focus-within {
+    --ring-color: var(--color-danger);
+  }
+}
+
+// ============================================
+// Error shake animation (shared keyframe)
+// ============================================
+
+@include form-anim.form-shake('.ui-select-shake');
+
+// ============================================
+// Wrapper (when helper/error text present)
+// ============================================
+
+.ui-select-wrapper {
+  inline-size: 100%;
+
+  > .ui-select {
+    inline-size: 100%;
+  }
+}
+
+// Helper + error text use shared .ui-form-helper / .ui-form-error classes
+// from _form-animations.scss — no component-specific overrides needed.
+
+// ============================================
+// Disabled state
+// ============================================
+
+.ui-select[data-disabled] {
+  opacity: var(--state-disabled-opacity);
+  cursor: not-allowed;
+
+  .ui-select-trigger {
+    cursor: not-allowed;
+  }
+}
+
+// ============================================
+// Readonly state
+// ============================================
+
+.ui-select[data-readonly] .ui-select-trigger {
+  background-color: var(--color-surface-variant);
+  cursor: default;
+}
+
+// ============================================
+// Loading Spinner
+// ============================================
+
+.ui-select.ui-select-loading .ui-select-trigger::after {
+  content: '';
+  flex-shrink: 0;
+  inline-size: var(--_select-icon-size);
+  block-size: var(--_select-icon-size);
+  border: var(--border-width-thin) solid var(--color-text-muted);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-spin) var(--motion-duration-deliberate)
+      linear infinite;
+  }
+
+  @include a11y.motion-reduced {
+    border-inline-end-color: var(--color-text-muted);
+    opacity: shared.$spinner-reduced-opacity;
+  }
+}
+
+// ============================================
+// High Contrast / Forced Colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-select-trigger {
+    border: var(--border-width-hairline) solid ButtonText;
+  }
+
+  .ui-select[data-disabled] .ui-select-trigger {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .ui-select:not([data-readonly]) .ui-select-trigger:focus-visible {
+    @include a11y.focus-outline(Highlight);
+  }
+
+  .ui-select-dropdown {
+    border: var(--border-width-hairline) solid ButtonText;
+  }
+
+  .ui-select-search-input {
+    border: var(--border-width-hairline) solid ButtonText;
+
+    &:focus {
+      @include a11y.focus-outline(Highlight);
+    }
+  }
+
+  .ui-select-option.ui-select-option-active {
+    outline: var(--border-width-thin) solid Highlight;
+  }
+
+  .ui-select-option.ui-select-option-selected {
+    color: Highlight;
+  }
+
+  .ui-select-clear {
+    border: var(--border-width-hairline) solid ButtonText;
+  }
+}

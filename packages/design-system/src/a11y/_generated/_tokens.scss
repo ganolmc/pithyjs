@@ -1,0 +1,76 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// control tokens
+$a11y-control: (
+  "min-width": 2.75rem,
+  "min-height": 2.75rem,
+  "min-height-sm": 2rem,
+  "min-height-md": 2.5rem,
+  "min-height-lg": 3rem,
+  "min-touch": 2.75rem,
+  "line-height": 1.4,
+  "padding-x-sm": 0.75rem,
+  "padding-x-md": 1rem,
+  "padding-x-lg": 1.25rem,
+  "padding-y-sm": 0.375rem,
+  "padding-y-md": 0.5rem,
+  "padding-y-lg": 0.625rem,
+  "gap-sm": 0.5rem,
+  "gap-md": 0.75rem,
+  "gap-lg": 1rem,
+) !default;
+
+// state tokens
+$a11y-state: (
+  "hover-opacity": 0.08,
+  "pressed-opacity": 0.12,
+  "selected-opacity": 0.16,
+  "dragged-opacity": 0.16,
+  "disabled-opacity": 0.38,
+  "disabled-surface-opacity": 0.12,
+) !default;
+
+// focus tokens
+$a11y-focus: (
+  "ring-width": 2px,
+  "ring-offset": 2px,
+  "ring-style": solid,
+) !default;
+
+// timing tokens
+$a11y-timing: (
+  "toast-duration": 5000,
+  "toast-duration-long": 8000,
+  "tooltip-delay": 300,
+  "debounce": 150,
+) !default;
+
+// hooks tokens
+$a11y-hooks: (
+  "high-contrast-mode": 0,
+  "focus-visible-always": 0,
+  "reduced-motion": 0,
+  "increased-contrast": 0,
+  "forced-colors": 0,
+) !default;
+
+// Presets
+$a11y-presets: (
+  "default": (
+    "controlSize": "md",
+    "focusMode": "auto",
+  ),
+  "strict": (
+    "controlSize": "lg",
+    "focusMode": "always",
+  ),
+  "compact": (
+    "controlSize": "sm",
+    "focusMode": "auto",
+  ),
+) !default;
+
+$a11y-default-preset: "default" !default;

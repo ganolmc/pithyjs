@@ -1,0 +1,521 @@
+/// A11y Mixins
+/// Reusable accessibility patterns for focus, control sizing, and states
+///
+/// @group a11y
+
+@use 'sass:map';
+@use 'tokens' as *;
+
+// ============================================
+// Focus Ring Mixins
+// ============================================
+
+/// Apply focus ring styles using box-shadow (no layout shift)
+/// Uses ring tokens from borders module
+/// @param {Color} $color [var(--ring-color, var(--color-primary))] - Ring color
+/// @param {Length} $width [var(--focus-ring-width)] - Ring width
+/// @param {Length} $offset [var(--focus-ring-offset)] - Ring offset from element
+/// @access public
+@mixin focus-ring(
+  $color: var(--ring-color, var(--color-primary)),
+  $width: var(--focus-ring-width),
+  $offset: var(--focus-ring-offset)
+) {
+  outline: none;
+  box-shadow:
+    0 0 0 $offset var(--color-surface, #fff),
+    0 0 0 calc(#{$offset} + #{$width}) $color;
+}
+
+/// Apply focus ring only on :focus-visible (keyboard navigation)
+/// @param {Color} $color [var(--ring-color, var(--color-primary))] - Ring color
+/// @param {Length} $width [var(--focus-ring-width)] - Ring width
+/// @param {Length} $offset [var(--focus-ring-offset)] - Ring offset
+/// @access public
+@mixin focus-ring-visible(
+  $color: var(--ring-color, var(--color-primary)),
+  $width: var(--focus-ring-width),
+  $offset: var(--focus-ring-offset)
+) {
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    @include focus-ring($color, $width, $offset);
+  }
+
+  // Always show focus when a11y-focus-always is enabled
+  .a11y-focus-always &:focus,
+  :root[data-a11y-focus='always'] &:focus {
+    @include focus-ring($color, $width, $offset);
+  }
+}
+
+/// Apply inset focus ring (inside element boundary)
+/// @param {Color} $color [var(--ring-color, var(--color-primary))] - Ring color
+/// @param {Length} $width [var(--focus-ring-width)] - Ring width
+/// @access public
+@mixin focus-ring-inset(
+  $color: var(--ring-color, var(--color-primary)),
+  $width: var(--focus-ring-width)
+) {
+  outline: none;
+  box-shadow: inset 0 0 0 $width $color;
+}
+
+/// Apply focus ring using outline (no layout shift; use where the element sets its own box-shadow)
+/// @param {Color} $color [var(--ring-color, var(--color-primary))] - Ring color
+/// @param {Length} $width [var(--focus-ring-width)] - Ring width
+/// @param {Length} $offset [var(--focus-ring-offset)] - Ring offset
+/// @access public
+@mixin focus-outline(
+  $color: var(--ring-color, var(--color-primary)),
+  $width: var(--focus-ring-width),
+  $offset: var(--focus-ring-offset)
+) {
+  outline: $width solid $color;
+  outline-offset: $offset;
+}
+
+// ============================================
+// Control Size Mixins
+// ============================================
+
+/// Apply control sizing for a specific size
+/// @param {String} $size [md] - Size variant (sm, md, lg)
+/// @access public
+@mixin control-size($size: md) {
+  min-inline-size: var(--control-min-width);
+  // Height derives from the (fluid) font — keeps the static .u-control-*
+  // utilities consistent with the JIT-generated ones (see vitePlugins a11y.ts)
+  // and with control-block-size. No fixed min-height that could over-constrain.
+  @include control-block-size($size);
+  padding: var(--control-padding-y-#{$size}) var(--control-padding-x-#{$size});
+  gap: var(--control-gap-#{$size});
+}
+
+/// Apply dynamic control sizing (uses CSS variable aliases)
+/// Size can be changed at runtime by updating --control-padding-x, etc.
+/// @access public
+@mixin control-size-dynamic {
+  min-inline-size: var(--control-min-width);
+  // Derived height using the dynamic padding alias (mirrors control-block-size).
+  box-sizing: border-box;
+  min-block-size: calc(
+    var(--control-line-height) * 1em + 2 * var(--control-padding-y) + 2 *
+      var(--control-border-width, var(--border-width-thin))
+  );
+  padding: var(--control-padding-y) var(--control-padding-x);
+  gap: var(--control-gap);
+}
+
+/// Derive a control's block-size from its own font instead of a fixed token.
+/// height = line-height × 1em (the control's own, possibly-fluid font-size)
+///        + 2 × padding-y
+///        + 2 × border headroom
+/// `1em` makes the height track the fluid control font automatically. The
+/// border headroom (--control-border-width, defaulting to --border-width-thin —
+/// scaled per border preset by BorderManager — each side) means a BORDERED
+/// control (Input, Select, Textarea) and a BORDER-LESS one (Button) resolve to
+/// the IDENTICAL outer height at every viewport width — the min-block-size
+/// governs, so border differences are absorbed instead of tipping one control
+/// taller.
+/// No 44px floor here on purpose: the WCAG touch target is a SEPARATE concern
+/// (u-touch-target / touch-target-pseudo), so `sm`/compact controls stay small.
+/// @param {String} $size [md] - Size variant (sm, md, lg)
+/// @access public
+@mixin control-block-size($size: md) {
+  box-sizing: border-box;
+  min-block-size: calc(
+    var(--control-line-height) * 1em + 2 * var(--control-padding-y-#{$size}) +
+      2 * var(--control-border-width, var(--border-width-thin))
+  );
+}
+
+/// Apply minimum touch target size (44x44px for WCAG)
+/// @access public
+@mixin touch-target {
+  min-width: var(--control-min-touch);
+  min-height: var(--control-min-touch);
+}
+
+/// Ensure touch target with pseudo-element (no visual change)
+/// @access public
+@mixin touch-target-pseudo {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    min-width: var(--control-min-touch);
+    min-height: var(--control-min-touch);
+  }
+}
+
+// ============================================
+// State Mixins
+// ============================================
+
+/// Apply state background using color-mix with opacity
+/// @param {String} $state - State name (hover, pressed, selected, dragged, disabled)
+/// @param {Color} $color [currentColor] - Base color for the overlay
+/// @access public
+@mixin state-background($state, $color: currentColor) {
+  $opacity-var: --state-#{$state}-opacity;
+  background-color: color-mix(
+    in oklch,
+    #{$color} calc(var(#{$opacity-var}) * 100%),
+    transparent
+  );
+}
+
+/// Apply hover state background
+/// @param {Color} $color [currentColor] - Base color
+/// @access public
+@mixin state-hover($color: currentColor) {
+  &:hover:not(:disabled) {
+    @include state-background(hover, $color);
+  }
+}
+
+/// Apply pressed/active state background
+/// @param {Color} $color [currentColor] - Base color
+/// @access public
+@mixin state-pressed($color: currentColor) {
+  &:active:not(:disabled) {
+    @include state-background(pressed, $color);
+  }
+}
+
+/// Apply selected state background
+/// @param {Color} $color [currentColor] - Base color
+/// @access public
+@mixin state-selected($color: currentColor) {
+  &[aria-selected='true'],
+  &[aria-checked='true'],
+  &.is-selected {
+    @include state-background(selected, $color);
+  }
+}
+
+/// Apply disabled state styling
+/// @access public
+@mixin state-disabled {
+  &:disabled,
+  &[aria-disabled='true'],
+  &.u-is-disabled {
+    opacity: var(--state-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/// Apply all interactive states
+/// @param {Color} $color [currentColor] - Base color for overlays
+/// @access public
+@mixin interactive-states($color: currentColor) {
+  @include state-hover($color);
+  @include state-pressed($color);
+  @include state-disabled;
+}
+
+// ============================================
+// Accessibility Utility Mixins
+// ============================================
+
+/// Visually hide content while keeping it accessible to screen readers
+/// @access public
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/// Undo visually-hidden (for focus states)
+/// @access public
+@mixin visually-hidden-undo {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: inherit;
+  margin: inherit;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+/// Skip link styling (hidden until focused)
+/// @access public
+@mixin skip-link {
+  @include visually-hidden;
+
+  &:focus,
+  &:focus-visible {
+    @include visually-hidden-undo;
+    position: fixed;
+    inset-block-start: var(--space-xs);
+    inset-inline-start: var(--space-xs);
+    z-index: var(--z-critical);
+    padding: var(--control-padding-y-md) var(--control-padding-x-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    text-decoration: underline;
+    @include focus-ring;
+  }
+}
+
+// ============================================
+// Motion Mixins
+// ============================================
+
+/// Apply styles only when motion is safe (no prefers-reduced-motion)
+/// @content Styles to apply when motion is allowed
+/// @access public
+@mixin motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+/// Apply styles when reduced motion is preferred
+/// @content Styles to apply for reduced motion
+/// @access public
+@mixin motion-reduced {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+/// Wrap animation/transition in reduced motion check
+/// @param {*} $property - CSS property to transition
+/// @param {Duration} $duration [var(--motion-duration-fast)] - Transition duration
+/// @param {String} $easing [var(--motion-easing-standard)] - Easing function
+/// @access public
+@mixin safe-transition(
+  $property,
+  $duration: var(--motion-duration-fast, 150ms),
+  $easing: var(--motion-easing-standard, ease)
+) {
+  @include motion-safe {
+    transition: #{$property} #{$duration} #{$easing};
+  }
+}
+
+// ============================================
+// High Contrast Mixins
+// ============================================
+
+/// Apply styles for high contrast mode
+/// @content Styles for high contrast
+/// @access public
+///
+/// Triggers on EITHER the OS `prefers-contrast: more` preference OR a manual
+/// `.a11y-high-contrast` class on an ancestor (the A11yManager toggles it on the
+/// root for the app-level high-contrast control). The manual branch always emits
+/// `.a11y-high-contrast` as an ANCESTOR (so it wins on specificity) — whether the
+/// mixin is included inside a selector (`@content` = declarations for the current
+/// element) or at the root (`@content` carries its own selectors). The `@if &`
+/// guard picks the correct form; a bare `.a11y-high-contrast { @content }` would
+/// nest as a DESCENDANT (`.foo .a11y-high-contrast`) in the inside-a-selector case.
+@mixin high-contrast {
+  @media (prefers-contrast: more) {
+    @content;
+  }
+  @if & {
+    // Inside a selector — prepend the class as an ancestor of the current element.
+    .a11y-high-contrast & {
+      @content;
+    }
+  } @else {
+    // At root — @content provides its own selectors; the class is their ancestor.
+    .a11y-high-contrast {
+      @content;
+    }
+  }
+}
+
+/// Apply styles for forced colors mode (Windows High Contrast)
+/// @content Styles for forced colors
+/// @access public
+@mixin forced-colors {
+  @media (forced-colors: active) {
+    @content;
+  }
+}
+
+/// Ensure visibility in forced colors mode
+/// @access public
+@mixin forced-colors-visible {
+  @include forced-colors {
+    forced-color-adjust: none;
+  }
+}
+
+// ============================================
+// Selection Mixins
+// ============================================
+
+/// Primary-tinted text selection across element and all descendants.
+/// @param {Color} $color [var(--color-primary)] - Selection highlight color
+/// @param {Number} $opacity [20%] - color-mix opacity
+/// @access public
+@mixin primary-selection($color: var(--color-primary), $opacity: 20%) {
+  &::selection,
+  *::selection {
+    background-color: color-mix(in oklch, #{$color} #{$opacity}, transparent);
+    color: var(--color-text);
+  }
+}
+
+// ============================================
+// Touch Optimization Mixins
+// ============================================
+
+/// Optimise touch interaction for mobile — kills legacy 300ms tap delay,
+/// removes iOS tap highlight and callout, prevents accidental text selection.
+/// @access public
+@mixin touch-optimize {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+// ============================================
+// Slide-in Underline
+// ============================================
+
+/// Slide-in underline via `::after` pseudo-element that scales from 0 to 1
+/// on hover/focus. Used for nav links, announcement links, and card headings.
+/// @param {Length} $thickness [var(--border-width-hairline)] - Underline height
+/// @param {Length} $offset [-0.15em] - Distance below baseline (inset-block-end)
+/// @param {Length} $inset-inline [0] - Horizontal inset from element edges
+/// @param {Keyword} $origin [inline-start] - Transform origin for the scale
+/// @param {Bool} $self-activate [true] - Include :hover/:focus-visible triggers.
+///   Set to false when a parent element controls activation (e.g. card hover
+///   triggers heading underline). Pair with `slide-underline-active` on the
+///   parent's hover/focus rule.
+/// @access public
+@mixin slide-underline(
+  $thickness: var(--border-width-hairline),
+  $offset: -0.15em,
+  $inset-inline: 0,
+  $origin: inline-start,
+  $self-activate: true
+) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: #{$inset-inline};
+    inset-inline-end: #{$inset-inline};
+    inset-block-end: #{$offset};
+    block-size: #{$thickness};
+    background-color: currentColor;
+    transform-origin: #{$origin};
+    scale: 0 1;
+    @include motion-safe {
+      transition: scale var(--motion-duration-normal)
+        var(--motion-easing-entrance);
+    }
+  }
+
+  @if $self-activate {
+    &:hover::after,
+    &:focus-visible::after {
+      scale: 1 1;
+    }
+  }
+}
+
+/// Activates a slide-underline (scales ::after to full width).
+/// Use on a parent's :hover/:focus-within rule when `$self-activate: false`.
+/// @access public
+@mixin slide-underline-active {
+  &::after {
+    scale: 1 1;
+  }
+}
+
+// ============================================
+// Keyboard Shortcut Chip
+// ============================================
+
+/// Compact keyboard shortcut chip — styles `<kbd>` elements as small rounded
+/// keycap indicators (e.g. `⌘ K`) for search triggers, tooltips, and command palettes.
+/// @access public
+@mixin kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.25em;
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-sm);
+  border: var(--border-width-hairline) solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+// ============================================
+// Link Mixins
+// ============================================
+
+/// Accessible link with underline via `text-decoration`.
+/// The browser positions the underline relative to the font baseline so every
+/// sibling link renders at the same thickness and position regardless of its
+/// vertical pixel location on the page. No pseudo-elements needed.
+///
+/// On hover/focus-visible: color transitions to $hover-color and underline
+/// color follows. Satisfies WCAG 1.4.1 (links distinguishable without color alone).
+///
+/// @param {Color} $color [var(--color-text)] - Default text color
+/// @param {Color} $hover-color [var(--color-primary)] - Hover/focus color
+/// @access public
+@mixin link-underline(
+  $color: var(--color-text),
+  $hover-color: var(--color-primary)
+) {
+  color: $color;
+
+  // Underline via text-decoration — the browser positions this relative to the
+  // font baseline so every sibling link renders at the same thickness and
+  // position, regardless of its vertical pixel location on the page.
+  // No pseudo-elements needed — avoids sub-pixel snapping issues entirely.
+  text-decoration: underline;
+  text-decoration-color: $color;
+  text-decoration-thickness: var(--border-width-hairline);
+  text-underline-offset: 0.15em;
+  text-decoration-skip-ink: auto;
+
+  &:hover,
+  &:focus-visible {
+    color: $hover-color;
+    text-decoration-color: $hover-color;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include motion-safe {
+    transition:
+      var(--motion-transition-color),
+      text-decoration-color var(--motion-duration-normal)
+        var(--motion-easing-standard);
+  }
+}

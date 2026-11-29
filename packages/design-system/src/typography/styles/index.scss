@@ -1,0 +1,87 @@
+/**
+ * PithyJS Typography - Complete Styles
+ *
+ * This file imports typography tokens, base styles, and utility classes.
+ * Use this for a complete typography system out of the box.
+ *
+ * STRUCTURE:
+ * - _tokens.scss - SCSS token maps (no CSS output)
+ * - base/       - HTML element styles
+ * - mixins/     - Reusable SCSS mixins (fluid, scale)
+ * - utilities/  - 100+ utility classes
+ *
+ * USAGE:
+ *
+ * Option 1: Import everything (recommended)
+ *   @use '@pithyjs/design-system/typography/styles';
+ *
+ * Option 2: Import specific parts
+ *   @use '@pithyjs/design-system/typography/styles/base';       // Base styles only
+ *   @use '@pithyjs/design-system/typography/styles/utilities';  // Utilities only
+ *   @use '@pithyjs/design-system/typography/styles/mixins';     // Mixins only
+ *
+ * Option 3: Use mixins in your SCSS
+ *   @use '@pithyjs/design-system/typography/styles/mixins' as type;
+ *
+ *   h1 {
+ *     @include type.fluid-font-size(32px, 56px);
+ *   }
+ *
+ * INTEGRATION WITH RUNTIME:
+ *
+ * For dynamic typography control, combine with the JavaScript API:
+ *
+ *   import { initTypography } from '@pithyjs/design-system/typography';
+ *   import '@pithyjs/design-system/typography/styles';
+ *
+ *   initTypography({
+ *     baseSize: 16,
+ *     scale: 'golden-ratio',
+ *     fluid: { enabled: true }
+ *   });
+ *
+ * The runtime manager will:
+ * - Set CSS custom properties that these styles consume
+ * - Enable fluid typography with automatic scaling
+ * - Provide runtime control over all typography tokens
+ * - Apply modular scale ratios
+ * - Manage font loading and variable fonts
+ */
+
+// `@forward` both loads a module (emitting its CSS once) and re-exports its
+// members, so the base layer and the utilities arrive here alongside the token
+// maps and mixins a consumer wants to `@use` onward. Bare relative names, no
+// `./` — the house form, matching `shadows/styles/index.scss`.
+//
+// `tokens` is `styles/_tokens.scss`; the old `./tokens/typography` named a
+// directory that has never existed, which is why this entry did not compile at
+// all (BUG-013). It forwards SCSS token MAPS and emits no CSS.
+//
+// The custom properties come first, from `_generated/_css-variables.scss`.
+//
+// An earlier note here said this entry "deliberately does not pull" them,
+// because the runtime manager delivers them. That reasoning does not survive
+// contact with the two things this entry is FOR:
+//
+//   1. The README documents `@use '.../typography/styles'` as CSS-Only Mode,
+//      "Zero JavaScript, SSR-friendly" — there is no runtime manager in that
+//      mode, so every `var(--base-font-size)` below resolves to nothing.
+//   2. Some of these tokens are NEVER written by the manager at all.
+//      `typography/core/typography-vars.ts` says so in its own words: the
+//      `--inline-code-*` family and `--leading-snug` "resolve in no mode, with
+//      or without JavaScript", and are "emitted by the static serializer only".
+//
+// So the complete entry emitted rules referencing properties nothing defined.
+// It compiled — which is what BUG-013 was about — while still not working.
+// Forwarding the generated file is what makes the documented mode true.
+//
+// This is scoped to the COMPLETE entry on purpose. `styles/base` and
+// `styles/utilities` stay property-free so a consumer that already emits tokens
+// another way — an app using `designSystemPlugin`, as gliora-dashboard does —
+// can take the layer it wants without a second copy of every custom property.
+@forward '../_generated/css-variables';
+@forward 'tokens';
+@forward 'base';
+@forward 'utilities';
+@forward 'mixins/fluid';
+@forward 'mixins/scale';

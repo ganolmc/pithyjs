@@ -1,0 +1,184 @@
+{
+  "kind": "component",
+  "id": "ui.radio-group",
+  "name": "RadioGroup",
+  "displayName": "Radio Group",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "forms",
+  "icon": "radio",
+  "bidi": true,
+  "description": "Accessible group wrapper for related <Radio> controls. Renders <fieldset><legend> with optional helper/error text and aria-describedby wiring. Native fieldset[disabled] cascades to all child radios. Children are projected through the full PithyJS pipeline. Does NOT auto-inject `name` onto children — each <Radio> must declare its own.",
+
+  "props": [
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit fieldset ID — overrides auto-generated ID."
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Pick one",
+      "description": "Required group label rendered inside <legend>. Provides the accessible name for the group."
+    },
+    {
+      "name": "hideLabel",
+      "label": "Hide label",
+      "type": "boolean",
+      "default": false,
+      "description": "Visually hide the legend (still announced by screen readers via .u-visually-hidden)."
+    },
+    {
+      "name": "helperText",
+      "label": "Helper text",
+      "type": "string",
+      "description": "Persistent helper text below the group. Wired via aria-describedby when no error is shown."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "type": "string | Signal<string>",
+      "description": "Error message rendered in a span with role='alert'. Linked via aria-describedby when error is truthy. Accepts a signal accessor for reactive updates."
+    },
+    {
+      "name": "error",
+      "label": "Error",
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual error state — sets aria-invalid='true' and data-error on the fieldset. Error message only displays when both error and errorMessage are set. Accepts a signal accessor for reactive updates."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Disables the entire group via native fieldset[disabled], cascading to every child radio without extra plumbing. Accepts a signal accessor for reactive updates."
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Radios",
+      "description": "Children projected through renderChildren() — typically <Radio> elements but any markup is supported. The fieldset is marked as a site-builder drop zone.",
+      "accepts": ["ui.radio"]
+    }
+  ],
+
+  "tokens": {
+    "legend.color": "--color-text",
+    "helper.color": "--color-text-muted",
+    "error.color": "--color-danger",
+    "group.gap": "--space-sm"
+  },
+
+  "spacing": {
+    "internal": {
+      "legend-to-children": { "relationship": "close_friends", "token": "sm" },
+      "children-to-helper": { "relationship": "lovers", "token": "xs" },
+      "children-to-error": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Use semantic <fieldset role='radiogroup'>/<legend> — never a div with role='group'",
+    "label prop is required — every group must have an accessible name",
+    "Native fieldset[disabled] (not aria-disabled) — cascades automatically to children",
+    "Error message only shown when both error=true and errorMessage are set",
+    "Children must be Radio controls (or compose them) — group semantics assume radio descendants",
+    "data-slot='children' is required on the fieldset for site-builder drop targeting",
+    "RadioGroup does NOT auto-inject `name` onto children — each <Radio> must declare its own `name` explicitly",
+    "Siblings sharing the same `name` are mutually exclusive and share arrow-key navigation"
+  ],
+
+  "a11y": [
+    "Native <fieldset role='radiogroup'><legend> — explicit radiogroup role for assistive technology",
+    "label always rendered inside <legend> (visually hidden via hideLabel when needed)",
+    "aria-invalid='true' when error prop is truthy",
+    "aria-describedby points to helper id (no error) or error id (when shown)",
+    "Error message has role='alert' for live region announcement",
+    "fieldset[disabled] cascades native disabled state to all child controls",
+    "Auto-generated id enables external aria-describedby/labelling"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "radio set",
+      "radio list",
+      "single-select group",
+      "fieldset",
+      "option group",
+      "radio button group"
+    ],
+    "avoid": [
+      "Wrapping a single Radio in RadioGroup — use Radio directly",
+      "Using FormField around individual Radios — Radio already provides its own label; use RadioGroup for grouped controls",
+      "div with role='group' or role='radiogroup' — use the native <fieldset> via <RadioGroup>",
+      "Omitting the label prop — the group must have an accessible name",
+      "Adding aria-disabled — use the native disabled prop instead",
+      "Expecting RadioGroup to auto-inject name — it doesn't, set name on each Radio"
+    ],
+    "patterns": [
+      "Basic: <RadioGroup label=\"'Plan'\"><Radio label=\"'Free'\" name=\"'plan'\" value=\"'free'\" /><Radio label=\"'Pro'\" name=\"'plan'\" value=\"'pro'\" /></RadioGroup>",
+      "With helper: <RadioGroup label=\"'Plan'\" helperText=\"'Choose your subscription'\">...</RadioGroup>",
+      "With error: <RadioGroup label=\"'Plan'\" error=\"hasError\" errorMessage=\"'Please select a plan'\">...</RadioGroup>",
+      "Disabled (cascades): <RadioGroup label=\"'Locked options'\" disabled=\"true\">...</RadioGroup>",
+      "Visually hidden legend: <RadioGroup label=\"'Sort order'\" hideLabel=\"true\">...</RadioGroup>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic radio group",
+      "pithy": "<RadioGroup label=\"'Plan'\"><Radio label=\"'Free'\" name=\"'plan'\" value=\"'free'\" /><Radio label=\"'Pro'\" name=\"'plan'\" value=\"'pro'\" /></RadioGroup>",
+      "assertions": [
+        "fieldset > legend with label text",
+        "data-slot='children' on fieldset",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "helper",
+      "title": "Group with helper text",
+      "pithy": "<RadioGroup label=\"'Plan'\" helperText=\"'Choose your subscription'\"><Radio label=\"'Free'\" name=\"'plan'\" value=\"'free'\" /></RadioGroup>",
+      "assertions": ["helper rendered", "aria-describedby points to helper id"]
+    },
+    {
+      "id": "error",
+      "title": "Group with error",
+      "pithy": "<RadioGroup label=\"'Plan'\" error=\"true\" errorMessage=\"'Please select a plan'\"><Radio label=\"'Free'\" name=\"'plan'\" value=\"'free'\" /></RadioGroup>",
+      "assertions": [
+        "aria-invalid='true' on fieldset",
+        "error span with role='alert' visible",
+        "aria-describedby points to error id"
+      ]
+    },
+    {
+      "id": "disabled-cascade",
+      "title": "Disabled group cascades to children",
+      "pithy": "<RadioGroup label=\"'Locked'\" disabled=\"true\"><Radio label=\"'Free'\" name=\"'plan'\" value=\"'free'\" /></RadioGroup>",
+      "assertions": ["fieldset[disabled]", "child input matches :disabled"]
+    },
+    {
+      "id": "hide-label",
+      "title": "Visually hidden legend",
+      "pithy": "<RadioGroup label=\"'Sort order'\" hideLabel=\"true\"><Radio label=\"'Newest'\" name=\"'sort'\" value=\"'new'\" /></RadioGroup>",
+      "assertions": ["legend present", "legend has u-visually-hidden class"]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No background by default — inherits the page surface. The group is a semantic container, not a visual card.",
+    "depth": "Flat — no shadow or elevation. Children carry their own focus state.",
+    "borders": "No border on the fieldset itself (UA defaults reset). Visual grouping comes from spacing, not chrome.",
+    "interactivity": "Stateless wrapper — interactivity lives on individual Radio children. fieldset[disabled] cascades native disabled to descendants without per-child wiring. Arrow keys navigate between siblings sharing the same `name`.",
+    "bestPractices": "Always pair related radios inside a RadioGroup. Use a clear, concise legend label. Prefer native disabled over per-child disabling. Use hideLabel sparingly — only when surrounding context already provides the accessible name. Ensure all child Radios share the same `name` attribute for mutual exclusion and keyboard navigation."
+  }
+}

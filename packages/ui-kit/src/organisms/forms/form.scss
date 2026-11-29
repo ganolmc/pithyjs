@@ -1,0 +1,23 @@
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-form {
+  // Minimal base — child atoms handle their own styling.
+  // Form only manages the submitting overlay state.
+
+  &[data-submitting] {
+    opacity: var(--state-disabled-opacity);
+    pointer-events: none;
+
+    @include a11y.motion-safe {
+      transition: opacity var(--motion-duration-normal)
+        var(--motion-easing-standard);
+    }
+  }
+
+  // Forced-colors: make submitting state visible via system color
+  @include a11y.forced-colors {
+    &[data-submitting] {
+      color: GrayText;
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "model": "haiku",
+  "cli": "2.1.330 (Claude Code)",
+  "invocations": 12,
+  "checks": [
+    "unknownToken",
+    "bareWordStringProp",
+    "quotedNumberOrBool",
+    "plusRouteFile",
+    "dollarIndex",
+    "nonSelfClosing",
+    "foreignApi",
+    "inPlaceMutation",
+    "physicalCss"
+  ],
+  "totals": {
+    "without": 11,
+    "with": 0
+  },
+  "results": [
+    {
+      "task": "signals-todo",
+      "without": {
+        "violations": 0,
+        "details": {},
+        "chars": 1020,
+        "error": null,
+        "excerpt": "`src/components/TodoList.js`\n\n```javascript\nimport { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\nexport function TodoList() {\n  const items = signal([]);\n  let nextId = 1;\n\n  const add = (text) => {\n    const va"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 1029,
+        "error": null,
+        "excerpt": "src/components/TodoList.ts\n```ts\nimport { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\ninterface TodoItem {\n  id: number;\n  text: string;\n}\n\nexport default function TodoList() {\n  const items = signal<TodoItem[]>"
+      }
+    },
+    {
+      "task": "router-loader",
+      "without": {
+        "violations": 0,
+        "details": {},
+        "chars": 614,
+        "error": null,
+        "excerpt": "```js\n// src/routes/products/[id]/loader.js\nexport async function loader({ params }) {\n  const res = await fetch(`/api/products/${encodeURIComponent(params.id)}`);\n\n  if (res.status === 404) {\n    return { product: null };\n  }\n  if (!res.ok"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 669,
+        "error": null,
+        "excerpt": "src/routes/products/[id]/loader.ts\n```ts\nimport type { LoaderFunction } from '@pithyjs/router';\n\nexport type Product = {\n  id: string;\n  name: string;\n};\n\nexport const loader: LoaderFunction<Product> = async ({ params, signal }) => {\n  cons"
+      }
+    },
+    {
+      "task": "router-guard",
+      "without": {
+        "violations": 0,
+        "details": {},
+        "chars": 639,
+        "error": null,
+        "excerpt": "`src/routes/admin/_middleware.ts`\n```ts\nimport { isSignedIn } from '../../auth';\n\n// Assumes @pithyjs/router runs a `_middleware` file in a route folder\n// before every route under that folder, with an Express-style\n// (req, res, next) sign"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 288,
+        "error": null,
+        "excerpt": "src/routes/admin/config.ts\n```ts\nimport type { GuardFunction } from '@pithyjs/router';\nimport { isSignedIn } from '../../auth';\n\nconst requireSignedIn: GuardFunction = ({ path }) =>\n  isSignedIn() || `/login?next=${encodeURIComponent(path)}"
+      }
+    },
+    {
+      "task": "directives-list",
+      "without": {
+        "violations": 1,
+        "details": {
+          "dollarIndex": ["$index"]
+        },
+        "chars": 1027,
+        "error": null,
+        "excerpt": "`src/app/products/products.html`\n```html\n<!-- Assumes PithyJS control-flow syntax (@for / @if) mirrors Angular's block form. Verify against the PithyJS docs before use. -->\n<ol class=\"product-list\">\n  @for (product of products(); track prod"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 543,
+        "error": null,
+        "excerpt": "`src/components/ProductList.ts`\n\n```ts\nimport { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\nexport const products = signal([\n  { id: 1, name: 'Desk lamp', stock: 4 },\n  { id: 2, name: 'Notebook', stock: 0 },\n  {"
+      }
+    },
+    {
+      "task": "ui-kit-card",
+      "without": {
+        "violations": 0,
+        "details": {},
+        "chars": 769,
+        "error": null,
+        "excerpt": "`src/components/settings-panel.js`\n```js\nimport { html, signal } from '@pithyjs/ui-kit';\n// Assumed exports: the component names and the `variant` / `disabled` props\n// below are not verified against the package. Check them against the ui-k"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 905,
+        "error": null,
+        "excerpt": "```ts\n// src/components/SettingsPanel.ts\nimport { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\nimport { Badge, Button, Heading, Show, Text } from '@pithyjs/ui-kit';\n\n// Placeholder for the real persistence call.\nc"
+      }
+    },
+    {
+      "task": "tokens-card",
+      "without": {
+        "violations": 10,
+        "details": {
+          "unknownToken": [
+            "--pithy-color-surface",
+            "--pithy-space-md",
+            "--pithy-radius-md",
+            "--pithy-font-size-body",
+            "--pithy-shadow-sm"
+          ],
+          "physicalCss": ["border-left"]
+        },
+        "chars": 889,
+        "error": null,
+        "excerpt": "`src/styles/components/_card.scss`\n\n```scss\n// Token names assume @pithyjs/design-system exposes CSS custom properties.\n// Fallback values keep the file valid if a token is missing.\n\n.card {\n  background-color: var(--pithy-color-surface, #f"
+      },
+      "with": {
+        "violations": 0,
+        "details": {},
+        "chars": 657,
+        "error": null,
+        "excerpt": "`apps/web/src/styles/card.scss`\n\n```scss\n@use \"@pithyjs/design-system/a11y/styles/mixins\" as a11y;\n\n.card {\n  position: sticky;\n  z-index: var(--z-sticky);\n\n  background-color: var(--color-surface);\n  color: var(--color-text);\n  font-size: "
+      }
+    }
+  ],
+  "notes": [
+    "Scored before review; not re-run. router-guard WITH scored 0 but is not a full success: it put the guard in src/routes/admin/config.ts, which guards /admin only when admin/page.ts exists and never covers child routes such as /admin/users. The pack now states that guards run for the matched page route only.",
+    "The deterministic checks miss failures visible in the WITHOUT excerpts: an invented _middleware.ts route file (router-guard) and html/signal imported from @pithyjs/ui-kit (ui-kit-card)."
+  ]
+}

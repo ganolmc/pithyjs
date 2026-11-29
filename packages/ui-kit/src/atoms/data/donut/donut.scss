@@ -1,0 +1,128 @@
+/// Donut chart styles.
+/// The ring is drawn by the component (dash geometry lives in
+/// chart/geometry/donut.ts); this layer only supplies colour, weight and the
+/// centre label.
+///
+/// @group atoms/data
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-donut {
+  // Square drawing — the placeholder is a ring, so it is round too.
+  --_chart-aspect: 1;
+  --_chart-placeholder-radius: 50%;
+  --_donut-track-color: var(--color-surface-variant);
+  --_donut-total-color: var(--color-text);
+  --_donut-caption-color: var(--color-text-muted);
+}
+
+// ============================================
+// Ring
+// ============================================
+
+.ui-donut-track {
+  stroke: var(--_donut-track-color);
+}
+
+.ui-donut-segment {
+  // Series past the last categorical slot arrive with no data-color at all —
+  // painting them neutral is what makes "the palette ran out" visible instead
+  // of silently repeating slot 1. See chart/colors.ts.
+  stroke: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    transition: stroke-width var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+@include chart.stroke-colors('.ui-donut-segment');
+
+// Hover emphasis: the hovered arc — or the arc whose key row is hovered —
+// thickens slightly. Growth rather than dimming the others on purpose: dimming
+// a mark lowers its contrast against the surface, and 1.4.11 asks for 3:1 from
+// every one of them, hovered or not. Growing changes nothing about the colours.
+.ui-donut-segment[data-emphasis] {
+  stroke-width: chart.$donut-stroke-emphasis;
+}
+
+// ============================================
+// Centre label
+// ============================================
+
+.ui-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  // Total ↔ caption: Lovers — the caption has no meaning without the number.
+  gap: var(--space-xs);
+  text-align: center;
+  // The ring underneath is inert, but this must never intercept anything
+  // either — it covers the whole drawing.
+  pointer-events: none;
+}
+
+.ui-donut-total {
+  font-family: var(--font-family-mono);
+  @include chart.fluid-label(var(--font-size-lg));
+  font-weight: var(--font-weight-bold);
+  color: var(--_donut-total-color);
+  // Tabular figures stop the number jittering as it changes width.
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ui-donut-caption {
+  font-size: var(--font-size-xs);
+  color: var(--_donut-caption-color);
+  letter-spacing: shared.$label-letter-spacing;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+// ============================================
+// Size steps
+// ============================================
+// The ring scales with the SVG; only the centre label needs a ceiling, because
+// text does not scale with a viewBox. `data-size` is the author's INTENT —
+// fixed when the component is written, and unable to know the column the chart
+// actually lands in. `fluid-label` is what reconciles the two: the ceiling here
+// is what the author asked for, and the `cqi` term inside it is what the
+// drawing can actually hold. A `md` donut in a 120px cell no longer keeps `md`
+// text over a 120px ring, and no size can now step in a direction another size
+// does not.
+
+.ui-donut[data-size='sm'] .ui-donut-total {
+  @include chart.fluid-label(var(--font-size-body));
+}
+
+.ui-donut[data-size='lg'] .ui-donut-total {
+  @include chart.fluid-label(var(--font-size-2xl));
+}
+
+@include chart.caption-drop('.ui-donut-caption');
+
+// ============================================
+// Forced colours
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-donut-track {
+    stroke: GrayText;
+  }
+
+  .ui-donut-total,
+  .ui-donut-caption {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

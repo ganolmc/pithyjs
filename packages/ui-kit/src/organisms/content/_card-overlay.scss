@@ -1,0 +1,91 @@
+/// Card full-bleed media overlay mode
+/// @group organisms/content
+
+// ============================================
+// Full-bleed media overlay mode
+// ============================================
+//
+// Flipped topology: media fills the card (ignoring `padding`) and the
+// header/body/footer collapse into a single `.ui-card-caption` group that
+// rides a gradient scrim at the block-end. Uses CSS Grid with a single
+// named area so media + caption stack in the same cell — caption pins to
+// block-end, media fills. Text color flips to `--color-text-inverse`
+// (always readable on the dark scrim regardless of theme).
+
+.ui-card[data-media-overlay='true'] > .ui-card-layout {
+  display: grid;
+  grid-template-areas: 'stack';
+  padding: 0;
+  gap: 0;
+  // Overlay cards are media-first — block-size is dictated by the media's
+  // aspect ratio. The caption lives on top.
+  min-block-size: 100%;
+}
+
+.ui-card[data-media-overlay='true'] > .ui-card-layout > .ui-card-media {
+  grid-area: stack;
+  z-index: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  // Cancel the vertical-mode negative-inset margins — they're irrelevant
+  // now that media spans the whole card via grid-area.
+  margin: 0;
+  // Inherit the card's radius so corners stay rounded.
+  border-radius: inherit;
+}
+
+.ui-card[data-media-overlay='true'] > .ui-card-layout > .ui-card-caption {
+  grid-area: stack;
+  align-self: end;
+  z-index: var(--z-above);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--_card-padding);
+  color: var(--color-text-inverse);
+
+  // Scrim — fades from transparent at the top to a dark `--color-overlay`
+  // tint at the block-end so the caption stays readable over any image.
+  // `--color-overlay` is a design-system token that's always dark, by design.
+  background: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--color-overlay) 82%, transparent) 0%,
+    color-mix(in oklch, var(--color-overlay) 50%, transparent) 45%,
+    transparent 100%
+  );
+
+  // Inherit the card's radius on the block-end corners only.
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+// Inside a caption, the heading, body, and eyebrow all inherit the inverse
+// color. Eyebrow keeps a slight tint drop so it reads as secondary.
+.ui-card[data-media-overlay='true']
+  .ui-card-caption
+  :is(h1, h2, h3, h4, h5, h6),
+.ui-card[data-media-overlay='true'] .ui-card-caption .ui-card-body,
+.ui-card[data-media-overlay='true'] .ui-card-caption .ui-card-body .ui-text,
+.ui-card[data-media-overlay='true'] .ui-card-caption .ui-text {
+  color: var(--color-text-inverse);
+}
+
+.ui-card[data-media-overlay='true'] .ui-card-caption .ui-card-eyebrow {
+  color: var(--color-text-inverse);
+  opacity: 0.9;
+}
+
+// Muted text becomes less translucent against the scrim — fully opaque
+// inverse color reads better than a muted variant would.
+.ui-card[data-media-overlay='true'] .ui-card-caption [data-color='text-muted'] {
+  color: var(--color-text-inverse);
+  opacity: 0.8;
+}
+
+// Footer's auto margin-block-start makes sense inside a flex column card,
+// but inside the compact caption stack we want tight rhythm.
+.ui-card[data-media-overlay='true'] .ui-card-caption > .ui-card-footer {
+  margin-block-start: 0;
+  padding-block-start: 0;
+}

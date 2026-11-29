@@ -1,0 +1,507 @@
+# @pithyjs/ui-kit
+
+## 1.0.0-beta.34
+
+### Patch Changes
+
+- Updated dependencies [f52745d]
+  - @pithyjs/vite-plugin@0.2.0-beta.29
+  - @pithyjs/core@0.1.0-beta.26
+  - @pithyjs/router@0.2.0-beta.26
+
+## 1.0.0-beta.33
+
+### Patch Changes
+
+- e08c41f: In DEV, on the runtime-compiled path and the build-compiled path alike, content passed to a component with `slot="name"` now warns when the component has no `<slot name="name">`, once per component and slot name (BUG-130): `<Card> has no <slot name="footer">, so content with slot="footer" has nowhere to go. A build drops it, and dev may still show it (BUG-130).` Only the warning is new: dev still shows such content where it did and a build still drops it.
+
+  The check counts every `<slot>` in the component's template, including those in `@if`/`@else`, `@for` and `@switch` branches that are not showing. A component that renders its children with `renderChildren()` or `captureChildren()` and has no `<slot>`, such as ui-kit's `Card`, warns for named content. A component that reads a `slot="…"` value from its children itself can declare it with the new `declareSlots('name')` from `@pithyjs/core`, called during render and before `captureChildren()`. `<ErrorBoundary>` and `<For>`, which render every child themselves, do not warn. A component that never renders a template or reads its children, such as one built from raw DOM, does not warn.
+
+  `@pithyjs/compiler` exports `undeclaredSlotMessage()` and `collectSlotNames()`. A build-compiled template's root factory now sets `f.__pithySlots` behind `import.meta.env.DEV`, and a `<For>` or `<ErrorBoundary>` child factory sets `__pithyChildFactory`; a production build removes both. An older `@pithyjs/core` ignores them. A component that renders a template without the list, from an older `@pithyjs/vite-plugin` or a library precompiled for production, does not warn, even when it also renders a current template or calls a component that reads its children; nothing fails to link.
+
+  `readChildPayload()` now reports `named`: a build passed content for a named slot, which its `slot` field does not carry. When that is all there is, `Prose`, `Callout` and `MetricFrame` mark their children read with `declareSlots()` instead of capturing them, because the context may be a parent's that called them directly. So content addressed only to a named slot warns in a build as it does in dev, and a parent's own slot content is left alone. `declareSlots()` now also marks the component's children as read, with or without names.
+
+- Updated dependencies [e08c41f]
+  - @pithyjs/core@0.1.0-beta.25
+  - @pithyjs/vite-plugin@0.2.0-beta.28
+  - @pithyjs/router@0.2.0-beta.25
+
+## 1.0.0-beta.32
+
+### Minor Changes
+
+- 6e7aed4: Source health gains a `down` status and the timings of an active check, so a page can show reachability probes beside data feeds.
+
+  - `@pithyjs/data-source`: `SourceHealth` takes `status: 'down'` (a reachability check failed) and optional `responseTimeMs` (whole milliseconds) and `checkedAt` (ISO time); the registry forwards both, typed, and still drops any other key. `SOURCE_HEALTH_STATUSES` lists the five statuses. New `createHttpProbeSource({ id, title, url, timeoutMs?, cacheMs?, classify?, classifyFailure? })`: a source with no datasets whose health times a GET (5 s timeout; a result reused for 30 s after it settled, a failure for 10 s) and never throws, `probeHttp` for the uncached check, and `createHealthCache` for a source that caches its own checks (keyed by an endpoint and a fingerprint of the credential, never the secret itself). A spec may now declare no datasets.
+  - `@pithyjs/bindings`: health rows carry `responseTimeMs` and `checkedAt`, and `checkBindings` accepts `down` and both fields.
+  - `@pithyjs/site-config`: the health binding's row shape is documented with the new fields; no schema change.
+  - `@pithyjs/ui-kit`: `SourceStatusList` prints `down` as "Down" in the danger colour, like `silent`, and an optional `responseTimeMs` after the status as e.g. "212 ms", read by screen readers as "Response time 212 milliseconds" (visually-hidden prefix and unit, the visible "ms" aria-hidden). A row with a response time, or an `unknown` row, without `lastEventAt` prints no "never".
+  - `@pithyjs/pidl-catalog`: the `ui.source-status-list` spec adds `down`, `responseTimeMs` and a probes example.
+
+## 1.0.0-beta.31
+
+### Patch Changes
+
+- Updated dependencies [890ac75]
+- Updated dependencies [71131e3]
+  - @pithyjs/core@0.1.0-beta.24
+  - @pithyjs/vite-plugin@0.2.0-beta.26
+  - @pithyjs/router@0.2.0-beta.24
+
+## 1.0.0-beta.30
+
+### Minor Changes
+
+- 8ea4356: `MetricFrame` (and so `StatTile`) no longer prints placeholders that read as values. The footer shows the sample size and the "as of" stamp only when they are given, and only while numbers show (`ready`, `stale`). A frame with neither, or in `loading`, `empty` or `error`, has no footer. It used to print "n = 0" and "no data" (or "loading…"), which read as zero samples. Callers that relied on "n = 0" for an empty frame should state it in `message`. `@pithyjs/pidl-catalog` updates the `ui.metric-frame` and `ui.stat-tile` specs to match.
+
+  A health binding can now feed a frame's `state`: `{ health: [...], map: { meta: 'state' } }` yields `'ready'` once any listed source answered, and otherwise keeps the static prop, so a frame can read as an error until its source health arrives. `state` is the only meta key a health binding takes (`@pithyjs/site-config` validates it, and `@pithyjs/bindings`' resolver and `checkBindings` handle it; the target must accept `'ready'`).
+
+- 8ea4356: `MetricFrame` and `StatTile` take `messages`, a message per state (`{ empty?, error?, stale? }`) used over `message` in that state, so "no data yet" and "could not load" can say different things. A state it does not name falls back to `message`. `@pithyjs/pidl-catalog` adds the prop to the `ui.metric-frame` and `ui.stat-tile` specs.
+
+  A `state` meta binding can name a field: `{ meta: 'state', field: 'rate' }` reads `'empty'` when the record is present but that field is null (such as a rate with nothing started), as well as when the record is null. `@pithyjs/site-config` validates it (`field` is for `state` only), and `@pithyjs/bindings`' resolver and `checkBindings` handle it (a `record` dataset, and a field it declares).
+
+  `@pithyjs/data-source`: the Opseia adapter answers a query filtered to a source it has no rows for with a null record (no data yet) instead of failing. A misspelt source now reads as no data rather than an error.
+
+## 1.0.0-beta.29
+
+### Patch Changes
+
+- 5869e86: `Navbar` collapses to its hamburger layout without JavaScript. The script now always sets `data-layout` (`desktop` or `mobile`); where it never ran, such as a zero-JS static export or SSR before hydration, a container query applies the hamburger layout below the `lg` container breakpoint (64rem). With no script the drawer opens through `:target` from link twins of the toggle and close buttons (`.ui-navbar-static`), so following an in-page link closes it, and the rest of the page is inert while it is open.
+
+## 1.0.0-beta.28
+
+### Minor Changes
+
+- ca9313f: Add `SourceStatusList`, one row per telemetry source: a decorative status dot, the name, the status as a printed word (`Live`, `Quiet`, `Silent`, `Unknown`), the last event and the 24h count. It is a plain list; wrap it in a `MetricFrame` for a surface and states. `sources` is reactive and `lastEventAt` accepts a `Date` or an ISO string. Rows are matched by `id`, so on a poll only the rows whose content changed are rebuilt and a live dot keeps its pulse. Below 30rem wide the name has the first line to itself, so a long translated status word cannot hide it. A `sources` value that is not an array renders no rows instead of throwing. `@pithyjs/pidl-catalog` adds the `ui.source-status-list` spec, with a placeholder so the list shows rows when dropped in Studio.
+
+  `MetricFrame`, `StatTile` and `SourceStatusList` are registered at the `molecule` level, not `atom`: each is composed from other ui-kit components.
+
+  The "ago" text in `MetricFrame` and `SourceStatusList` reads a time more than 5 minutes in the future as "in 2h" instead of "just now".
+
+## 1.0.0-beta.27
+
+### Minor Changes
+
+- cd56470: Add `MetricFrame`, the frame for dashboard widgets: a title, the widget, and a footer that always shows the sample size and an "as of" stamp, with loading, empty, stale and error states owned by the frame. `@pithyjs/pidl-catalog` adds the `ui.metric-frame` spec.
+- d549c90: Add `StatTile`, a dashboard KPI tile: a `Stat` with an optional delta badge inside a `MetricFrame`. The delta is reactive and carries a tone (`good`, `bad`, `neutral`) that the caller decides. `@pithyjs/pidl-catalog` adds the `ui.stat-tile` spec.
+
+  `MetricFrame`'s `labelHidden` now hides the title only while the body shows (`ready`, `stale`); in `loading`, `empty` and `error` the title is visible, so the metric stays identifiable.
+
+## 1.0.0-beta.26
+
+### Minor Changes
+
+- dfc5cfa: New subpath `@pithyjs/ui-kit/registry/pidl-extract` exports `extractPublic`, `extractDocs`, `extractSlots`, `extractVisibleWhen` and `flattenA11y`, the checks the registry applies to a PIDL spec. `sync-registry` and `@pithyjs/mcp`'s `validate_pidl` both run the metadata and docs stages, so a spec the validator passes is one the registry accepts.
+
+### Patch Changes
+
+- Updated dependencies [4b64f44]
+- Updated dependencies [4b64f44]
+- Updated dependencies [dfc5cfa]
+  - @pithyjs/core@0.1.0-beta.23
+  - @pithyjs/vite-plugin@0.2.0-beta.25
+  - @pithyjs/router@0.2.0-beta.23
+
+## 1.0.0-beta.25
+
+### Patch Changes
+
+- Updated dependencies [7785c5d]
+  - @pithyjs/vite-plugin@0.2.0-beta.24
+  - @pithyjs/core@0.1.0-beta.22
+  - @pithyjs/router@0.2.0-beta.22
+
+## 1.0.0-beta.24
+
+### Patch Changes
+
+- Updated dependencies [722b1b9]
+- Updated dependencies [4ef78b5]
+  - @pithyjs/design-system@0.1.0-beta.12
+  - @pithyjs/core@0.1.0-beta.21
+  - @pithyjs/vite-plugin@0.2.0-beta.23
+  - @pithyjs/router@0.2.0-beta.21
+
+## 1.0.0-beta.23
+
+### Patch Changes
+
+- Updated dependencies [6ce690b]
+  - @pithyjs/vite-plugin@0.2.0-beta.21
+
+## 1.0.0-beta.22
+
+### Patch Changes
+
+- 062e7ba: `FilePicker`'s `onSelect` is optional. A picker rendered without one, as a Studio block is, used to throw a `TypeError` when the user picked a file; it now validates and previews the file and calls nothing.
+- 062e7ba: `Tabs` styles a static form, `.ui-tabs[data-static]`: the panels stack, each under a `.ui-tabs-static-label`. Studio's zero-JS export renders tabs this way, because without a script the inactive panels could never be shown.
+- Updated dependencies [ff59519]
+  - @pithyjs/router@0.2.0-beta.20
+  - @pithyjs/vite-plugin@0.2.0-beta.20
+
+## 1.0.0-beta.21
+
+### Minor Changes
+
+- 0e398ed: `<Navbar>` has an `end` slot for controls that stay in the bar at every width: they render after the links and before the hamburger, and never move into the mobile menu. Without it, the bar is unchanged.
+
+### Patch Changes
+
+- Updated dependencies [18588ce]
+- Updated dependencies [97f6733]
+- Updated dependencies [463c201]
+- Updated dependencies [2bf31e6]
+- Updated dependencies [0e398ed]
+  - @pithyjs/core@0.1.0-beta.20
+  - @pithyjs/router@0.2.0-beta.19
+  - @pithyjs/design-system@0.1.0-beta.11
+  - @pithyjs/vite-plugin@0.2.0-beta.19
+
+## 1.0.0-beta.20
+
+### Patch Changes
+
+- 3549d54: `Badge`'s `subtle` and `outline` text now meet WCAG AA at 12px in light and dark mode. The text mixes the accent 25% toward `--color-text`, so it reads at least 4.9:1 on every opaque surface in the default and Gliora themes. The subtle variant had been as low as 3.8:1. `@pithyjs/design-system/colors` now also exports `oklchToRgb`, `getContrastRatioRgb` and the `RGBColor` type.
+- Updated dependencies [3549d54]
+- Updated dependencies [4ac8427]
+  - @pithyjs/design-system@0.1.0-beta.10
+  - @pithyjs/core@0.1.0-beta.19
+  - @pithyjs/vite-plugin@0.2.0-beta.18
+  - @pithyjs/router@0.2.0-beta.18
+
+## 1.0.0-beta.19
+
+### Minor Changes
+
+- 779c059: Charts: a `format` prop on every chart, a value axis and a value readout on `Line` and `LineArea`, and show/hide from `Line`'s key.
+
+  - `format`: `number` (now grouped, `12,480.5`), `compact` (`12.5k`), `percent`, `bytes`, `bytes-si`, `ms`, `s`, `reqps`, or a function. It applies to the data table, the key, the axis and the readout. `<Bars>` writes its whole axis in one unit.
+  - `valueAxis` (default on): numbers beside the plot. The domain now snaps to nice ticks and the grid is ruled on them, so a derived scale can differ from before (`0–150` where it was `0–160`).
+  - `includeZero` on `Line` (default `true`): `false` fits the scale to the readings.
+  - `toggleSeries` on `Line` (default on): each key name is a `<button aria-pressed>` that hides its line. The key is no longer `aria-hidden` when this is on.
+  - `inspect` (default on): hover, tap or drag, or tab to the plot and use the arrow keys, to read every series at a point. Escape dismisses it.
+
+  **Behaviour change:** numbers of four or more digits gain a thousands separator everywhere a chart writes them.
+
+### Patch Changes
+
+- Updated dependencies [155f442]
+- Updated dependencies [7e07fe8]
+  - @pithyjs/core@0.1.0-beta.18
+  - @pithyjs/router@0.2.0-beta.17
+  - @pithyjs/vite-plugin@0.2.0-beta.17
+
+## 1.0.0-beta.18
+
+### Patch Changes
+
+- 7fdcec1: `Badge`'s `text` now declares `visibleWhen: { prop: "dot", equals: false }`, and `Text`'s `title` and `datetime` declare `visibleWhen` on `as` (`"abbr"` and `"time"`), matching what the components render. Editors driven by the registry hide these fields when they have no effect.
+- f659e70: A component that puts its own `<slot>` inside `<ErrorBoundary>` now renders the content it was given, in dev and in a build. Before, the slot showed its fallback, a slot wrapped in an element rendered empty, and a crash while that content rendered never reached the boundary (BUG-118). The dev warning for a stale component prop in a kept `@for` row now also fires inside `<ErrorBoundary>`.
+
+## 1.0.0-beta.17
+
+### Patch Changes
+
+- 1f48882: `<FooterSection>` hides its `Footer` navigation landmark while it has no link groups, so screen readers no longer announce an empty navigation region. It reappears when groups are added.
+- Updated dependencies [d91a626]
+  - @pithyjs/vite-plugin@0.2.0-beta.16
+  - @pithyjs/core@0.1.0-beta.17
+  - @pithyjs/router@0.2.0-beta.16
+
+## 1.0.0-beta.16
+
+### Patch Changes
+
+- Updated dependencies [4fe1aed]
+- Updated dependencies [f995cef]
+- Updated dependencies [9de8b2a]
+- Updated dependencies [297c2f5]
+  - @pithyjs/core@0.1.0-beta.16
+  - @pithyjs/vite-plugin@0.2.0-beta.15
+  - @pithyjs/router@0.2.0-beta.15
+
+## 1.0.0-beta.15
+
+### Minor Changes
+
+- 02d8d2d: **New `<Slider>` form atom for picking a number from a range.**
+
+  `Slider` is built on a native `<input type="range">`, so the slider role and
+  the keyboard (arrows, Page Up/Down, Home/End) come from the browser. It draws
+  a tokenised track and thumb, fills the track up to the current value, and
+  takes `min`, `max`, `step`, `size` and a semantic `color`. `value` can be a
+  number or a signal: the slider follows the signal, and a drag is overwritten
+  only when the signal's value changes. `onInput` and `onChange` receive the
+  value as a number.
+
+  The label is the input's `aria-label` by default, so the slider can sit inside
+  a `FormField`. Pass `showLabel` for a visible label, `showValue` for a readout
+  after the track, and `formatValue` to format that readout and set
+  `aria-valuetext` to match. Helper text, `error`, `errorMessage` and `success`
+  work as they do on the other form atoms. `readonly`, `required` and `loading`
+  are not accepted, because a native range input supports none of them.
+
+  `@pithyjs/pidl-catalog` adds the `ui.slider` spec, and the registry lists it
+  with a new `sliders-horizontal` catalog glyph.
+
+### Patch Changes
+
+- Updated dependencies [075e572]
+- Updated dependencies [0353da6]
+- Updated dependencies [2f43383]
+- Updated dependencies [bad4971]
+  - @pithyjs/design-system@0.1.0-beta.9
+  - @pithyjs/core@0.1.0-beta.15
+  - @pithyjs/vite-plugin@0.2.0-beta.14
+  - @pithyjs/shared@0.1.0-beta.4
+  - @pithyjs/router@0.2.0-beta.14
+
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- cecbe21: `Badge`'s `iconStart` now declares `visibleWhen: { prop: "dot", equals: false }`, matching what the component renders: dot mode ignores the icon. Editors driven by the registry hide the field for a dot badge.
+- cecbe21: `FooterSection`:
+
+  - Link groups are capped at 16rem and centred, so a footer with one or two groups lines up with the centred copyright instead of sitting at the start edge.
+  - The copyright line no longer doubles the period after a brand name that already ends in one: `© 2026 Rye & Co. All rights reserved.`
+
+- bb233e2: `Input`, `Textarea` and `Select` show one focus ring again. The design system's global `:focus-visible` outline could load after the kit's styles and draw a second rectangle inside the control's own ring; the kit's reset now wins on specificity, whatever the stylesheet order. Read-only fields, which have no wrapper ring, keep the native outline.
+- 619081b: `Modal` takes `placement: 'end'`, which docks the dialog to the inline-end edge as a full-height drawer that slides in. The default stays `'center'`. The Modal backdrop now dims the page: it was written `rgb(var(--color-overlay-rgb) / 0.55)`, which is invalid against the comma-separated channel token, so every Modal backdrop was transparent.
+- 619081b: `Modal` animates out as well as in. Closing marks the backdrop `data-state="closing"`, plays the exit, and removes the dialog and its content when the exit ends (at once under reduced motion). Keys and backdrop clicks stop straight away; the focus trap and scroll lock hold until the exit ends, so a docked drawer does not shift as the scrollbar returns. The backdrop and centred dialog now use the design-system keyframes (`--motion-animation-fade-in`, `-fade-scale-in`, `-fade-out`), and the drawer slides with the `entrance` easing instead of `emphasized`, which overshot.
+- 619081b: A closing `Modal` gives focus back as its exit starts and is `inert` until the exit ends, so a focused confirm button cannot fire again while the dialog leaves (`AlertDialog.onConfirm` ran twice on a double Enter), and a dialog opened in its place keeps focus. Escape goes to an open popup inside the dialog first: an open `Select` closes its menu, and the next Escape closes the dialog. A `Select` opened inside a `Modal` lifts its portalled listbox above the Modal, so its options take mouse clicks there, and Tab from its search input continues from the trigger instead of leaving the dialog.
+- 4887f9a: Slot content renders the same in dev and in a production build in three more cases:
+
+  - In a build, `{{ }}` in plain text directly under a `<slot>`'s fallback is bound (BUG-099).
+  - A runtime-compiled page that puts a component tag into a build-compiled child's slot renders that component, and its forwarded events and bound attributes survive the slot mounting again (BUG-100).
+  - A `<slot>` that a component passes through to a child component, directly, through `renderChildren()` or through `<For>`, receives the content given to the outer component (BUG-071).
+
+- 619081b: Every `z-index` now comes from the `--z-*` scale, and stylelint rejects a raw value anywhere in the repo. Two values change: a sticky `Navbar` sits at `--z-sticky` (20, was 50), and the `skip-link` mixin's focused link at `--z-critical` (600, was 9999). The navbar still sits below dropdowns (100), and the skip link still sits above dialogs (500).
+- Updated dependencies [bb233e2]
+- Updated dependencies [619081b]
+- Updated dependencies [619081b]
+- Updated dependencies [bb233e2]
+- Updated dependencies [4887f9a]
+- Updated dependencies [ea2d2e0]
+- Updated dependencies [619081b]
+  - @pithyjs/core@0.1.0-beta.14
+  - @pithyjs/router@0.2.0-beta.13
+  - @pithyjs/vite-plugin@0.2.0-beta.13
+  - @pithyjs/design-system@0.1.0-beta.8
+
+## 0.2.0-beta.13
+
+### Patch Changes
+
+- a3e3da8: `CodeBlock` now loads Shiki and its grammars only when the block comes within 400px of the viewport, instead of as soon as the block is created. A block in a `hidden` tab panel waits until its tab is opened. The plaintext code still renders at once, and a static render or a browser without `IntersectionObserver` highlights immediately as before. On the playground landing page this cuts the first load from 25 requests and 2.4 MB to 10 requests and 0.8 MB.
+- ba7d3d9: A PIDL prop can declare `valueKinds`, the JSON kinds its component accepts when they are wider than the editor widget `type`. `REGISTRY_META` carries the field, and `PublicValueKind` is exported from `@pithyjs/ui-kit/registry`.
+
+  `ui.grid` `columns` accepts `number`, `string` and `object`, and `ui.grid-item` `span` accepts `number` and `string`. Both still use a text editor. Before, a validator that read `type: "string"` rejected `columns: 3` and `span: 2`, which are the components' main forms.
+
+- Updated dependencies [05ac0bc]
+- Updated dependencies [ba7d3d9]
+  - @pithyjs/design-system@0.1.0-beta.7
+  - @pithyjs/core@0.1.0-beta.13
+  - @pithyjs/vite-plugin@0.2.0-beta.12
+  - @pithyjs/router@0.1.1-beta.12
+
+## 0.2.0-beta.12
+
+### Patch Changes
+
+- f2274e4: In a production build, a component's slot content is now rendered on each slot mount, the way dev renders it:
+
+  - `<Show>` toggled off and on again shows its content, and it keeps updating (BUG-063).
+  - A component under `@if`, `@case` or `@for` in a fallback that is never shown is never constructed (BUG-105).
+  - A fallback shown a second time renders a fresh component instead of re-inserting a destroyed one (BUG-111).
+  - `[class.x]` and `[classes]` in a hidden fallback come out in the same order as in dev (BUG-106).
+  - Also fixed by the same change: BUG-066, BUG-086, BUG-097, BUG-108 and BUG-117.
+
+  `Button` and `Badge` with an icon no longer render their children inside the icon as well.
+
+- Updated dependencies [f2274e4]
+  - @pithyjs/core@0.1.0-beta.12
+  - @pithyjs/vite-plugin@0.2.0-beta.11
+  - @pithyjs/router@0.1.1-beta.11
+
+## 0.2.0-beta.11
+
+### Patch Changes
+
+- Updated dependencies [ac7fdbb]
+  - @pithyjs/core@0.1.0-beta.11
+  - @pithyjs/router@0.1.1-beta.10
+  - @pithyjs/vite-plugin@0.2.0-beta.10
+
+## 0.2.0-beta.10
+
+### Patch Changes
+
+- 101279b: The mutation vocabulary describes `block.addToSlot`: how to place a block in a parent's named slot, with explicit-id chaining. It also adds composition recipes for buttons that link to a section on the page, testimonials and card grids.
+
+  Hero, CTA, contact, footer, FAQ and features sections now render the children of their named slot live. Before, a child rendered through the registry stayed inside an inert `<template data-slot>`, so it was never visible.
+
+## 0.2.0-beta.9
+
+### Patch Changes
+
+- c5b0c60: `@pithyjs/store` and `@pithyjs/ssr` are now published. A static export (`pithy-ssg`) from packages installed off npm now renders what it renders inside this monorepo. It evaluates every `@pithyjs` module in Vite's own runner, so `loadJITCompiler()` and the app share one copy of the compiler, and `pithySSR()` does the same for dev SSR. `@pithyjs/ssr` lists `parse5` and `happy-dom` 20 as required peers: the export needs both, and happy-dom 15 left `{{ }}` inside a nested `<For>` unrendered. It now requires Node 20.19+ or 22.12+, where `require()` can load happy-dom 20, which is ESM-only. `pithySSR()` initializes the compiler and design system once per dev server rather than once per process, so a restarted server no longer renders without them. `@pithyjs/design-system` exports the `typography`, `layout` and `iconography` `_generated/tokens` stylesheets that ui-kit's SCSS uses. `@pithyjs/ui-kit` exports `shared/tokens` and `shared/feedback-tone` for app SCSS, and `AlertDialog` and `FilePicker` take their styles from `@pithyjs/ui-kit/styles` like every other component, so Node can import `@pithyjs/ui-kit`. Every package's source maps now embed its TypeScript sources, so Vite no longer warns about missing files; this adds about a third to each unpacked `dist`. `@pithyjs/compiler`'s bundled template parser no longer points at a source map it does not ship.
+- Updated dependencies [aa51337]
+- Updated dependencies [c5b0c60]
+- Updated dependencies [7057121]
+  - @pithyjs/core@0.1.0-beta.10
+  - @pithyjs/design-system@0.1.0-beta.6
+  - @pithyjs/vite-plugin@0.2.0-beta.9
+  - @pithyjs/router@0.1.1-beta.9
+
+## 0.2.0-beta.8
+
+### Patch Changes
+
+- 2cccf68: The published packages now install and load outside this monorepo. Relative imports in `dist` carry their `.js` or `/index.js` extension, so Node can load them; before this, `@pithyjs/vite-plugin` failed on its first import from a `vite.config`. `@pithyjs/compiler` ships its own copy of the private `@pithyjs/template-parse`, which made `npm install` fail with a 404. It also lists `parse5`, which its type declarations import. `@pithyjs/vite-plugin` imports the compiler, design-system and shared packages instead of their source files, and lists the Babel packages it loads at runtime as dependencies. It resolves `@babel/preset-typescript` from its own location, so a project whose installer does not hoist dependencies can still build. `@pithyjs/design-system` exports `./layout`. `@pithyjs/ui-kit` declares `@pithyjs/vite-plugin` as an optional peer dependency, because `@pithyjs/ui-kit/compiler`'s types use it.
+- Updated dependencies [2920ada]
+- Updated dependencies [cde535c]
+- Updated dependencies [501244b]
+- Updated dependencies [2cccf68]
+  - @pithyjs/core@0.1.0-beta.9
+  - @pithyjs/vite-plugin@0.2.0-beta.8
+  - @pithyjs/design-system@0.1.0-beta.5
+  - @pithyjs/router@0.1.1-beta.8
+  - @pithyjs/signals@0.1.0-beta.2
+
+## 0.2.0-beta.7
+
+### Patch Changes
+
+- Updated dependencies [d9dff33]
+  - @pithyjs/core@0.1.0-beta.8
+  - @pithyjs/router@0.1.1-beta.7
+
+## 0.2.0-beta.6
+
+### Minor Changes
+
+- b4b15c3: Every PIDL spec now declares an `icon`, published on `REGISTRY_META`, and a new `@pithyjs/ui-kit/registry/docs` subpath publishes each component's `description`, `a11y` notes and `examples` as `REGISTRY_DOCS`. The docs projection is a separate module on purpose: `REGISTRY_META` is one object literal, so nothing tree-shakes and every importer would pay for 165 kB of prose. `PublicPidlDocs` and `PublicPidlExample` are exported from `@pithyjs/ui-kit/registry` as well.
+
+  Catalog glyphs come from `@pithyjs/ui-kit/icons/catalog`, which registers on import and is now non-destructive: an existing `registerBuiltinIcon()` override survives a later catalog import, where last-write-wins made the glyph depend on module evaluation order. Registration is per JS realm, so an iframe needs its own.
+
+  `Tile` captures its projected children instead of rendering them, so a component created inside the `mediaRef` callback no longer re-reads Tile's children: dev and JIT put a second copy of the projected content inside that component and drew no glyph, where a build drew it.
+
+  `designSystemPlugin` no longer scans ui-kit's generated registry modules for utility classes. Those quote utility names in documentation prose ("has u-icon-sm class"), and each one became an `!important` rule in the app's entry CSS — `.u-icon-sm` outweighed Toast's own icon sizing.
+
+### Patch Changes
+
+- Updated dependencies [55c8661]
+- Updated dependencies [97c6939]
+  - @pithyjs/core@0.1.0-beta.7
+  - @pithyjs/shared@0.1.0-beta.3
+  - @pithyjs/router@0.1.1-beta.6
+  - @pithyjs/design-system@0.1.0-beta.4
+
+## 0.2.0-beta.5
+
+### Patch Changes
+
+- 59302f3: `<Button as="a">` no longer renders an unsafe `href`. A value that fails `isSafeHref`, such as `javascript:alert(1)`, renders an inert `<a>` with no `href` and logs a warning in dev. The inert anchor is not a tab stop, does not run `onClick` or an `@click` written on the component tag, including `@click.capture`, and stops the click from reaching ancestors, as a disabled button already did. `disabled` and `loading` now also block `@click.capture`. An empty or whitespace-only `href` counts as no `href`, so the anchor keeps the `role="button"` pattern. `NavLink` renders without `href` for an unsafe or empty `to`. `DynamicForm` ignores an unsafe `action`, so `submissionsEmail` applies when one is set. `Button`, `NavLink` and `Card` trim the value, then validate and assign that same value, so a padded `#fragment` stays a same-page link for the router.
+
+  `isSafeHref` accepts any value and returns `false` for a non-string instead of throwing; a non-string `href`, `to` or `action` is treated as unsafe.
+
+  **Breaking:** `sanitizeHref` is no longer exported from `@pithyjs/shared`. Validate with `isSafeHref` and assign the value you validated: `isSafeHref` checks the raw value, and stripping control characters can turn a rejected `/\n/evil.com` into an accepted `//evil.com`.
+
+- Updated dependencies [59302f3]
+- Updated dependencies [58dfefe]
+- Updated dependencies [58dfefe]
+- Updated dependencies [948059a]
+- Updated dependencies [fc830e5]
+- Updated dependencies [bb36d7e]
+- Updated dependencies [f248ae1]
+  - @pithyjs/shared@0.1.0-beta.2
+  - @pithyjs/core@0.1.0-beta.6
+  - @pithyjs/signals@0.1.0-beta.1
+  - @pithyjs/router@0.1.1-beta.5
+  - @pithyjs/design-system@0.1.0-beta.3
+
+## 0.2.0-beta.4
+
+### Patch Changes
+
+- Updated dependencies [f2c2303]
+- Updated dependencies [09fe96f]
+- Updated dependencies [a497919]
+  - @pithyjs/core@0.1.0-beta.5
+  - @pithyjs/router@0.1.1-beta.4
+
+## 0.2.0-beta.3
+
+### Patch Changes
+
+- Updated dependencies [71e6337]
+  - @pithyjs/shared@0.1.0-beta.1
+  - @pithyjs/core@0.1.0-beta.4
+  - @pithyjs/design-system@0.1.0-beta.2
+  - @pithyjs/router@0.1.1-beta.3
+
+## 0.2.0-beta.2
+
+### Minor Changes
+
+- 4a2d622: **Solid and outline `<Button>`s show a focus ring again.**
+
+  `Button` drew its keyboard focus ring as a `box-shadow` through the
+  `u-focus-ring` utility, and the `solid` and `outline` variants set their own
+  `box-shadow` at the same specificity, later in source, so the ring never
+  appeared on the default variant. The ring is now an `outline` owned by
+  `button.scss`, which no variant shadow can override, and it sits at the design
+  system's `--focus-ring-offset` rather than flush against the button.
+
+  `Button` no longer adds the `u-focus-ring` class. If you restated a ring on a
+  `Button` locally to work around this, remove it, or the control rings twice.
+  To recolour the ring, set `--ring-color`.
+
+### Patch Changes
+
+- Updated dependencies [4e79dc4]
+- Updated dependencies [92e828d]
+  - @pithyjs/core@0.1.0-beta.3
+  - @pithyjs/router@0.1.1-beta.2
+
+## 0.2.0-beta.1
+
+### Patch Changes
+
+- Updated dependencies [8115652]
+- Updated dependencies [df3dc8d]
+  - @pithyjs/core@0.1.0-beta.2
+  - @pithyjs/router@0.1.1-beta.1
+
+## 0.2.0-beta.0
+
+### Minor Changes
+
+- bb92d54: **`CodeBlock` takes a `preambleLang`, so one block can carry two grammars.**
+
+  A single-file example is script and markup in one listing, and highlighting the
+  whole thing with either grammar mis-colours the other half. `preambleLang` splits
+  the source at its first blank line, highlights each half with its own grammar,
+  and merges the result into ONE `<pre>` — so the block stays one scroll region and
+  one tab stop, which two stacked blocks would not.
+
+  Line numbers continue across the join, and `highlightLines` numbers against the
+  whole listing rather than restarting at the second half.
+
+  Opt-in and backward compatible: without `preambleLang` a block highlights exactly
+  as before.
+
+### Patch Changes
+
+- Updated dependencies [3acc843]
+  - @pithyjs/design-system@0.1.0-beta.1
+  - @pithyjs/core@0.1.0-beta.1
+  - @pithyjs/router@0.1.1-beta.0
+
+## 0.1.0
+
+### Patch Changes
+
+- Updated dependencies [a0924f0]
+  - @pithyjs/router@0.1.0

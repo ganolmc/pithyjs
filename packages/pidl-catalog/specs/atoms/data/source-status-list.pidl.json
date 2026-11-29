@@ -1,0 +1,194 @@
+{
+  "kind": "component",
+  "id": "ui.source-status-list",
+  "name": "SourceStatusList",
+  "displayName": "Source Status List",
+  "version": "0.1.0",
+  "level": "molecule",
+  "domain": "data",
+  "icon": "clipboard-list",
+  "bidi": true,
+  "description": "One row per telemetry source or reachability probe: a status dot, the source name, the status as a printed word, how long a probe took to answer, when it last sent an event and how many it sent in 24 hours. A plain list with no surface of its own; wrap it in a MetricFrame for a panel, a title and loading, empty and error states.",
+
+  "props": [
+    {
+      "name": "sources",
+      "label": "Sources",
+      "editor": { "tab": "content" },
+      "type": "array",
+      "required": true,
+      "reactive": true,
+      "description": "The rows. Each source is { id, name, status, lastEventAt?, count24h?, responseTimeMs? }. status is 'live', 'quiet', 'silent', 'down' or 'unknown'. lastEventAt is a Date or an ISO-8601 string; absent or unparsable prints 'never', except on a row with responseTimeMs or with status 'unknown', which prints nothing. count24h absent omits the count. responseTimeMs prints after the status as e.g. '212 ms'; absent omits it. On a change, rows are matched by id and only those whose content changed are rebuilt.",
+      "placeholder": [
+        {
+          "id": "web",
+          "name": "Web tracker",
+          "status": "live",
+          "lastEventAt": "2026-11-19T08:12:00Z",
+          "count24h": 1204
+        },
+        {
+          "id": "api",
+          "name": "API gateway",
+          "status": "quiet",
+          "lastEventAt": "2026-11-19T04:30:00Z",
+          "count24h": 12
+        },
+        {
+          "id": "mobile",
+          "name": "Mobile SDK",
+          "status": "silent",
+          "lastEventAt": "2026-11-17T22:10:00Z",
+          "count24h": 0
+        }
+      ],
+      "itemSchema": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "Stable key: keeps the row across updates and is written to data-source-id"
+        },
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "Producer name, shown as text"
+        },
+        "status": {
+          "type": "enum",
+          "enum": ["live", "quiet", "silent", "down", "unknown"],
+          "required": true,
+          "description": "Liveness of the source. down means a reachability check failed; unknown means unreachable or unmeasured, not that it never sent an event"
+        },
+        "lastEventAt": {
+          "type": "string",
+          "required": false,
+          "description": "When the last event arrived, as an ISO-8601 string (the TypeScript API also accepts a Date)"
+        },
+        "count24h": {
+          "type": "number",
+          "required": false,
+          "description": "Events in the last 24 hours"
+        },
+        "responseTimeMs": {
+          "type": "number",
+          "required": false,
+          "description": "How long a reachability check took to answer, in milliseconds"
+        }
+      }
+    },
+    {
+      "name": "label",
+      "label": "List label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Accessible name of the list, set as aria-label only when given. Leave it out when the list is inside a titled frame (MetricFrame), which already names the section."
+    },
+    {
+      "name": "statusLabels",
+      "label": "Status labels",
+      "editor": { "tab": "settings" },
+      "type": "object",
+      "required": false,
+      "description": "Overrides the printed words: { live, quiet, silent, down, unknown }. Defaults are 'Live', 'Quiet', 'Silent', 'Down' and 'Unknown'. Provide a translation here."
+    },
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit element ID on the <ul> root."
+    }
+  ],
+
+  "events": [],
+  "slots": [],
+
+  "tokens": {
+    "color": "--color-success / --color-warning / --color-danger / --color-secondary (dot and status word by status); --color-danger (name and last event of a silent or down source); --color-text-muted (response time, last event, count); --color-divider (row separators)",
+    "spacing": "--space-sm (row padding, column gap)",
+    "typography": "--font-size-sm (name), --font-size-xs (response time, last event, count), --font-family-mono (last event)"
+  },
+
+  "spacing": {
+    "row-padding": "--space-sm (a row is one source)",
+    "column-gap": "--space-sm (dot, name, word and times read as one row)"
+  },
+
+  "constraints": [
+    "sources is required; each source needs id, name and status",
+    "The status word is always printed; the dot is decorative and never the only carrier",
+    "status must be live, quiet, silent, down or unknown; anything else is shown as unknown",
+    "Set lastEventAt from the gateway's last-activity timestamp; leave it out for a source that has never sent an event",
+    "Set responseTimeMs only for a reachability probe; a row with it and no lastEventAt prints no 'never'",
+    "An unknown row without lastEventAt prints no last event: unknown is unmeasured, not proof that nothing happened",
+    "No surface, title or states of its own: put it inside a MetricFrame"
+  ],
+
+  "a11y": [
+    "A <ul role=\"list\"> (so list semantics survive list-style: none) with one <li> per source; aria-label is set only when label is given",
+    "The status is printed as a word beside the name; the dot is aria-hidden and not a live region",
+    "The last event is a <time> element with a machine-readable datetime; a source with no event reads 'never', except a timed probe row or an unknown row, which print no last event",
+    "The response time reads 'Response time 212 milliseconds': a visually-hidden 'Response time' prefix and 'milliseconds' unit, with the visible 'ms' aria-hidden (an <abbr title> is rarely announced)",
+    "Silent and down rows tint the name and last event red as a second cue, never the only one"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "source status",
+      "source health",
+      "data source list",
+      "liveness list",
+      "producer status",
+      "connector status",
+      "integration health"
+    ],
+    "avoid": [
+      "using <SourceStatusList> for a list of people or tasks — use a List",
+      "wrapping it in a custom frame instead of MetricFrame — the list has no surface, title or states of its own",
+      "colour-only status with no printed word — pass statusLabels to translate the words, never to blank them"
+    ],
+    "patterns": [
+      "Health panel: <MetricFrame label=\"'Data sources'\"> <SourceStatusList sources=\"sources\" /> </MetricFrame> (no label: the frame names the section)",
+      "Translated words: <SourceStatusList sources=\"sources\" statusLabels=\"{ live: 'Активний', silent: 'Мовчить' }\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "None: rows sit on whatever surface holds the list, separated by hairline dividers.",
+    "depth": "Flat — no shadow.",
+    "borders": "A hairline divider between rows, none after the last.",
+    "interactivity": "None — the list is inert.",
+    "motion": "The live dot pulses, and only when motion is allowed.",
+    "bestPractices": "Keep names short; they truncate with an ellipsis and keep the full name as the name's title tooltip. Below 30rem wide the name has the first line to itself and the status word, last event and count share the second; from 30rem a row is one line, and a long translated word wraps the status group rather than hiding the name."
+  },
+
+  "examples": [
+    {
+      "id": "every-status",
+      "title": "One source per status",
+      "pithy": "<SourceStatusList sources=\"[{ id: 'web', name: 'Web tracker', status: 'live', lastEventAt: '2026-11-19T08:12:00Z', count24h: 1204 }, { id: 'api', name: 'API gateway', status: 'quiet', lastEventAt: '2026-11-19T04:30:00Z', count24h: 12 }, { id: 'mobile', name: 'Mobile SDK', status: 'silent', lastEventAt: '2026-11-17T22:10:00Z', count24h: 0 }, { id: 'pos', name: 'POS export', status: 'unknown' }]\" />",
+      "assertions": [
+        "ul.ui-source-status with four li rows, each with a printed status word",
+        "the live row's dot pulses and is aria-hidden",
+        "the silent row tints its name and last event red",
+        "the unknown row prints no last event and no count"
+      ]
+    },
+    {
+      "id": "empty",
+      "title": "No sources",
+      "pithy": "<SourceStatusList sources=\"[]\" />",
+      "assertions": ["an empty list is rendered with no rows"]
+    },
+    {
+      "id": "probes",
+      "title": "Reachability probes beside a data feed",
+      "pithy": "<SourceStatusList sources=\"[{ id: 'opseia', name: 'Opseia', status: 'live', lastEventAt: '2026-11-19T08:12:00Z' }, { id: 'gliora', name: 'Gliora', status: 'live', responseTimeMs: 212 }, { id: 'ai-generation', name: 'AI generation', status: 'down', responseTimeMs: 5000 }]\" />",
+      "assertions": [
+        "the probe rows print their response time ('212 ms', '5000 ms') after the status word",
+        "the probe rows print no 'never'; the Opseia row prints its last event",
+        "the down row prints 'Down' in the danger colour and tints its name red"
+      ]
+    }
+  ]
+}

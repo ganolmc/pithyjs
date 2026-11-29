@@ -1,0 +1,128 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.layout.blur",
+///   "title": "Blur Effect Tokens",
+///   "category": "feature"
+/// }
+
+/// Blur Token System
+/// Backdrop blur levels for glassmorphism effects.
+///
+/// @group layout
+
+@use 'sass:map';
+
+// ============================================
+// Configuration
+// ============================================
+
+/// Blur level values (in px)
+/// @type Map
+$_blur-levels: (
+  none: 0,
+  xs: 2,
+  sm: 4,
+  md: 8,
+  lg: 16,
+  xl: 24,
+);
+
+/// Semantic blur aliases
+/// @type Map
+$_blur-semantic: (
+  content: 4,
+  backdrop: 'var(--blur-md)',
+  glass: 'var(--blur-lg)',
+);
+
+// ============================================
+// Token Generation Mixin
+// ============================================
+
+/// Generate blur CSS custom properties
+/// @output CSS custom properties for all blur levels
+@mixin tokens {
+  :root {
+    @each $name, $value in $_blur-levels {
+      --blur-#{$name}: #{$value}px;
+    }
+
+    // Semantic aliases
+    --blur-content: 4px;
+    --blur-backdrop: var(--blur-md);
+    --blur-glass: var(--blur-lg);
+  }
+
+  // Reduced motion override
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      @each $name, $value in $_blur-levels {
+        --blur-#{$name}: 0px;
+      }
+      --blur-content: 0px;
+      --blur-backdrop: 0px;
+      --blur-glass: 0px;
+    }
+  }
+}
+
+// ============================================
+// Utility Classes Mixin
+// ============================================
+
+/// Generate blur utility classes
+/// @output Utility classes for all blur levels
+@mixin utilities {
+  // Primitive blur utilities
+  @each $name, $value in $_blur-levels {
+    .u-blur-#{$name} {
+      backdrop-filter: blur(var(--blur-#{$name})) !important;
+      -webkit-backdrop-filter: blur(var(--blur-#{$name})) !important;
+    }
+  }
+
+  // Semantic blur utilities
+  .u-blur-backdrop {
+    backdrop-filter: blur(var(--blur-backdrop)) !important;
+    -webkit-backdrop-filter: blur(var(--blur-backdrop)) !important;
+  }
+
+  .u-blur-glass {
+    backdrop-filter: blur(var(--blur-glass)) !important;
+    -webkit-backdrop-filter: blur(var(--blur-glass)) !important;
+  }
+
+  // Content blur (filter, not backdrop)
+  .u-content-blur {
+    filter: blur(var(--blur-content)) !important;
+  }
+}
+
+// ============================================
+// Helper Functions
+// ============================================
+
+/// Get blur CSS variable reference
+/// @param {String} $level - Level name
+/// @return {String} CSS var() reference
+@function blur-var($level) {
+  @return var(--blur-#{$level});
+}
+
+// ============================================
+// Backdrop Blur Mixin
+// ============================================
+
+/// Apply backdrop blur with webkit prefix
+/// @param {String} $level - Blur level (sm, md, lg, etc.)
+@mixin backdrop($level: md) {
+  backdrop-filter: blur(var(--blur-#{$level}));
+  -webkit-backdrop-filter: blur(var(--blur-#{$level}));
+}
+
+// ============================================
+// Auto-include (default behavior)
+// ============================================
+
+@include tokens;
+@include utilities;

@@ -1,0 +1,200 @@
+/// Badge component styles
+/// Premium inline status indicator with filled, outline, and subtle variants.
+/// Uses semantic color tokens and design-system a11y mixins.
+///
+/// @group atoms/content
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+@use '@pithyjs/design-system/layout/styles/glass' as glass;
+
+// ============================================
+// Pulse keyframe (dot "live" indicator)
+// ============================================
+
+@keyframes pithy-badge-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.6;
+    transform: scale(0.85);
+  }
+}
+
+// ============================================
+// Color scheme custom properties
+// ============================================
+
+.ui-badge {
+  // Default to primary
+  --_badge-color: var(--color-primary);
+  --_badge-on-color: var(--color-on-primary);
+}
+
+@each $scheme in shared.$semantic-colors {
+  .ui-badge[data-color='#{$scheme}'] {
+    --_badge-color: var(--color-#{$scheme});
+    --_badge-on-color: var(--color-on-#{$scheme});
+  }
+}
+
+// ============================================
+// Base
+// ============================================
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  // Superscript positioning — notification-count style when inline with text.
+  // Ignored in flex containers (where align-items handles alignment).
+  vertical-align: super;
+  flex-shrink: 0;
+  user-select: none;
+  // Crisp text on dark backgrounds (filled variant)
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  // Circle guarantee — single-char badges (counts like "3") render as circles.
+  // Height = 1em (line-height:1) + 2×padding-block; match min-width to height.
+  min-inline-size: calc(1em + 2 * var(--space-xs));
+  // Inline gap — small optical space between badge and preceding text.
+  // In flex containers gap handles spacing; this is additive but negligible.
+  margin-inline-start: calc(var(--space-xs) * 0.5);
+  // Truncation safety — ~20 chars at body font-size; prevents runaway
+  // user-generated labels from breaking inline layout.
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+}
+
+// ============================================
+// Sizes
+// ============================================
+
+// Font sizes derived from shared control-font-sizes (same scale as Button)
+@each $size in shared.$control-sizes {
+  .ui-badge[data-size='#{$size}'] {
+    font-size: map.get(shared.$control-font-sizes, $size);
+  }
+}
+
+.ui-badge[data-size='sm'] {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-xs);
+  gap: var(--space-xs);
+  letter-spacing: shared.$label-letter-spacing;
+}
+
+.ui-badge[data-size='md'] {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  gap: var(--space-xs);
+}
+
+.ui-badge[data-size='lg'] {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-md);
+  gap: var(--space-sm);
+}
+
+// ============================================
+// Variants
+// ============================================
+
+// --- Filled ---
+.ui-badge[data-variant='filled'] {
+  background-color: var(--_badge-color);
+  color: var(--_badge-on-color);
+  // Depth + inner glass highlight (same technique as Button solid)
+  @include glass.glass-highlight(var(--_badge-on-color), 15%, var(--shadow-xs));
+}
+
+// --- Outline ---
+.ui-badge[data-variant='outline'] {
+  background-color: transparent;
+  color: color-mix(in oklab, var(--_badge-color), var(--color-text) 25%);
+  // Visible border — thin width with partial opacity for subtlety
+  box-shadow: inset 0 0 0 var(--border-width-thin)
+    color-mix(in oklch, var(--_badge-color) 40%, transparent);
+}
+
+// --- Subtle ---
+.ui-badge[data-variant='subtle'] {
+  // 18% tint (bumped from 12% for better contrast on light backgrounds)
+  background-color: color-mix(in oklch, var(--_badge-color) 18%, transparent);
+  // The bare accent misses AA at 12px; pulling it toward the text colour
+  // darkens it in light mode and lightens it in dark.
+  color: color-mix(in oklab, var(--_badge-color), var(--color-text) 25%);
+}
+
+// ============================================
+// Dot mode
+// ============================================
+
+.ui-badge.ui-badge-dot {
+  // Fixed small circle — no text content, size prop ignored
+  padding: 0;
+  border-radius: 50%;
+  min-inline-size: auto;
+  max-inline-size: none;
+  margin-inline-start: 0;
+  overflow: visible;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  // Dots align center with adjacent text, not superscript.
+  vertical-align: middle;
+
+  // Dot is always filled — override outline/subtle to solid
+  background-color: var(--_badge-color);
+  color: var(--_badge-on-color);
+  box-shadow: none;
+}
+
+// Pulsing dot — "live" indicator animation
+.ui-badge.ui-badge-pulse {
+  @include a11y.motion-safe {
+    animation: pithy-badge-pulse var(--motion-duration-deliberate)
+      var(--motion-easing-standard) infinite;
+  }
+
+  // Static fallback for reduced-motion — dimmed opacity hints "live" status
+  // without animation (component-specific; no global token for this)
+  @include a11y.motion-reduced {
+    opacity: 0.7;
+  }
+}
+
+// ============================================
+// High Contrast (forced-colors)
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-badge {
+    border: var(--border-width-hairline) solid ButtonText;
+  }
+
+  .ui-badge[data-variant='filled'] {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+    color: ButtonFace;
+  }
+
+  .ui-badge.ui-badge-dot {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}

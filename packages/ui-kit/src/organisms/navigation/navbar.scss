@@ -1,0 +1,18 @@
+/// Navbar organism styles
+/// Top-of-page navigation with brand, primary links, trailing actions,
+/// native Popover mobile menu, and scroll-aware chrome.
+///
+/// @group organisms/navigation
+
+@forward 'navbar-tokens';
+@forward 'navbar-root';
+@forward 'navbar-announcement';
+@forward 'navbar-container';
+@forward 'navbar-brand';
+@forward 'navbar-toggle';
+@forward 'navbar-drawer';
+@forward 'navbar-menu';
+@forward 'navbar-links';
+@forward 'navbar-search';
+@forward 'navbar-end';
+@forward 'navbar-desktop';

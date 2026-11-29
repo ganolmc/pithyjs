@@ -1,0 +1,138 @@
+/// FooterSection styles
+/// Footer with navigation grid, divider, and copyright.
+/// Friendship: group title↔links = Close Friends (sm),
+/// sibling links = Lovers (xs), nav↔copyright = Acquaintances (lg).
+///
+/// @group sections
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Base
+// ============================================
+
+.ui-footer {
+  border-block-start: var(--border-width-hairline) solid var(--color-border);
+}
+
+// ============================================
+// Layout
+// ============================================
+
+.ui-footer-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg); // Nav ↔ divider ↔ copyright: Acquaintances
+}
+
+// ============================================
+// Navigation grid
+// ============================================
+
+.ui-footer-nav-grid {
+  display: grid;
+  gap: var(--space-lg);
+  // Intrinsically fluid — columns collapse naturally when container is too narrow.
+  // Capped and centred, so one or two groups sit over the centred copyright
+  // instead of at the start edge.
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 16rem));
+  justify-content: center;
+}
+
+// ============================================
+// Link group
+// ============================================
+
+.ui-footer-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // Title ↔ link list: Close Friends
+}
+
+.ui-footer-group:only-child {
+  text-align: center;
+}
+
+// Group titles as mini-eyebrows (size: "xs" set in TS)
+.ui-footer-group .ui-heading {
+  letter-spacing: map.get(typo.$letter-spacings, 'wider');
+  text-transform: uppercase;
+}
+
+.ui-footer-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs); // Sibling links: Lovers
+}
+
+// ============================================
+// Link styling
+// ============================================
+
+// Footer links — use .ui-nav-link class (added in FooterSection.ts).
+// Override color to muted text (was the default before consolidation)
+// and use compact font-size for footer layout.
+.ui-footer .ui-nav-link {
+  --_nav-color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// ============================================
+// Slot — collapse when empty to avoid flex gap
+// ============================================
+
+.ui-footer-layout > [data-slot]:empty {
+  display: none;
+}
+
+// Collapse the nav when there are no groups — avoids an empty landmark and a stray flex gap.
+.ui-footer nav:has(> .ui-footer-nav-grid:empty) {
+  display: none;
+}
+
+// ============================================
+// Divider
+// ============================================
+
+// NOTE: `to right` is physical; CSS logical gradient directions are not yet supported.
+// The gradient is symmetric so RTL rendering is visually identical.
+.ui-footer-divider {
+  border: none;
+  block-size: var(--border-width-hairline);
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-border) 20%,
+    var(--color-border) 80%,
+    transparent
+  );
+}
+
+// ============================================
+// Copyright
+// ============================================
+
+.ui-footer-copyright {
+  text-align: center;
+  letter-spacing: map.get(typo.$letter-spacings, 'wide');
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-footer {
+    border-block-start-color: CanvasText;
+  }
+
+  // Link color handled by .ui-nav-link's own forced-colors block.
+
+  .ui-footer-divider {
+    background: none;
+    border-block-start: var(--border-width-hairline) solid CanvasText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+}

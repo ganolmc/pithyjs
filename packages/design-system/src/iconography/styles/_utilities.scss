@@ -1,0 +1,67 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.iconography.scss-utilities",
+///   "title": "Iconography SCSS Utilities",
+///   "category": "feature"
+/// }
+
+@use 'sass:map';
+@use '../_generated/tokens' as tokens;
+
+// ============================================
+// Utility Classes Mixin
+// ============================================
+
+@mixin utilities {
+  // Icon size utilities
+  @each $level, $_ in tokens.$size-tokens {
+    .u-icon-#{$level} {
+      width: var(--icon-size-#{$level}) !important;
+      height: var(--icon-size-#{$level}) !important;
+    }
+  }
+
+  // Icon button container utilities
+  @each $level, $_ in tokens.$button-tokens {
+    .u-icon-button-#{$level} {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: var(--icon-button-#{$level}) !important;
+      height: var(--icon-button-#{$level}) !important;
+    }
+  }
+}
+
+// ============================================
+// Icon Mixin
+// ============================================
+
+/// Apply icon sizing
+/// @param {String} $size - Size level (xs, sm, md, lg, xl, xxl)
+@mixin icon($size: md) {
+  width: var(--icon-size-#{$size});
+  height: var(--icon-size-#{$size});
+}
+
+/// Apply icon button container sizing
+/// @param {String} $size - Size level (sm, md, lg)
+@mixin icon-button($size: md) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button-#{$size});
+  height: var(--icon-button-#{$size});
+}
+
+/// Apply optical weight for variable icon fonts
+/// @param {String} $size - Size level matching the icon size
+@mixin icon-weight($size: md) {
+  font-variation-settings: 'wght' var(--icon-weight-#{$size});
+}
+
+// ============================================
+// Auto-include utilities
+// ============================================
+
+@include utilities;

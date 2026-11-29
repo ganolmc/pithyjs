@@ -1,0 +1,168 @@
+{
+  "kind": "component",
+  "id": "ui.stat",
+  "name": "Stat",
+  "displayName": "Stat",
+  "version": "0.1.0",
+  "level": "molecule",
+  "domain": "content",
+  "icon": "trending-up",
+  "bidi": true,
+  "description": "Display statistic — a large value over a caption/label, with optional smaller supporting description. Non-interactive display primitive reusable across landing pages, dashboards, and marketing sections.",
+
+  "props": [
+    {
+      "name": "value",
+      "reactive": true,
+      "label": "Value",
+      "type": "string | Signal<string>",
+      "required": true,
+      "placeholder": "100",
+      "description": "The large display value (e.g. \"100\", \"0.8 KB\", \"AAA\"). Rendered prominently at --font-size-2xl."
+    },
+    {
+      "name": "label",
+      "reactive": true,
+      "label": "Label",
+      "type": "string | Signal<string>",
+      "required": true,
+      "placeholder": "Components",
+      "description": "Caption shown directly under the value. Body-sized text."
+    },
+    {
+      "name": "description",
+      "reactive": true,
+      "label": "Description",
+      "type": "string | Signal<string>",
+      "placeholder": "up 12% this month",
+      "description": "Optional smaller supporting text below the label."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "description": "Semantic color for the value — maps to --color-* tokens via --_stat-value-color. Omit for the normal text color."
+    },
+    {
+      "name": "align",
+      "label": "Alignment",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "center", "end"],
+      "default": "start",
+      "description": "Text/box alignment — logical values (start/center/end) for RTL support."
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional element id."
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "value.font-size": "--font-size-2xl",
+    "value.font-weight": "--font-weight-bold",
+    "value.color": "--color-{color} (via --_stat-value-color; defaults to --color-text)",
+    "label.font-size": "--font-size-body",
+    "label.font-weight": "--font-weight-medium",
+    "description.font-size": "--font-size-sm",
+    "description.color": "--color-text-muted"
+  },
+
+  "spacing": {
+    "value-to-label": "--space-sm (close friends — value and label read as one unit)",
+    "label-to-description": "--space-xs (lovers — the caption's supporting note)"
+  },
+
+  "constraints": [
+    "value and label are required",
+    "Colors are semantic only (primary/secondary/tertiary/success/info/warning/danger) — omit for normal text color",
+    "Alignment uses logical values (start/center/end), never physical left/right",
+    "Reading order is fixed: value, then label, then description",
+    "Non-interactive — no hover/focus/click behavior"
+  ],
+
+  "a11y": [
+    "Renders plain display text in logical reading order (value → label → description)",
+    "No ARIA roles needed — it is static content, not a control",
+    "Forced-colors: value falls back to CanvasText for visibility",
+    "Color is decorative emphasis — the label carries the meaning, so semantic color is not the only signal"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "stat",
+      "statistic",
+      "metric",
+      "kpi",
+      "number",
+      "figure",
+      "count",
+      "big number",
+      "data point"
+    ],
+    "avoid": [
+      "Badge for a statistic — Badge is a nowrap inline pill that clips long values; use Stat for a value-over-label block",
+      "raw font sizes — the value size comes from --font-size-2xl",
+      "hardcoded colors — use the color prop",
+      "physical text-align left/right — use align start/center/end"
+    ],
+    "patterns": [
+      "Plain stat: <Stat value=\"'100'\" label=\"'Components'\" />",
+      "With supporting text: <Stat value=\"'0.8 KB'\" label=\"'Core size'\" description=\"'min + gzip'\" />",
+      "Semantic color + centered: <Stat value=\"'AAA'\" label=\"'Accessibility'\" color=\"'success'\" align=\"'center'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Transparent by default — Stat is a text block, not a card. Place several in a Grid/Stack for a stats row, or inside a Card for a contained metric.",
+    "depth": "Flat. No shadow or border; the value's size and optional color carry the emphasis.",
+    "borders": "None.",
+    "interactivity": "Non-interactive display content — no hover, focus, or click.",
+    "bestPractices": [
+      "Use for a single headline number with a short caption; keep the value terse (a number, size, grade)",
+      "Reach for the description only for a small qualifier (delta, unit, timeframe) — full sentences belong in Text",
+      "Semantic color is decorative emphasis; never rely on it alone to convey meaning — the label must stand on its own",
+      "In a row of stats, keep alignment consistent and lay them out with Grid/Stack, not manual margins"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "plain",
+      "title": "Plain stat",
+      "pithy": "<Stat value=\"'100'\" label=\"'Components'\" />",
+      "assertions": [
+        "has ui-stat class",
+        "value in .ui-stat-value",
+        "label in .ui-stat-label"
+      ]
+    },
+    {
+      "id": "with-description",
+      "title": "Stat with supporting description",
+      "pithy": "<Stat value=\"'0.8 KB'\" label=\"'Core size'\" description=\"'min + gzip'\" />",
+      "assertions": ["renders .ui-stat-description"]
+    },
+    {
+      "id": "colored-centered",
+      "title": "Semantic color, centered",
+      "pithy": "<Stat value=\"'AAA'\" label=\"'Accessibility'\" color=\"'success'\" align=\"'center'\" />",
+      "assertions": ["data-color='success'", "data-align='center'"]
+    }
+  ]
+}

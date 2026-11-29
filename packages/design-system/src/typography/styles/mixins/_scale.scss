@@ -1,0 +1,125 @@
+/**
+ * Modular Scale Mixins
+ *
+ * Mixins for creating consistent typographic hierarchies
+ */
+
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+
+/**
+ * Common modular scale ratios
+ */
+$scale-ratios: (
+  'minor-second': 1.067,
+  'major-second': 1.125,
+  'minor-third': 1.2,
+  'major-third': 1.25,
+  'perfect-fourth': 1.333,
+  'augmented-fourth': 1.414,
+  'perfect-fifth': 1.5,
+  'golden-ratio': 1.618,
+) !default;
+
+/**
+ * Calculate modular scale value
+ *
+ * @param {number} $step - Step in the scale (0 is base size)
+ * @param {number} $base - Base font size (default: 1rem)
+ * @param {number|string} $ratio - Scale ratio or ratio name (default: 1.2)
+ *
+ * Example:
+ *   h1 {
+ *     font-size: modular-scale(5);
+ *   }
+ */
+@function modular-scale($step, $base: 1rem, $ratio: 1.2) {
+  // Convert ratio name to number
+  @if meta.type-of($ratio) == 'string' {
+    @if map.has-key($scale-ratios, $ratio) {
+      $ratio: map.get($scale-ratios, $ratio);
+    } @else {
+      @warn 'Unknown ratio "#{$ratio}". Using 1.2 (minor-third)';
+      $ratio: 1.2;
+    }
+  }
+
+  // Calculate scale value
+  @return $base * math.pow($ratio, $step);
+}
+
+/**
+ * Apply modular scale to element
+ *
+ * @param {number} $step - Step in the scale
+ * @param {number} $base - Base font size (default: 1rem)
+ * @param {number|string} $ratio - Scale ratio (default: 'minor-third')
+ * @param {boolean} $with-line-height - Include proportional line height (default: true)
+ *
+ * Example:
+ *   h2 {
+ *     @include scale(4);
+ *   }
+ */
+@mixin scale(
+  $step,
+  $base: 1rem,
+  $ratio: 'minor-third',
+  $with-line-height: true
+) {
+  font-size: modular-scale($step, $base, $ratio);
+
+  @if $with-line-height {
+    // Larger text needs tighter line height
+    @if $step >= 4 {
+      line-height: 1.2;
+    } @else if $step >= 2 {
+      line-height: 1.3;
+    } @else {
+      line-height: 1.5;
+    }
+  }
+}
+
+/**
+ * Generate heading scale
+ * Creates a full set of heading sizes from h1 to h6
+ *
+ * @param {number} $base - Base font size (default: 1rem)
+ * @param {number|string} $ratio - Scale ratio (default: 'minor-third')
+ *
+ * Example:
+ *   @include heading-scale(1rem, 'golden-ratio');
+ */
+@mixin heading-scale($base: 1rem, $ratio: 'minor-third') {
+  h1,
+  .h1 {
+    @include scale(5, $base, $ratio);
+  }
+
+  h2,
+  .h2 {
+    @include scale(4, $base, $ratio);
+  }
+
+  h3,
+  .h3 {
+    @include scale(3, $base, $ratio);
+  }
+
+  h4,
+  .h4 {
+    @include scale(2, $base, $ratio);
+  }
+
+  h5,
+  .h5 {
+    @include scale(1, $base, $ratio);
+  }
+
+  h6,
+  .h6 {
+    @include scale(0, $base, $ratio);
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "kind": "component",
+  "id": "ui.checkbox",
+  "name": "Checkbox",
+  "displayName": "Checkbox",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "forms",
+  "icon": "check",
+  "bidi": true,
+  "description": "Accessible checkbox atom with a custom-rendered box and inline SVG mark (animated checkmark + indeterminate dash via stroke-dashoffset), error/success states with shake animation, helper/error text, loading spinner, and full a11y wiring. No validation logic — states driven externally.",
+
+  "props": [
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit input ID — overrides auto-generated ID."
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Input name attribute for form submission."
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "on",
+      "description": "Submitted value when the checkbox is checked."
+    },
+    {
+      "name": "checked",
+      "label": "Checked",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Checked state — static or signal accessor for controlled checkbox."
+    },
+    {
+      "name": "indeterminate",
+      "label": "Indeterminate",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Indeterminate state — visually shows a horizontal dash. Cleared automatically on user toggle."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Disabled state — uses native disabled attribute."
+    },
+    {
+      "name": "readonly",
+      "label": "Read-only",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Readonly state — focusable but not toggleable. Native input ignores readonly, so toggling is intercepted via click preventDefault, Space keydown preventDefault, and a change-event rollback to the controlled value."
+    },
+    {
+      "name": "required",
+      "label": "Required",
+      "type": "boolean",
+      "default": false,
+      "description": "Sets aria-required and adds a visual asterisk to the label."
+    },
+    {
+      "name": "error",
+      "label": "Error",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual error state — sets aria-invalid, red box border, shake on transition."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "editor": { "tab": "settings" },
+      "type": "string | Signal<string>",
+      "description": "Error message shown below the checkbox when error is truthy. Linked via aria-describedby with role='alert'."
+    },
+    {
+      "name": "helperText",
+      "label": "Helper text",
+      "type": "string",
+      "description": "Persistent hint text below the checkbox. Hidden when error is visible."
+    },
+    {
+      "name": "success",
+      "label": "Success",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual success state — green border / fill. Error takes precedence."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — drives box dimensions and label font-size."
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Accept terms and conditions",
+      "description": "Visible label text rendered next to the box. Always required."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Loading state — overlays a spinner inside the box and sets aria-busy."
+    },
+    {
+      "name": "onChange",
+      "type": "(checked: boolean, e: Event) => void",
+      "description": "Fires whenever the checked state changes."
+    },
+    {
+      "name": "onBlur",
+      "type": "(e: FocusEvent) => void",
+      "description": "Fires when the checkbox loses focus."
+    },
+    {
+      "name": "onFocus",
+      "type": "(e: FocusEvent) => void",
+      "description": "Fires when the checkbox gains focus."
+    }
+  ],
+
+  "events": ["change", "blur", "focus"],
+  "slots": [],
+
+  "tokens": {
+    "box.size.sm": "calc(var(--font-size-xs) * 1.25)",
+    "box.size.md": "calc(var(--font-size-sm) * 1.25)",
+    "box.size.lg": "calc(var(--font-size-body) * 1.25)",
+    "box.bg.default": "--color-surface",
+    "box.bg.checked": "--color-primary",
+    "box.bg.checked.hover": "--color-primary-hover",
+    "box.bg.error": "--color-danger",
+    "box.bg.success": "--color-success",
+    "box.border.default": "border(control)",
+    "box.border.hover": "--color-primary",
+    "box.border.error": "--color-danger",
+    "box.border.success": "--color-success",
+    "box.radius": "--radius-sm",
+    "checkmark.color": "--color-on-primary",
+    "label.color": "--color-text",
+    "label.color.error": "--color-danger",
+    "focus.ring": "ring() with --ring-offset: 2px",
+    "disabled.opacity": "--state-disabled-opacity",
+    "required.indicator": "--color-danger asterisk",
+    "shake.animation": "ui-form-shake",
+    "touch-target": "a11y.touch-target-pseudo (--control-min-touch)",
+    "spinner.color": "--_cmp-spinner-color → --color-primary (default), --color-on-primary (checked/indeterminate), --color-danger (error), --color-success (success)"
+  },
+
+  "spacing": {
+    "internal": {
+      "box-to-label": { "relationship": "lovers", "token": "xs" }
+    },
+    "external": {
+      "wrapper-to-helper": { "relationship": "lovers", "token": "xs" },
+      "wrapper-to-error": { "relationship": "lovers", "token": "xs" },
+      "checkbox-to-checkbox": { "relationship": "close_friends", "token": "sm" }
+    }
+  },
+
+  "constraints": [
+    "Never use raw hex colors — use design system tokens",
+    "Use logical CSS properties only",
+    "All transitions wrapped in @include a11y.motion-safe",
+    "Must handle forced-colors mode — Highlight for checked, GrayText for disabled",
+    "No validation logic — error/success props are visual only",
+    "Label prop is required",
+    "Native disabled (not aria-disabled)",
+    "Error takes precedence over success visually",
+    "Error shake skips initial render (firstRun guard)",
+    "Indeterminate is mutually exclusive with checked (checked wins)",
+    "User toggle clears indeterminate (UA convention)",
+    "Readonly is custom — native checkboxes ignore the readonly attribute. Toggling is blocked via click preventDefault, Space keydown preventDefault, and a change-event rollback that restores the controlled value if a stray event slips through",
+    "Checkmark + indeterminate dash rendered as inline SVG paths animated via stroke-dashoffset (pathLength=1)",
+    "Native input is visually hidden but stays focusable; visual focus ring is on .ui-checkbox-box via :has(:focus-visible)",
+    "CheckboxProps extends FormControlBaseProps"
+  ],
+
+  "a11y": [
+    "Native <input type='checkbox'> — full keyboard support (Space toggles)",
+    "Wrapper is a <label> — clicking anywhere toggles the input",
+    "aria-invalid='true' when error prop is truthy",
+    "aria-describedby dynamically updated for helper/error",
+    "Error message has role='alert'",
+    "aria-required='true' when required",
+    "aria-readonly='true' when readonly (mirrors custom intercept)",
+    "aria-busy='true' when loading",
+    "Auto-generated id enables FormField association",
+    "Focus ring on the visible box via :has(:focus-visible)",
+    "Forced-colors: Highlight for checked, GrayText for disabled, Highlight outline on focus",
+    "Custom box has aria-hidden='true' (decorative — input is the real control)",
+    "Error shake respects prefers-reduced-motion"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "check box",
+      "tick box",
+      "toggle option",
+      "boolean input",
+      "multi-select option"
+    ],
+    "avoid": [
+      "div with role='checkbox' — use the native input via <Checkbox>",
+      "raw color values for box / checkmark — use design tokens",
+      "validation inside the component — belongs in Form/DynamicForm",
+      "Checkbox without a label prop"
+    ],
+    "patterns": [
+      "Basic: <Checkbox label=\"'Accept terms'\" />",
+      "Required: <Checkbox label=\"'I agree'\" required=\"true\" />",
+      "Controlled: <Checkbox label=\"'Subscribe'\" checked=\"isSubscribed\" onChange=\"toggle\" />",
+      "Indeterminate (select all): <Checkbox label=\"'Select all'\" indeterminate=\"someSelected\" checked=\"allSelected\" />",
+      "Helper text: <Checkbox label=\"'Marketing emails'\" helperText=\"'You can unsubscribe at any time'\" />",
+      "Error: <Checkbox label=\"'Accept terms'\" error=\"hasError\" errorMessage=\"'You must accept the terms'\" />",
+      "Group: <CheckboxGroup label=\"'Toppings'\"><Checkbox label=\"'Cheese'\" /><Checkbox label=\"'Pepperoni'\" /></CheckboxGroup>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic checkbox",
+      "pithy": "<Checkbox label=\"'Accept terms'\" />",
+      "assertions": [
+        "renders <input type='checkbox'>",
+        "label is visible",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "checked",
+      "title": "Pre-checked checkbox",
+      "pithy": "<Checkbox label=\"'Subscribe'\" checked=\"true\" />",
+      "assertions": ["input.checked === true", "data-checked on wrapper"]
+    },
+    {
+      "id": "indeterminate",
+      "title": "Indeterminate (select-all) checkbox",
+      "pithy": "<Checkbox label=\"'Select all'\" indeterminate=\"true\" />",
+      "assertions": [
+        "input.indeterminate === true",
+        "data-indeterminate on wrapper",
+        "dash visible"
+      ]
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled checkbox",
+      "pithy": "<Checkbox label=\"'Locked'\" disabled=\"true\" />",
+      "assertions": ["input.disabled === true", "data-disabled on wrapper"]
+    },
+    {
+      "id": "readonly",
+      "title": "Readonly checkbox",
+      "pithy": "<Checkbox label=\"'Auto-set'\" readonly=\"true\" checked=\"true\" />",
+      "assertions": [
+        "click does not toggle",
+        "Space does not toggle",
+        "remains focusable"
+      ]
+    },
+    {
+      "id": "required",
+      "title": "Required checkbox",
+      "pithy": "<Checkbox label=\"'I agree'\" required=\"true\" />",
+      "assertions": ["aria-required on input", "asterisk visible on label"]
+    },
+    {
+      "id": "error",
+      "title": "Error with shake",
+      "pithy": "<Checkbox label=\"'Accept'\" error=\"hasError\" errorMessage=\"'Required'\" />",
+      "assertions": [
+        "aria-invalid on input",
+        "shake animation on transition",
+        "error message shown"
+      ]
+    },
+    {
+      "id": "success",
+      "title": "Success state",
+      "pithy": "<Checkbox label=\"'Verified'\" success=\"true\" checked=\"true\" />",
+      "assertions": ["data-success on wrapper", "green box fill"]
+    },
+    {
+      "id": "loading",
+      "title": "Loading state",
+      "pithy": "<Checkbox label=\"'Saving'\" loading=\"isSaving\" />",
+      "assertions": ["spinner visible", "aria-busy='true'"]
+    },
+    {
+      "id": "group",
+      "title": "Checkbox group with fieldset",
+      "pithy": "<CheckboxGroup label=\"'Toppings'\"><Checkbox label=\"'Cheese'\" name=\"'toppings'\" value=\"'cheese'\" /></CheckboxGroup>",
+      "assertions": [
+        "fieldset contains legend",
+        "data-slot='children' on fieldset",
+        "fieldset[disabled] cascades"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "Box uses --color-surface unfilled, switching to --color-primary when checked or indeterminate. Hover deepens to --color-primary-hover.",
+    "depth": "No shadow by default. Focus ring via box-shadow ring() with 2px offset on the visible box.",
+    "borders": "Stable border width — only color changes across states.",
+    "interactivity": "Hover tints border. Active applies pressed state-background. Focus shows ring on the box. Error shakes on transition. Indeterminate replaces checkmark with a dash; user toggle clears it. Loading overlays spinner inside the box.",
+    "bestPractices": "Always provide a label. Use indeterminate for select-all summaries. Pair related checkboxes inside a <CheckboxGroup> with a legend. Use disabled (not readonly) when the value cannot change at all; use readonly when the value is meaningful but locked."
+  }
+}

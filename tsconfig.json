@@ -1,0 +1,106 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "inlineSources": true,
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@pithyjs/compiler": [
+        "packages/compiler/src/index.ts"
+      ],
+      "@pithyjs/compiler/index": [
+        "packages/compiler/src/index.ts"
+      ],
+      "@pithyjs/compiler/parse": [
+        "packages/compiler/src/parse/index.ts"
+      ],
+      "@pithyjs/compiler/*": [
+        "packages/compiler/src/*"
+      ],
+      "@pithyjs/codex/reader": [
+        "packages/codex/src/reader/index.ts"
+      ],
+      "@pithyjs/core/*": [
+        "packages/core/src/*"
+      ],
+      "@pithyjs/core": [
+        "packages/core/src/index.ts"
+      ],
+      "@pithyjs/router/*": [
+        "packages/router/src/*"
+      ],
+      "@pithyjs/router": [
+        "packages/router/src/index.ts"
+      ],
+      "@pithyjs/signals/*": [
+        "packages/signals/src/*"
+      ],
+      "@pithyjs/signals": [
+        "packages/signals/src/index.ts"
+      ],
+      "@pithyjs/ssr": [
+        "packages/ssr/src/index.ts"
+      ],
+      "@pithyjs/ssr/server": [
+        "packages/ssr/src/server/index.ts"
+      ],
+      "@pithyjs/ssr/client": [
+        "packages/ssr/src/client/index.ts"
+      ],
+      "@pithyjs/ssr/*": [
+        "packages/ssr/src/*"
+      ],
+      "@pithyjs/ui-kit": [
+        "packages/ui-kit/src/index.ts"
+      ],
+      "@pithyjs/ui-kit/*": [
+        "packages/ui-kit/src/*"
+      ],
+      "@pithyjs/shared": [
+        "packages/shared/src/index.ts"
+      ],
+      "@pithyjs/shared/*": [
+        "packages/shared/src/*"
+      ],
+      "@pithyjs/design-system": [
+        "packages/design-system/src/index.ts"
+      ],
+      "@pithyjs/design-system/*": [
+        "packages/design-system/src/*"
+      ],
+      "@pithyjs/store": [
+        "packages/store/src/index.ts"
+      ],
+      "@pithyjs/store/*": [
+        "packages/store/src/*"
+      ],
+      "@pithyjs/pidl-catalog": [
+        "packages/pidl-catalog/src/index.ts"
+      ],
+      "@pithyjs/pidl-catalog/*": [
+        "packages/pidl-catalog/src/*"
+      ],
+      "@pithyjs/skills-pack/generate": [
+        "packages/skills-pack/src/generate.ts"
+      ]
+    }
+  },
+  "include": [
+    "packages",
+    "**/*.d.ts",
+    "./shims-pithy.d.ts"
+  ],
+  "exclude": [
+    "packages/*/dist"
+  ]
+}

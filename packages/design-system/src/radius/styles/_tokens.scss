@@ -1,0 +1,164 @@
+/// Border Radius Tokens
+/// CSS variables for the radius system
+///
+/// @group radius
+
+@use 'sass:map';
+@use '../_generated/tokens' as gen;
+
+// Import generated maps
+$radius-scales: gen.$radius-scales !default;
+$radius-presets: gen.$radius-presets !default;
+$radius-defaults: gen.$radius-defaults !default;
+
+/// Size map mirroring the RadiusSize TS type. Values are CSS vars with
+/// fallback, so they track the active preset.
+/// @type Map
+/// @access public
+$radius-sizes: (
+  none: 0,
+  xs: var(--radius-xs, #{map.get($radius-defaults, xs)}),
+  sm: var(--radius-sm, #{map.get($radius-defaults, sm)}),
+  md: var(--radius-md, #{map.get($radius-defaults, md)}),
+  lg: var(--radius-lg, #{map.get($radius-defaults, lg)}),
+  xl: var(--radius-xl, #{map.get($radius-defaults, xl)}),
+) !default;
+
+// ============================================
+// Preset Mixins
+// ============================================
+
+/// Sharp preset - pure rectangles
+/// Best for: enterprise dashboards, data-heavy UIs
+/// @access public
+@mixin radius-preset-sharp {
+  $scale: map.get($radius-scales, sharp);
+  --radius-base: #{map.get($scale, base-radius)}px;
+  --radius-scale-factor: #{map.get($scale, scale-factor)};
+  --radius-max: #{map.get($scale, max-radius)}px;
+  --radius-pill: #{map.get($scale, pill)}px;
+
+  $values: map.get($radius-presets, sharp);
+  @each $level, $value in $values {
+    --radius-#{$level}: #{$value};
+  }
+}
+
+/// Subtle preset - barely perceptible rounding
+/// Best for: professional SaaS, business apps
+/// @access public
+@mixin radius-preset-subtle {
+  $scale: map.get($radius-scales, subtle);
+  --radius-base: #{map.get($scale, base-radius)}px;
+  --radius-scale-factor: #{map.get($scale, scale-factor)};
+  --radius-max: #{map.get($scale, max-radius)}px;
+  --radius-pill: #{map.get($scale, pill)}px;
+
+  $values: map.get($radius-presets, subtle);
+  @each $level, $value in $values {
+    --radius-#{$level}: #{$value};
+  }
+}
+
+/// Rounded preset - balanced, friendly (default)
+/// Best for: general purpose, modern web apps
+/// @access public
+@mixin radius-preset-rounded {
+  $scale: map.get($radius-scales, rounded);
+  --radius-base: #{map.get($scale, base-radius)}px;
+  --radius-scale-factor: #{map.get($scale, scale-factor)};
+  --radius-max: #{map.get($scale, max-radius)}px;
+  --radius-pill: #{map.get($scale, pill)}px;
+
+  $values: map.get($radius-presets, rounded);
+  @each $level, $value in $values {
+    --radius-#{$level}: #{$value};
+  }
+}
+
+/// Bubble preset - very rounded, playful
+/// Best for: mobile apps, consumer products, games
+/// @access public
+@mixin radius-preset-bubble {
+  $scale: map.get($radius-scales, bubble);
+  --radius-base: #{map.get($scale, base-radius)}px;
+  --radius-scale-factor: #{map.get($scale, scale-factor)};
+  --radius-max: #{map.get($scale, max-radius)}px;
+  --radius-pill: #{map.get($scale, pill)}px;
+
+  $values: map.get($radius-presets, bubble);
+  @each $level, $value in $values {
+    --radius-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// Radius Tokens (Public API)
+// ============================================
+
+/// Default radius tokens with rounded preset
+/// These are the PUBLIC API that components should use
+/// @access public
+@mixin radius-tokens {
+  @each $level, $value in $radius-defaults {
+    --radius-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// SCSS Helper Function
+// ============================================
+
+/// Get radius CSS variable with fallback
+/// @param {String} $size - Radius size (xs, sm, md, lg, xl)
+/// @return {String} CSS var() with fallback
+/// @example
+///   .button {
+///     border-radius: radius(sm);
+///   }
+@function radius($size) {
+  @if $size == none {
+    @return 0;
+  } @else if $size == full or $size == pill {
+    @return var(--radius-xl, #{map.get($radius-defaults, xl)});
+  } @else if map.has-key($radius-defaults, $size) {
+    @return var(--radius-#{$size}, #{map.get($radius-defaults, $size)});
+  } @else {
+    @error "Unknown radius size: #{$size}. Use xs, sm, md, lg, xl, full, pill, or none.";
+  }
+}
+
+// ============================================
+// Combined Mixin
+// ============================================
+
+/// Apply all radius tokens with rounded preset (default)
+/// @access public
+@mixin radius-defaults {
+  @include radius-preset-rounded;
+}
+
+// ============================================
+// Root Application
+// ============================================
+
+:root {
+  @include radius-defaults;
+}
+
+// Preset selectors using data-shape attribute
+[data-shape='sharp'] {
+  @include radius-preset-sharp;
+}
+
+[data-shape='subtle'] {
+  @include radius-preset-subtle;
+}
+
+[data-shape='rounded'] {
+  @include radius-preset-rounded;
+}
+
+[data-shape='bubble'] {
+  @include radius-preset-bubble;
+}

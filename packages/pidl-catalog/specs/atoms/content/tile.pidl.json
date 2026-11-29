@@ -1,0 +1,173 @@
+{
+  "kind": "component",
+  "id": "ui.tile",
+  "name": "Tile",
+  "displayName": "Tile",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "card",
+  "bidi": true,
+  "description": "Compact clickable tile with an icon/glyph slot above a visible label. Renders a <button> with optional selected state. Used for launchers, recents rails, and template pickers.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Tile",
+      "description": "Visible label rendered below the media slot. Doubles as the default accessible name."
+    },
+    {
+      "name": "selected",
+      "label": "Selected",
+      "type": "boolean | () => boolean",
+      "required": false,
+      "description": "Selected state — opt-in toggle semantics. When provided, applies primary-tinted chrome and sets aria-pressed. Accepts a static boolean or a () => boolean accessor. Omit for non-toggle launcher tiles."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "type": "boolean | () => boolean",
+      "default": false,
+      "description": "Disabled state — sets the disabled attribute and dims the chrome via the design-system disabled mixin. Accepts a static boolean or a () => boolean accessor."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Accessible label override. Defaults to label."
+    },
+    {
+      "name": "draggable",
+      "label": "Draggable",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": false,
+      "description": "Marks the root button as a drag source via the native draggable attribute."
+    },
+    {
+      "name": "data",
+      "label": "Data",
+      "editor": { "tab": "settings" },
+      "type": "object",
+      "required": false,
+      "description": "Map of data-* attrs. CamelCase keys emit kebab-case attrs ({ componentId: 'card' } → data-component-id='card')."
+    },
+    {
+      "name": "mediaRef",
+      "type": "function",
+      "required": false,
+      "description": "Callback invoked with the rendered media span. Lets consumers mount a component into the media slot, which a projected component tag cannot do. Supplying it also creates the span when the tile has no children."
+    },
+    {
+      "name": "labelRef",
+      "type": "function",
+      "required": false,
+      "description": "Callback invoked once with the rendered label span. Lets consumers wire effects (search-match highlight, badges) without querying Tile internals."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onClick",
+      "description": "Fired on click. Guarded against the disabled state — the handler is not invoked while disabled is truthy."
+    },
+    {
+      "name": "onDragStart",
+      "description": "Native dragstart listener — forwarded as-is."
+    },
+    {
+      "name": "onDragEnd",
+      "description": "Native dragend listener — forwarded as-is."
+    },
+    {
+      "name": "onAnimationEnd",
+      "description": "Native animationend listener — useful for one-shot CSS flash effects."
+    }
+  ],
+
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "color": "--color-primary, --color-on-primary (via --_tile-color, --_tile-on-color), --color-surface, --color-text, --color-border",
+    "spacing": "--space-md (block padding, gap), --space-sm (inline padding)",
+    "radius": "--radius-md (tile), --radius-sm (media)",
+    "size": "--font-size-sm (label), --font-size-xs (glyph)",
+    "border": "--border-width-hairline (idle), --border-width-thin (forced-colors)",
+    "motion": "--motion-transition-background, --motion-transition-color, --motion-duration-normal, --motion-easing-standard"
+  },
+
+  "spacing": {
+    "media-to-label": "--space-md (friends — distinct content blocks inside the tile)",
+    "tiles-in-grid": "--space-sm (close friends — adjacent picker tiles)"
+  },
+
+  "constraints": [
+    "label is required and must be non-empty — DEV warning when missing",
+    "Disabled tiles skip onClick invocation entirely (preventDefault + stopImmediatePropagation)",
+    "Default slot is treated as decorative (aria-hidden) — semantic content belongs in label / ariaLabel",
+    "Reactive selected / disabled accessors wire an internal effect; static booleans apply state once"
+  ],
+
+  "a11y": [
+    "Renders a real <button type='button'> — gets keyboard activation, focus ring, and form-control semantics for free",
+    "aria-pressed is only set when selected is provided — non-toggle launcher tiles render as plain buttons (no toggle semantics)",
+    "aria-label defaults to label; explicit ariaLabel takes precedence",
+    "Forced-colors: explicit border + Highlight color when selected, GrayText when disabled"
+  ],
+
+  "ai": {
+    "synonyms": ["tile", "card", "launcher", "picker", "thumbnail", "item"],
+    "avoid": [
+      "div with onClick — use <Tile> so keyboard activation and focus ring come for free",
+      "raw background colors / radii — Tile handles surface and selection chrome",
+      "wrapping a <Button> with custom CSS — Tile is a sibling atom for vertical icon-over-label layouts"
+    ],
+    "patterns": [
+      "Recent picker: <Tile label=\"'Card'\" @click=\"insert\"> <Icon name=\"'card'\" decorative=\"true\" size=\"'sm'\" /> </Tile>",
+      "Selected tile: <Tile label=\"'Hero'\" selected=\"isHero\" @click=\"choose\"> <Icon name=\"'shapes'\" /> </Tile>",
+      "Disabled tile: <Tile label=\"'Coming soon'\" disabled=\"true\"> <Icon name=\"'lock'\" /> </Tile>"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Surface uses --color-surface with a hairline border. Hover/selected blend the primary tint via the design-system state-background mixin.",
+    "depth": "Flat by default; selected state uses tint + primary border, no shadow.",
+    "borders": "Hairline border in idle. Selected state swaps to a 1× primary border.",
+    "interactivity": "Hover, focus-visible, selected, and disabled states are all derived from design-system tokens — no bespoke colors.",
+    "darkMode": "Adapts automatically via --color-* tokens; the --_tile-color / --_tile-on-color split keeps the media glyph contrast correct in either mode."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Default tile",
+      "pithy": "<Tile label=\"'Card'\"><Icon name=\"'card'\" decorative=\"true\" size=\"'sm'\" /></Tile>",
+      "assertions": [
+        "renders a <button class='ui-tile'>",
+        "label text content matches",
+        "aria-label matches label"
+      ]
+    },
+    {
+      "id": "selected",
+      "title": "Selected tile",
+      "pithy": "<Tile label=\"'Hero'\" selected=\"true\"><Icon name=\"'sparkle'\" decorative=\"true\" size=\"'sm'\" /></Tile>",
+      "assertions": ["data-selected='true'", "aria-pressed='true'"]
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled launcher tile",
+      "pithy": "<Tile label=\"'Locked'\" disabled=\"true\"><Icon name=\"'lock'\" decorative=\"true\" /></Tile>",
+      "assertions": [
+        "disabled attribute present",
+        "data-disabled='true'",
+        "aria-pressed not set (no selected prop)"
+      ]
+    }
+  ]
+}

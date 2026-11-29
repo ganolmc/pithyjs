@@ -1,0 +1,22 @@
+/// Card internal sizing tokens
+/// Shared by partials that need the horizontal breakpoint and media column values.
+///
+/// @group organisms/content
+
+@use 'sass:map';
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+
+// Horizontal orientation activates above this container width.
+// Mobile-first: the layout is vertical everywhere until it has room to
+// breathe; at >= $card-horizontal-min it switches to a 2-column grid.
+$card-horizontal-min: map.get(layout.$container-breakpoints, 'sm');
+
+// Horizontal-orientation media column — clamp(min, preferred, max).
+// $card-media-min keeps the thumbnail legible on the narrow side of the
+// horizontal range; $card-media-max prevents oversized media in wide
+// cards; $card-media-preferred lets the column scale fluidly between them.
+// Named here (rather than inlined) so sizing stays auditable and the
+// component contract exposes a single source of truth.
+$card-media-min: 8rem;
+$card-media-preferred: 32%;
+$card-media-max: 14rem;

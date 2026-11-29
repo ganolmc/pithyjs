@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach } from 'vitest';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import * as sass from 'sass';
+import { signal } from '@pithyjs/signals';
+import {
+  METRIC_STATES,
+  type MetricState,
+} from '../src/atoms/data/metric-frame/MetricFrame';
+import { StatTile } from '../src/atoms/data/stat-tile/StatTile';
+
+/** Resolve workspace `@pithyjs/*` imports to source, as the build does. */
+const workspaceImporter: sass.FileImporter<'sync'> = {
+  findFileUrl(url) {
+    if (!url.startsWith('@pithyjs/')) return null;
+    const rest = url.slice('@pithyjs/'.length);
+    const slash = rest.indexOf('/');
+    const pkg = slash === -1 ? rest : rest.slice(0, slash);
+    const sub = slash === -1 ? '' : rest.slice(slash);
+    const roots: Record<string, string> = {
+      'design-system': '../../design-system/src',
+      'ui-kit': '../src',
+    };
+    const root = roots[pkg];
+    if (!root) return null;
+    // Global URL: `node:url`'s class is another realm's under vitest.
+    return new URL(pathToFileURL(path.resolve(__dirname, root + sub)).href);
+  },
+};
+
+const compile = (file: string) =>
+  sass.compile(path.resolve(__dirname, file), {
+    importers: [workspaceImporter],
+  }).css;
+// The a11y utilities too, so a `u-sr-only` title would be hidden here as in an app.
+const css =
+  compile('../../design-system/src/a11y/styles/index.scss') +
+  compile('../src/atoms/data/metric-frame/metric-frame.scss');
+
+// The real stylesheet in a real cascade: DOM-only assertions pass even when
+// CSS hides both copies of the label.
+function mount(state: () => MetricState) {
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+  const tile = StatTile({ label: 'Error rate', value: '2%', state });
+  document.body.appendChild(tile.el);
+  return () => {
+    tile.destroy();
+    tile.el.remove();
+    style.remove();
+  };
+}
+
+const title = () => document.querySelector<HTMLElement>('.ui-metric-frame h3')!;
+const body = () =>
+  document.querySelector<HTMLElement>('.ui-metric-frame-body')!;
+const shown = (el: HTMLElement) => getComputedStyle(el).position !== 'absolute';
+const bodyShown = () => getComputedStyle(body()).display !== 'none';
+
+let cleanup: (() => void) | undefined;
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+});
+
+describe('MetricFrame labelHidden with the compiled stylesheet', () => {
+  it.each(METRIC_STATES)(
+    'keeps exactly one visible copy of the label in %s',
+    state => {
+      cleanup = mount(() => state);
+      // Body visible → the widget prints the label; body hidden → the title must.
+      expect(shown(title())).toBe(!bodyShown());
+    }
+  );
+
+  it('shows the title once the state hides the body, and hides it again on recovery', () => {
+    const state = signal<MetricState>('ready');
+    cleanup = mount(() => state());
+    expect(shown(title())).toBe(false);
+    for (const s of ['loading', 'empty', 'error'] as const) {
+      state.set(s);
+      expect(bodyShown()).toBe(false);
+      expect(shown(title())).toBe(true);
+    }
+    state.set('ready');
+    expect(shown(title())).toBe(false);
+  });
+});

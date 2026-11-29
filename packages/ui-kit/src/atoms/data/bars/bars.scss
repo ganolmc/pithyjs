@@ -1,0 +1,458 @@
+/// Horizontal bar chart styles.
+///
+/// The bars are DOM, not SVG (see `Bars.ts` for why), so this layer does real
+/// layout work rather than only supplying colour: the three-column grid, the
+/// track and its fill, and the type. Everything else — the figure shell, the
+/// skeleton, the status region, the data table — comes from `chart-base`.
+///
+/// @group atoms/data
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Layout constants
+// ============================================
+
+/// Track thickness per size step, extracted from the design source (8px at md).
+///
+/// SCSS constants rather than tokens, following the `$chart-*` precedent in
+/// `_chart-base.scss`: these are layout constraints the design system has no
+/// token family for, and baking them at build time keeps them out of the
+/// runtime custom-property surface.
+$bars-track-sizes: (
+  sm: 0.375rem,
+  md: 0.5rem,
+  lg: 0.75rem,
+) !default;
+
+/// Widest the category-name column may grow to. The design source pins it at a
+/// flat 96px; this is the same number as a CAP rather than a fixed width, so a
+/// chart in a narrow card gives the column back to the track instead of
+/// overflowing.
+$bars-label-basis: 6rem !default;
+
+/// Height reserved for the value-axis row.
+///
+/// Fixed rather than intrinsic because the labels inside it are absolutely
+/// positioned — they have to be, to sit on their own values — so the row would
+/// otherwise collapse to nothing.
+$bars-axis-height: 1rem !default;
+
+/// Container width below which the axis keeps only its two end ticks.
+///
+/// 20rem, with margin over the 300px at which the measured collision clears —
+/// a longer label (a thousands separator, a unit suffix) collides sooner, and
+/// `rem` lets the threshold rise with the reader's own font size.
+$bars-axis-dense: 20rem !default;
+
+/// Container width below which an axis of LONG labels is dropped entirely.
+///
+/// NARROWER than `$bars-axis-dense`, and it has to be: this is the case
+/// thinning cannot rescue, so it fires only once thinning has already run and
+/// still left two ticks that do not fit. Two seven-character numbers do not fit
+/// whatever is done with them. 15rem clears the measured collision (140-220px)
+/// with margin.
+///
+/// (An earlier version of this note said "wider", which is the opposite of its
+/// own value and would have led anyone tuning these to change the wrong one.)
+$bars-axis-crowded: 15rem !default;
+
+/// Container width below which an axis of LONG labels is thinned to its ends.
+///
+/// Wider than `$bars-axis-dense`, because a long label runs out of room sooner
+/// than a short one. Without it there was a band just ABOVE the short-label
+/// threshold where thinning had switched off and the full tick set returned to
+/// a track that could not hold it: measured 320-368px, five- and six-character
+/// sets overlapping by up to 7.7px, clear at every width for four characters
+/// or fewer. 24rem covers it with margin.
+$bars-axis-dense-wide: 24rem !default;
+
+/// Narrowest the BAR may be squeezed to before the name gives up width instead.
+///
+/// The name used to carry the floor, on the reasoning that "a bar chart whose
+/// names are gone is not a bar chart". True, and it had the priority backwards:
+/// grid sizes a non-flexible track before it feeds a `1fr` one, so a 3rem-to-
+/// 6rem name column took its fill first and the BAR — the only graphical thing
+/// in a bar chart — was last in line. Measured: the track resolved to 0px at
+/// 96px and 120px, 1px at 140px, and 20.9px at 160px. A chart with no mark.
+///
+/// The floor therefore belongs to the track, and the name yields — it already
+/// carries an ellipsis, and the accessible table carries it in full, so a
+/// truncated name loses nothing a reader cannot recover. A missing bar is not
+/// recoverable from anywhere.
+///
+/// This became urgent rather than theoretical when `.ui-chart-body` gained its
+/// `min-inline-size` floor: 96px is now what a `<Bars>` resolves to in any
+/// shrink-to-fit context, which was exactly a width with no bar at all.
+$bars-track-min: 2rem !default;
+
+/// Narrowest the category name may be squeezed to before the grid stops taking
+/// from it.
+///
+/// Deleting this floor outright — rather than moving it, which is what the
+/// no-bar finding actually asked for — went one step too far. `minmax(0, …)`
+/// let the name reach 0.0px at a 96px chart with a wide value: ABSENT, not
+/// truncated, with no ellipsis to show that anything had been cut. A stub plus
+/// its ellipsis is the smallest honest thing a name column can be.
+///
+/// One rem exactly, and the value is arithmetic rather than taste: the three
+/// floors plus two column gaps have to fit the narrowest chart there is, at the
+/// WIDEST gap `--space-sm` can resolve to. That gap is a `clamp()` scaled by
+/// `--space-density-ratio`, so its maximum is 0.75rem — 12px, not the 8px a
+/// default reading suggests. 16 + 32 + 24 + 24 = 96, which is the floor
+/// exactly. At 1.25rem it came to 100 and the row overflowed a chart at maximum
+/// density. Pinned in `chart-css.test.ts`, computed from the compiled token.
+$bars-label-min: 1rem !default;
+
+/// Narrowest the value may be squeezed to.
+///
+/// In `ch`, which on `--font-family-mono` with `tabular-nums` is exactly one
+/// digit, so this is "a digit and an ellipsis" rather than a guess. It is a
+/// floor on the CUE, not on the number: what must survive is the evidence that
+/// a number was shortened.
+///
+/// Two, not three, and the difference is arithmetic rather than taste: the
+/// three floors have to fit inside the narrowest chart there is. At the 6rem
+/// chart floor the row has 80px after its gaps, and 20 + 32 + 30 is 82 — so a
+/// 3ch value put the row 2px wider than the box clipping it, and the hard clip
+/// this floor exists to avoid happened anyway, two pixels at a time.
+$bars-value-min: 2ch !default;
+
+/// Block extent the non-ready skeleton reserves, as a ratio of the chart's
+/// inline extent.
+///
+/// A guess, and unavoidably so: the height of this chart is a function of how
+/// many rows the data has, which is precisely what is not known while it is
+/// loading. 4:1 is the ratio of a three-to-four row chart at the widths a
+/// dashboard column actually uses, so it under-reserves for a long chart and
+/// over-reserves for a short wide one. Both are better than the square the
+/// shared default would draw.
+$bars-placeholder-aspect: 4 !default;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-bars {
+  --_chart-aspect: #{$bars-placeholder-aspect};
+  --_chart-placeholder-radius: var(--radius-md);
+  --_bars-track-color: var(--color-surface-variant);
+  --_bars-label-color: var(--color-text-muted);
+  --_bars-value-color: var(--color-text);
+  --_bars-type-size: var(--font-size-sm);
+  --_bars-axis-height: #{$bars-axis-height};
+  --_bars-axis-size: var(--font-size-xs);
+  --_bars-axis-color: var(--color-text-muted);
+  --_bars-track-size: #{map.get($bars-track-sizes, md)};
+}
+
+// A horizontal bar chart is WIDTH-AGNOSTIC, unlike every chart before it.
+//
+// `.ui-chart` caps its inline extent per size step because a donut and a gauge
+// ARE their inline extent — they are round, so width is size. A bar's width is
+// its SCALE, not its size: capping it at `md`'s 12rem leaves ~3rem of track
+// after the name and the number, which does not make the chart smaller, it
+// makes it unreadable. So the cap is cleared and `data-size` is left to mean
+// what it can actually mean here — track thickness and type scale, below.
+//
+// `.ui-chart.ui-bars[data-size]` rather than `.ui-bars`: the per-size caps in
+// `_chart-base.scss` are written `.ui-chart[data-size='md']`, at (0,2,0), so a
+// bare class at (0,1,0) would lose and a two-class selector would merely TIE
+// and depend on `@use` order. Three compound parts wins outright, which is the
+// difference between a rule that works and a rule that works today. The
+// `chart-css` suite asserts exactly this ordering.
+.ui-chart.ui-bars[data-size] {
+  --_chart-cap: none;
+
+  max-inline-size: none;
+}
+
+// ============================================
+// Rows
+// ============================================
+// The GRAPHIC is the grid and every cell is a direct child of it — there is no
+// per-row wrapper. That is what lines the value column up across rows: a grid
+// per row would size each row's columns from its own content, so a chart of
+// "9" and "1,000" would stagger. It also keeps the element `applyChartState`
+// hides (`.ui-chart-graphic`) and the element that lays out the rows as one
+// thing, so a hidden chart cannot leave a stray grid behind.
+
+.ui-bars-rows {
+  display: grid;
+  // Name: capped, and floored at a stub so it truncates rather than vanishing.
+  // Track: floored, because a bar chart without a bar is not one. Value: as
+  // wide as its digits where there is room, floored where there is not — and
+  // the floor is sized so the ELLIPSIS survives, because a shortened number
+  // reads as a different number unless something says it was shortened.
+  grid-template-columns:
+    minmax($bars-label-min, $bars-label-basis)
+    minmax($bars-track-min, 1fr)
+    minmax($bars-value-min, max-content);
+  align-items: center;
+  // NO `overflow: hidden` here, and that is a reversal worth stating.
+  //
+  // It was added when the value column was `max-content` and could not shrink,
+  // to stop a wide number escaping the card. Once the tracks gained floors the
+  // value shrinks and ellipsises on its own, and the clip stopped being a
+  // backstop and became a hazard: `text-overflow` paints its ellipsis at the
+  // RIGHT EDGE OF THE VALUE BOX, so anything clipping that box from outside
+  // removes the cue along with the digits. A row 12px wider than its container
+  // — one density step is enough — rendered `9876543210` as `9` with nothing
+  // to say so.
+  //
+  // Without it, the same configuration overflows the figure instead. That is
+  // ugly and unmistakable, which is the whole difference: a number that runs
+  // past its card is obviously broken, and `9` is obviously a number.
+  // Name ↔ track ↔ value: Close Friends. Three parts of one reading.
+  column-gap: var(--space-sm);
+  // Row ↔ row: Friends. Separate categories, compared rather than read in
+  // sequence. Deliberately looser than the column gap, so the eye groups each
+  // row across before it groups the chart down.
+  row-gap: var(--space-md);
+
+  // Load-bearing, not defensive. `applyChartState` hides this element with the
+  // `hidden` PROPERTY, and an author `display` beats the UA `[hidden]` rule —
+  // so without this the rows stay drawn under the loading skeleton and beside
+  // "No data to display". It works today only because the design system ships
+  // `[hidden] { display: none !important }`, which a consumer importing this
+  // partial alone does not get. Same trap, same fix, as `docs-sidebar.scss`.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-bars-label {
+  font-size: var(--_bars-type-size);
+  color: var(--_bars-label-color);
+  // The reason this chart is DOM: SVG text has no ellipsis, so a long category
+  // name could only be cut off mid-glyph or allowed to overrun the chart.
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ============================================
+// Value axis
+// ============================================
+// A fourth grid row sharing the bars' columns, so the ticks sit under the track
+// and measure the thing they describe. The two spacer cells hold the name and
+// value columns open; without them the ticks would be placed against the whole
+// row and the zero would land under the category name.
+
+.ui-bars-axis-spacer {
+  // Nothing to draw. It exists to occupy a grid cell.
+  display: block;
+
+  // The same escape `.ui-bars-rows` carries, and for the same reason: the
+  // component hides these three cells with the `hidden` PROPERTY, and an author
+  // `display` beats the UA `[hidden]` rule. It works in the full build only
+  // because the design system ships `[hidden] { display: none !important }`,
+  // which a consumer importing this partial alone does not get — and for them
+  // an all-zero chart would keep two zero-height grid items and their row-gap:
+  // the blank strip the component says it removes.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-bars-axis {
+  // See `.ui-bars-axis-spacer` for why this escape is not decorative.
+  &[hidden] {
+    display: none;
+  }
+
+  position: relative;
+  // The labels are absolutely positioned, so the row needs a height of its own.
+  block-size: var(--_bars-axis-height);
+  // Axis ↔ the bars it measures: Close Friends. It is a caption of the plot.
+  margin-block-start: var(--space-sm);
+}
+
+.ui-bars-axis-tick {
+  position: absolute;
+  inset-block-start: 0;
+  // `--_tick-at` is the tick's fraction of the track, set by the component.
+  // `translateX(-50%)` centres the label ON its value rather than starting it
+  // there — an axis whose labels begin at their tick reads as systematically
+  // low by half a label.
+  inset-inline-start: var(--_tick-at);
+  transform: translateX(-50%);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--_bars-axis-size);
+  color: var(--_bars-axis-color);
+  white-space: nowrap;
+}
+
+// A label ON an end of the track would otherwise hang half outside it — the
+// zero off the start edge, the ceiling off the end. Anchored instead, as every
+// axis does.
+//
+// Keyed on the POSITION and not on `:first-child` / `:last-child`, because
+// under a clamped scale the last tick usually is not at the end: a 0-520
+// ceiling stops the ticks at 500, and right-anchoring that one would drag
+// "500" nearly a whole label away from the mark it names. The component sets
+// the attribute only for a tick whose fraction is exactly 0 or 1.
+.ui-bars-axis-tick[data-align='start'] {
+  transform: none;
+}
+
+.ui-bars-axis-tick[data-align='end'] {
+  transform: translateX(-100%);
+}
+
+// Below this the ticks between the ends COLLIDE, and a scale whose numbers
+// overlap each other is worse than no scale at all.
+//
+// `niceTicks` targets four intervals whatever the width, and unlike the
+// category axis there is no thinning — so the fix is here rather than in the
+// geometry, which cannot know how wide a track it is being drawn on. Measured
+// on the demo's own 0-100 chart: the labels overlap by 16.8px at a 200px body,
+// 0.9px at 280px, and clear at 300px.
+//
+// The two ENDS survive, and they are the two that carry the scale: "0" and the
+// ceiling still say what a full bar means, which is the whole reason the axis
+// exists. They cannot collide with each other — one is anchored to the start
+// edge and the other to the end.
+//
+// `:first-child` / `:last-child` rather than the `data-align` attributes: under
+// a clamped scale the last tick usually is not AT the end and so carries no
+// attribute, but it is still the last one drawn and still the highest number on
+// the axis.
+//
+// In `rem`, so it tracks the reader's own font size — the labels scale with it
+// and the width at which they collide scales with them.
+// A long label defeats the thinning above: the two ends survive it, and two
+// SEVEN-character numbers do not fit a narrow track however they are anchored.
+// Measured, "0" and "1000000" overlap by 7.2px from 140px up to 220px, where
+// every shorter ceiling is clear at every width.
+//
+// There is no readable axis at that size, so there is no axis. The component
+// sets `data-wide-ticks` from the longest label's CHARACTER COUNT — the one
+// thing a container query cannot ask — so a chart with short labels keeps its
+// axis at exactly the widths where this drops one with long ones.
+//
+// The scale is still stated: the `<tfoot>` carries the ceiling either way, and
+// that is the reading of record wherever the drawing cannot carry it.
+@container ui-chart-body (max-width: #{$bars-axis-crowded}) {
+  [data-wide-ticks] .ui-bars-axis,
+  [data-wide-ticks] .ui-bars-axis-spacer {
+    display: none;
+  }
+}
+
+@container ui-chart-body (max-width: #{$bars-axis-dense}) {
+  .ui-bars-axis-tick:not(:first-child):not(:last-child) {
+    display: none;
+  }
+}
+
+// A long label runs out of room before a short one does, so it thins earlier.
+// Without this there was a band just above `$bars-axis-dense` where thinning
+// had switched off and the full set returned to a track that could not hold it
+// — measured 320-368px, up to 7.7px of overlap between `10000` and `20000`.
+@container ui-chart-body (max-width: #{$bars-axis-dense-wide}) {
+  [data-wide-ticks] .ui-bars-axis-tick:not(:first-child):not(:last-child) {
+    display: none;
+  }
+}
+
+.ui-bars-track {
+  block-size: var(--_bars-track-size);
+  border-radius: var(--radius-xs);
+  background-color: var(--_bars-track-color);
+  // Keeps the fill's square trailing edge inside the track's rounded one.
+  overflow: hidden;
+}
+
+.ui-bars-fill {
+  // The component writes this per row. The fallback matters: a fill with no
+  // width at all would inherit the track's and read as 100%, so an unset bar
+  // must fail to ZERO rather than to full.
+  --_bar-fill: 0%;
+
+  inline-size: var(--_bar-fill);
+  block-size: 100%;
+  border-radius: inherit;
+  // The fallback for a row whose EXPLICIT colour is not a recognised token —
+  // it arrives with no data-color at all, and a neutral makes that visible
+  // rather than silently substituting a palette slot. Uncoloured rows never
+  // land here: they all take one default slot, because a bar names itself and
+  // cycling by index ran the palette out at the row counts the docs recommend.
+  // See chart/colors.ts and BARS_DEFAULT_COLOR.
+  background-color: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    // The one animation this chart has: a bar growing to its new value when
+    // the data changes. `inline-size` is the property the component drives, so
+    // it is the property that transitions.
+    transition: inline-size var(--motion-duration-slow)
+      var(--motion-easing-emphasized);
+  }
+}
+
+@include chart.background-colors('.ui-bars-fill');
+
+.ui-bars-value {
+  font-family: var(--font-family-mono);
+  font-size: var(--_bars-type-size);
+  // The second reason this chart is DOM: tabular figures stop the number
+  // jittering as its digits change, and SVG text cannot opt into them.
+  font-variant-numeric: tabular-nums;
+  color: var(--_bars-value-color);
+  // The cue. Its track can now shrink, so when it does the reader is told:
+  // "1234…" is unmistakably a shortened number, where "12345" is not.
+  overflow: hidden;
+  text-overflow: ellipsis;
+  // Logical, never `right` — the value sits at the reading end of the row, so
+  // it follows the writing direction rather than fighting it.
+  text-align: end;
+  white-space: nowrap;
+}
+
+// ============================================
+// Size steps
+// ============================================
+// `data-size` here is thickness and type, not width — see the cap note above.
+// Both are set as custom properties on the root so a single declaration reaches
+// the track and both pieces of text without three separate descendant rules.
+
+.ui-bars[data-size='sm'] {
+  --_bars-track-size: #{map.get($bars-track-sizes, sm)};
+  --_bars-type-size: var(--font-size-xs);
+}
+
+.ui-bars[data-size='lg'] {
+  --_bars-track-size: #{map.get($bars-track-sizes, lg)};
+  --_bars-type-size: var(--font-size-body);
+}
+
+// ============================================
+// Forced colours
+// ============================================
+// `_chart-base.scss` opts the DRAWING out of colour substitution, but its rule
+// selects `.ui-chart-graphic > svg` — and this chart has no SVG. The same
+// argument applies unchanged and has to be restated for DOM marks: in a chart
+// the colour IS the data, so flattening the categorical slots to one system
+// colour would not raise contrast, it would delete the encoding. The track
+// gains a border so the unfilled remainder stays legible against Canvas.
+
+@include a11y.forced-colors {
+  .ui-bars-fill {
+    forced-color-adjust: none;
+  }
+
+  .ui-bars-track {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border: var(--border-width-thin) solid CanvasText;
+  }
+
+  .ui-bars-label,
+  .ui-bars-value {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

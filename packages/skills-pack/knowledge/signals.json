@@ -1,0 +1,167 @@
+{
+  "items": [
+    {
+      "kind": "gotcha",
+      "rule": "A read outside `effect()`, `computed()` or a template binding is a one-time snapshot.",
+      "why": "Nothing subscribes to it and nothing warns. A component function runs once, so `const n = count();` at its top never updates.",
+      "fix": "Read where the value is used (`{{ count() }}` in the template, or inside an `effect()`), and pass the signal itself, not `count()`, to code that should react.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "if (sub !== null && !(sub.flags & DISPOSED)) link(node, sub);"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`set()` with an identical value (`===`) does nothing, so mutating an object or array in place never notifies.",
+      "why": "`items().push(x)` changes the array but not the reference; every binding keeps showing the old list.",
+      "fix": "Write a new value.",
+      "example": "items.set([...items(), item]);\nuser.set({ ...user(), name: 'Ada' });",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "if (node.value === newValue) return;"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A function passed to `set()` is called as an updater, not stored.",
+      "why": "`onSave.set(handler)` stores `handler(previousValue)`.",
+      "fix": "To store a function, wrap it: `onSave.set(() => handler)`. To update from the previous value, `count.set(n => n + 1)`.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "typeof next === 'function' ? (next as (prev: T) => T)(node.value) : next"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`computed()` is read-only and must be pure: no `set()`, no writes to other signals, no `effect()` inside.",
+      "why": "It runs while an effect is reading it. In development the first impure write logs one warning per computed; in production nothing tells you.",
+      "fix": "Move the write into an `effect()` that reads the computed.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "A computed must be pure: move the work into an effect() that reads the computed."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A `computed()` runs once when it is created, then recomputes only when it is read after a source changed; a write alone recomputes nothing.",
+      "why": "Logging or fetching inside a computed does not happen on every write, and never again if nothing reads it.",
+      "fix": "Put side effects in `effect()`; keep computeds as pure derivations.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "It computes once when created,"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Outside `batch()`, `set()` runs every affected effect before it returns.",
+      "why": "Two writes in a row run an effect that reads both twice, and the first run sees the second signal's old value.",
+      "fix": "Group related writes; the effect runs once when the outermost batch ends.",
+      "example": "batch(() => {\n  first.set('Ada');\n  last.set('Lovelace');\n});",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "if (batchDepth === 0) failure = flushFrom(start, depth, entered);"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`signal.subscribe(fn)` calls `fn` immediately with the current value, then on every change.",
+      "why": "A listener written for changes only also runs once at subscribe time.",
+      "fix": "Expect the first call, and keep the returned function to unsubscribe on teardown.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "fn(current());"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "An effect that writes a signal it reads runs again for its own write.",
+      "why": "`effect(() => n.set(n() + 1))` never settles; development warns once when writes nest deeply.",
+      "fix": "Use the updater form, `n.set(v => v + 1)`, which reads without subscribing, or derive the value with `computed()` instead of writing it.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "an effect probably writes a signal it depends on"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Read a signal without subscribing through `untrack()`, never by reading it outside the effect.",
+      "why": "`untrack()` keeps the read inside the effect, so the code says which reads are deliberate.",
+      "example": "effect(() => {\n  const id = selectedId();\n  log(id, untrack(() => filter()));\n});",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "Reads signals without subscribing the enclosing effect to them."
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Release what an effect sets up with `onCleanup()`, registered inside the effect.",
+      "why": "It runs once, before the effect's next run or when the effect is disposed, whichever comes first.",
+      "example": "effect(() => {\n  const id = setInterval(tick, delay());\n  onCleanup(() => clearInterval(id));\n});",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "Registers a cleanup callback, executed once — before the current effect's"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Keep the disposer `effect()` returns, and call it when its owner goes away; in a component, hand it to `onDestroy()`.",
+      "example": "import { html, onDestroy } from '@pithyjs/core';\nimport { effect, signal } from '@pithyjs/signals';\n\nexport default function Title() {\n  const count = signal(0);\n  onDestroy(effect(() => (document.title = `Count: ${count()}`)));\n  return html`<p>{{ count() }}</p>`;\n}",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "@returns A disposer function to stop tracking this effect."
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Create long-lived effects with `createRoot()` when they are made inside another effect.",
+      "why": "Effects and computeds created during an effect's run belong to that run and are disposed before it runs again; `createRoot()` makes an owner no enclosing run disposes.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "owned by that run and torn down on the same schedule; use `createRoot` for"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "For each write, an affected effect runs at most once, and every computed it reads is up to date with that write.",
+      "source": {
+        "file": "docs/signals/semantics.md",
+        "anchor": "For each write, an affected effect runs at most once"
+      },
+      "proof": "an affected effect runs once per write and reads up-to-date computeds"
+    },
+    {
+      "kind": "invariant",
+      "rule": "Batches nest: no effect runs inside any `batch()` body, and the outermost batch runs each affected effect once when its body returns.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "Batches nest: effects triggered inside are deferred and run once, after the outermost batch."
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "Inside a `batch()` body, a computed read reflects the writes made so far. If that compute throws on half-written state, the read returns the last value, the error is dropped, and the computed's next reader after the batch computes it again.",
+      "source": {
+        "file": "docs/signals/semantics.md",
+        "anchor": "a computed read returns its value from the values"
+      },
+      "proof": "a computed read inside batch() reflects the writes made so far, unless that compute throws"
+    },
+    {
+      "kind": "invariant",
+      "rule": "A computed that throws on a recompute keeps its last value. The write that caused it rethrows after its effects run, but only if an effect read the computed; when nothing reads it, the write succeeds and the next direct read throws.",
+      "source": {
+        "file": "docs/signals/semantics.md",
+        "anchor": "When a compute throws on a recompute, the computed keeps its last value."
+      },
+      "proof": "a computed that throws keeps its last value, and the write rethrows after its effects only when something reads it"
+    },
+    {
+      "kind": "invariant",
+      "rule": "`isSignal(x)` is true only for a `signal()` or a `computed()`; a plain getter function is not a signal.",
+      "source": {
+        "file": "packages/signals/src/signal.ts",
+        "anchor": "Checks if a value is a signal or a computed at runtime."
+      }
+    }
+  ]
+}

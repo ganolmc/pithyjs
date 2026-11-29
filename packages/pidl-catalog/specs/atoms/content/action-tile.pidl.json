@@ -1,0 +1,146 @@
+{
+  "kind": "component",
+  "id": "ui.action-tile",
+  "name": "ActionTile",
+  "displayName": "Action Tile",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "card",
+  "bidi": true,
+  "description": "Full-width actionable row with a leading icon/glyph slot beside a bold title and a muted description. Renders a <button>. Used for choice lists — publish tiers, export options, setup steps.",
+
+  "props": [
+    {
+      "name": "title",
+      "label": "Title",
+      "type": "string",
+      "required": true,
+      "placeholder": "Share Preview",
+      "description": "Bold primary line. Combined with the description to form the default accessible name."
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "string",
+      "required": false,
+      "placeholder": "One self-contained HTML file",
+      "description": "Muted secondary line describing the action."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "type": "boolean | () => boolean",
+      "reactive": true,
+      "default": false,
+      "description": "Loading state — sets aria-busy, shows a spinner in the media slot, and blocks clicks. Accepts a static boolean or a () => boolean accessor."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "type": "boolean | () => boolean",
+      "reactive": true,
+      "default": false,
+      "description": "Disabled state — sets aria-disabled (keeping the control focusable, like Button) and dims the chrome via the design-system disabled mixin. Accepts a static boolean or a () => boolean accessor."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Accessible label override. Defaults to the title and description text."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onClick",
+      "description": "Fired on click. Guarded against the disabled and loading states — the handler is not invoked while either is truthy."
+    }
+  ],
+
+  "slots": [{ "name": "default", "displayName": "Icon" }],
+
+  "tokens": {
+    "color": "--color-primary (via --_action-tile-color), --color-on-primary, --color-surface, --color-text, --color-text-muted, --color-border",
+    "spacing": "--space-md (inline padding), --space-sm (block padding, media gap), --space-xs (title ↔ description)",
+    "radius": "--radius-md (tile), --radius-sm (media), --radius-pill (spinner)",
+    "size": "--font-size-sm (title, description), --icon-size-lg (media), --icon-size-sm (spinner)",
+    "border": "--border-width-hairline (idle), --border-width-thin (forced-colors, spinner)",
+    "motion": "--motion-transition-background, --motion-transition-color, --motion-duration-normal, --motion-duration-slow, --motion-easing-standard"
+  },
+
+  "spacing": {
+    "media-to-body": "--space-sm (close friends — glyph next to its label block)",
+    "title-to-description": "--space-xs (lovers — two lines of one action)"
+  },
+
+  "constraints": [
+    "title is required and must be non-empty — DEV warning when missing",
+    "Blocked (disabled or loading) tiles skip onClick invocation entirely (preventDefault + stopImmediatePropagation)",
+    "Default slot is treated as decorative (aria-hidden) — semantic content belongs in title / description / ariaLabel",
+    "Reactive loading / disabled accessors wire an internal effect; static booleans apply state once"
+  ],
+
+  "a11y": [
+    "Renders a real <button type='button'> — keyboard activation, focus ring, and form-control semantics for free",
+    "Accessible name defaults to the title + description text; explicit ariaLabel takes precedence",
+    "loading sets aria-busy='true' so assistive tech announces the in-progress action",
+    "Forced-colors: explicit border, GrayText when disabled"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "action tile",
+      "action row",
+      "option row",
+      "choice",
+      "menu item",
+      "launcher"
+    ],
+    "avoid": [
+      "a <Button> stretched full-width with custom CSS to fit a title + description — use <ActionTile>, which owns the two-line layout and busy/disabled a11y",
+      "div with onClick — use <ActionTile> so keyboard activation and focus ring come for free",
+      "<Tile> for horizontal icon-beside-text rows — Tile is the vertical icon-over-label variant"
+    ],
+    "patterns": [
+      "Publish tier: <ActionTile title=\"'Share Preview'\" description=\"'One self-contained HTML file'\" @click=\"share\"><Icon name=\"'share'\" decorative=\"true\" size=\"'sm'\" /></ActionTile>",
+      "Busy tier: <ActionTile title=\"'Download Files'\" description=\"'A .zip of the static site'\" loading=\"isExporting\" @click=\"download\"><Icon name=\"'download'\" decorative=\"true\" size=\"'sm'\" /></ActionTile>",
+      "Disabled tier: <ActionTile title=\"'Go Live'\" description=\"'Coming soon'\" disabled=\"true\"><Icon name=\"'send'\" /></ActionTile>"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Surface uses --color-surface with a hairline border. Hover blends the primary tint via the design-system state-background mixin.",
+    "depth": "Flat by default; no shadow — depth is reserved for the containing surface (e.g. a Modal).",
+    "borders": "Hairline border in idle; hover tints the border toward primary.",
+    "interactivity": "Hover, focus-visible, loading, and disabled states derive from design-system tokens — no bespoke colors. The media glyph inverts to primary on hover/focus.",
+    "darkMode": "Adapts automatically via --color-* tokens; the --_action-tile-color split keeps the media glyph contrast correct in either mode."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Default action tile",
+      "pithy": "<ActionTile title=\"'Share Preview'\" description=\"'One self-contained HTML file'\"><Icon name=\"'share'\" decorative=\"true\" size=\"'sm'\" /></ActionTile>",
+      "assertions": [
+        "renders a <button class='ui-action-tile'>",
+        "title text content matches",
+        "description text content matches"
+      ]
+    },
+    {
+      "id": "loading",
+      "title": "Loading action tile",
+      "pithy": "<ActionTile title=\"'Download Files'\" loading=\"true\"><Icon name=\"'download'\" decorative=\"true\" size=\"'sm'\" /></ActionTile>",
+      "assertions": ["data-loading='true'", "aria-busy='true'"]
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled action tile",
+      "pithy": "<ActionTile title=\"'Go Live'\" description=\"'Coming soon'\" disabled=\"true\"><Icon name=\"'send'\" decorative=\"true\" /></ActionTile>",
+      "assertions": ["aria-disabled='true'", "data-disabled='true'"]
+    }
+  ]
+}

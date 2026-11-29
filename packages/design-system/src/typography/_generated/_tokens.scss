@@ -1,0 +1,178 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Typography-specific spacing scale
+$spacings: (
+  "xs": 0.5rem, // 8px
+  "sm": 0.75rem, // 12px
+  "md": 1.5rem, // 24px
+  "lg": 2rem, // 32px
+  "xl": 3rem, // 48px
+) !default;
+
+$spacing-keys: ("xs", "sm", "md", "lg", "xl") !default;
+
+// Font family tokens
+$font-families: (
+  "body": "body",
+  "heading": "heading",
+  "mono": "mono",
+) !default;
+
+$font-family-keys: ("body", "heading", "mono") !default;
+
+// Font size scale for utilities
+$font-sizes: (
+  "xs": 0.75rem, // 12px
+  "sm": 0.875rem, // 14px
+  "base": 1rem, // 16px
+  "lg": 1.125rem, // 18px
+  "xl": 1.25rem, // 20px
+  "2xl": 1.5rem, // 24px
+  "3xl": 1.875rem, // 30px
+  "4xl": 2.25rem, // 36px
+) !default;
+
+$font-size-keys: ("xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl") !default;
+
+// Inline code/kbd sizing and spacing — em-based so every value scales relative to its parent text (headings, body, prose). Border-radius uses the dedicated --radius-* system.
+$inline-codes: (
+  "font-size": 0.875em, // 87.5% of parent text
+  "padding-block": 0.125em,
+  "padding-inline": 0.375em,
+  "margin-inline": 0.15em, // breathing room around inline code within prose
+) !default;
+
+$inline-code-keys: ("font-size", "padding-block", "padding-inline", "margin-inline") !default;
+
+// Font weight scale
+$font-weights: (
+  "thin": 100,
+  "extralight": 200,
+  "light": 300,
+  "normal": 400,
+  "medium": 500,
+  "semibold": 600,
+  "bold": 700,
+  "extrabold": 800,
+  "black": 900,
+) !default;
+
+$font-weight-keys: ("thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black") !default;
+
+// Line height scale
+$line-heights: (
+  "none": 1,
+  "tight": 1.25,
+  "snug": 1.375,
+  "normal": 1.5,
+  "relaxed": 1.625,
+  "loose": 2,
+) !default;
+
+$line-height-keys: ("none", "tight", "snug", "normal", "relaxed", "loose") !default;
+
+// Letter spacing scale
+$letter-spacings: (
+  "tighter": -0.05em,
+  "tight": -0.025em,
+  "normal": 0,
+  "wide": 0.025em,
+  "wider": 0.05em,
+  "widest": 0.1em,
+) !default;
+
+$letter-spacing-keys: ("tighter", "tight", "normal", "wide", "wider", "widest") !default;
+
+// Text alignment options
+$text-aligns: (
+  "left": left,
+  "center": center,
+  "right": right,
+  "justify": justify,
+) !default;
+
+$text-align-keys: ("left", "center", "right", "justify") !default;
+
+// Text transform options
+$text-transforms: (
+  "uppercase": uppercase,
+  "lowercase": lowercase,
+  "capitalize": capitalize,
+  "normal-case": none,
+) !default;
+
+$text-transform-keys: ("uppercase", "lowercase", "capitalize", "normal-case") !default;
+
+// Text decoration options
+$text-decorations: (
+  "underline": underline,
+  "line-through": line-through,
+  "no-underline": none,
+) !default;
+
+$text-decoration-keys: ("underline", "line-through", "no-underline") !default;
+
+// Text wrapping behavior
+$text-wraps: (
+  "wrap": wrap,
+  "nowrap": nowrap,
+  "balance": balance,
+  "pretty": pretty,
+) !default;
+
+$text-wrap-keys: ("wrap", "nowrap", "balance", "pretty") !default;
+
+// Whitespace handling
+$whitespaces: (
+  "normal": normal,
+  "nowrap": nowrap,
+  "pre": pre,
+  "pre-line": pre-line,
+  "pre-wrap": pre-wrap,
+) !default;
+
+$whitespace-keys: ("normal", "nowrap", "pre", "pre-line", "pre-wrap") !default;
+
+// Vertical alignment options
+$vertical-aligns: (
+  "baseline": baseline,
+  "top": top,
+  "middle": middle,
+  "bottom": bottom,
+  "text-top": text-top,
+  "text-bottom": text-bottom,
+) !default;
+
+$vertical-align-keys: ("baseline", "top", "middle", "bottom", "text-top", "text-bottom") !default;
+
+// Display/hero text sizes
+$display-sizes: (
+  "1": (font-size: clamp(2.5rem, 5vw, 4rem), line-height: 1.1, font-weight: 700, letter-spacing: -0.025em),
+  "2": (font-size: clamp(2rem, 4vw, 3.5rem), line-height: 1.15, font-weight: 700, letter-spacing: -0.02em),
+  "3": (font-size: clamp(1.75rem, 3vw, 3rem), line-height: 1.2, font-weight: 600, letter-spacing: -0.015em),
+  "4": (font-size: clamp(1.5rem, 2.5vw, 2.5rem), line-height: 1.25, font-weight: 600, letter-spacing: -0.01em),
+) !default;
+
+$display-size-keys: ("1", "2", "3", "4") !default;
+
+// Prose container sizes
+$prose-sizes: (
+  "sm": (font-size: 0.875rem, max-width: 60ch),
+  "lg": (font-size: 1.125rem, max-width: 70ch),
+  "xl": (font-size: 1.25rem, max-width: 75ch),
+) !default;
+
+$prose-size-keys: ("sm", "lg", "xl") !default;
+
+// Line clamp values
+$line-clamps: (
+  "1": 1,
+  "2": 2,
+  "3": 3,
+  "4": 4,
+) !default;
+
+$line-clamp-keys: ("1", "2", "3", "4") !default;

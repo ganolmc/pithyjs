@@ -1,0 +1,224 @@
+{
+  "kind": "component",
+  "id": "ui.features-section",
+  "name": "FeaturesSection",
+  "displayName": "Features Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "layout-grid",
+  "bidi": true,
+  "description": "Feature grid section with icon, heading, and description per item. Renders a responsive grid of feature cards with optional section heading.",
+
+  "props": [
+    {
+      "name": "heading",
+      "reactive": true,
+      "label": "Heading",
+      "type": "string | Signal<string>",
+      "placeholder": "Why choose us",
+      "description": "Section heading text displayed above the feature grid"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 2,
+      "description": "Heading level — feature item titles use headingLevel+1"
+    },
+    {
+      "name": "subheading",
+      "reactive": true,
+      "label": "Subheading",
+      "type": "string | Signal<string>",
+      "placeholder": "Everything you need to ship great products.",
+      "description": "Section description below heading"
+    },
+    {
+      "name": "items",
+      "reactive": true,
+      "label": "Items",
+      "type": "FeatureItem[] | Signal<FeatureItem[]>",
+      "required": true,
+      "placeholder": [
+        {
+          "icon": "zap",
+          "title": "Lightning fast",
+          "description": "Sub-second page loads with fine-grained reactivity."
+        },
+        {
+          "icon": "shield",
+          "title": "Secure by default",
+          "description": "Built-in protection against the OWASP top 10."
+        },
+        {
+          "icon": "users",
+          "title": "Built for teams",
+          "description": "Collaborate seamlessly with role-based access control."
+        }
+      ],
+      "description": "Array of feature items with icon, title, and description",
+      "itemSchema": {
+        "icon": {
+          "type": "string",
+          "editor": { "type": "icon" },
+          "description": "Icon name (decorative)"
+        },
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Feature title"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "Feature description"
+        }
+      }
+    },
+    {
+      "name": "columns",
+      "label": "Columns",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "enum": [2, 3, 4],
+      "default": 3,
+      "description": "Number of grid columns (clamped 2-4)"
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "xl",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "variant",
+      "label": "Display mode",
+      "editor": { "tab": "content" },
+      "type": "enum",
+      "enum": ["icon", "numbered"],
+      "default": "icon",
+      "description": "icon = classic feature grid (each item shows its decorative icon). numbered = a 'steps' / 'how it works' mode: each item shows its 1-based ordinal as a prominent step number instead of an icon, and the grid renders as an ordered <ol> for correct assistive-tech sequencing. In numbered mode an item's icon is ignored (steps are numbered, not icon'd)."
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "extras",
+      "displayName": "Extras",
+      "description": "Extra content below the feature grid, e.g. a \"See all features\" link."
+    }
+  ],
+
+  "tokens": {
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)",
+    "icon.size": "--icon-size-lg (via u-icon-lg utility)",
+    "title.color": "--color-text (via Heading component)",
+    "description.color": "--color-text-muted (via Text component)"
+  },
+
+  "spacing": {
+    "header-to-grid": "--space-lg (acquaintances — section header and feature grid)",
+    "icon-to-title": "--space-xs (lovers — icon and feature title)",
+    "title-to-description": "--space-sm (close friends — title and description)",
+    "grid-gap": "--space-md (friends — cards in a grid)"
+  },
+
+  "designGuidance": {
+    "surface": "Feature cards use --color-surface-variant background with --radius-lg and --border-width-hairline border to create contained, lifted card appearance. Each card has --space-lg internal padding.",
+    "depth": "Cards have --shadow-xs at rest. On hover, cards lift upward (translate Y by --space-xs) and shadow increases to --shadow-md. This creates a tactile, interactive feel.",
+    "borders": "Hairline border at --color-border at rest. On hover, border tints toward --color-primary (25% mix) to subtly indicate interactivity.",
+    "interactivity": "Cards are hover-interactive: lift + shadow + border tint. Transitions are motion-safe wrapped. In forced-colors mode, hover shadow is removed and border uses CanvasText.",
+    "bestPractices": [
+      "Feature cards should feel interactive on hover — the lift + shadow signals premium quality",
+      "Never remove the card background/padding — cards without containment look like plain text lists",
+      "3 columns is the sweet spot for most content; use 2 for longer descriptions, 4 for icon-only features",
+      "Grid uses CSS auto-fit with min-column tokens — columns collapse naturally when container is too narrow, no breakpoints needed",
+      "Icons are decorative — the title carries the semantic meaning",
+      "Section header text is constrained to 60ch max for readability",
+      "Entrance stagger animation supports up to 6 items — items beyond 6 animate simultaneously",
+      "variant='icon' (default) for a grid of parallel, unordered benefits or capabilities; variant='numbered' for an ORDERED sequence — 'how it works', onboarding, a step-by-step process — where the order itself is the message",
+      "In numbered mode the grid is a real <ol> so screen readers announce the sequence; the visible step number is decorative (aria-hidden) and an item's icon is ignored"
+    ]
+  },
+
+  "constraints": [
+    "items should be a non-empty array (empty arrays render zero cards with a DEV warning)",
+    "Feature titles use headingLevel+1 (clamped to max 6) for correct hierarchy",
+    "Icons render as decorative (aria-hidden) since titles carry the meaning",
+    "columns clamped to 2-4 range"
+  ],
+
+  "a11y": [
+    "Renders semantic <section> element with aria-labelledby linked to heading",
+    "Heading hierarchy: section heading at headingLevel, feature titles at headingLevel+1",
+    "Icons are decorative (aria-hidden=true, role=none)",
+    "Grid uses semantic markup (not ARIA grid role)"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "features",
+      "feature grid",
+      "benefits",
+      "what we offer",
+      "highlights",
+      "capabilities",
+      "steps",
+      "numbered",
+      "how it works",
+      "process",
+      "step-by-step",
+      "onboarding"
+    ],
+    "avoid": [
+      "manual grid of cards — use FeaturesSection with items array",
+      "skipping heading levels — feature titles auto-increment from section heading"
+    ],
+    "patterns": [
+      "3-column features: <FeaturesSection heading=\"'Features'\" items=\"features\"/>",
+      "2-column with subheading: <FeaturesSection heading=\"'Why Us'\" subheading=\"'Built different'\" columns=\"2\" items=\"benefits\"/>",
+      "Without section heading: <FeaturesSection items=\"features\" columns=\"4\"/>",
+      "Numbered steps / how it works: <FeaturesSection variant=\"'numbered'\" heading=\"'How it works'\" items=\"steps\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-features",
+      "title": "Feature grid with heading",
+      "pithy": "<FeaturesSection heading=\"'Why PithyJS?'\" items=\"features\"/>",
+      "assertions": [
+        "renders <section>",
+        "h2 section heading",
+        "grid with feature cards",
+        "h3 feature titles"
+      ]
+    },
+    {
+      "id": "numbered-steps",
+      "title": "Numbered steps (how it works)",
+      "pithy": "<FeaturesSection variant=\"'numbered'\" heading=\"'How it works'\" items=\"steps\"/>",
+      "assertions": [
+        "grid renders as <ol> with data-variant='numbered'",
+        "each card is an <li>",
+        "1-based step numbers in .ui-features-step",
+        "step number is aria-hidden"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "kind": "component",
+  "id": "ui.button",
+  "name": "Button",
+  "displayName": "Button",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "actions",
+  "icon": "cursor-click",
+  "bidi": true,
+  "description": "Accessible, reactive button with variants, color schemes, loading state, and anchor mode. Keyboard and ARIA correct by default. Uses aria-disabled to keep button focusable for assistive tech.",
+
+  "props": [
+    {
+      "name": "text",
+      "reactive": true,
+      "label": "Label",
+      "type": "string | Signal<string>",
+      "placeholder": "Click me",
+      "description": "Visible button label. Rendered as a text node inside the button. When omitted, the component falls back to slot content (`<Button>Click me</Button>` in templates)."
+    },
+    {
+      "name": "iconStart",
+      "reactive": true,
+      "label": "Leading icon",
+      "type": "icon",
+      "description": "Icon shown before the label. Picked from the registered sprite (see @pithyjs/vite-plugin/icons). Pair with `ariaLabel` for icon-only buttons."
+    },
+    {
+      "name": "iconEnd",
+      "reactive": true,
+      "label": "Trailing icon",
+      "type": "icon",
+      "description": "Icon shown after the label."
+    },
+    {
+      "name": "variant",
+      "label": "Variant",
+      "type": "enum",
+      "enum": ["solid", "outline", "ghost", "link"],
+      "default": "solid",
+      "description": "Visual style — solid (filled), outline (bordered), ghost (no background), link (text-only underlined)"
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "default": "primary",
+      "description": "Semantic color scheme — maps to design-system --color-* tokens."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — maps to u-control-* utilities (padding, min-height, gap)"
+    },
+    {
+      "name": "shape",
+      "label": "Shape",
+      "type": "enum",
+      "enum": ["none", "xs", "sm", "md", "lg", "xl"],
+      "default": "md",
+      "description": "Border-radius shape — maps to design-system --radius-* tokens via data-shape attribute. 'xl' reads as pill, 'none' as square."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Disabled state — accepts static boolean or signal accessor. Uses aria-disabled (not native disabled) to keep element focusable."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Loading state — shows spinner, sets aria-busy, announces loading text to screen readers"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["button", "submit", "reset"],
+      "default": "button",
+      "description": "HTML button type attribute — only used when as=\"button\""
+    },
+    {
+      "name": "loadingText",
+      "label": "Loading text",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "Loading\u2026",
+      "description": "Screen-reader announcement during loading state"
+    },
+    {
+      "name": "fullWidth",
+      "label": "Full width",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Stretch to 100% container width"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["button", "a"],
+      "default": "button",
+      "description": "Render as <a> for anchor semantics — with href keeps native link, without href becomes role=button"
+    },
+    {
+      "name": "href",
+      "label": "Link URL",
+      "type": "string",
+      "description": "Link URL — only used when as=\"a\". Preserves native link semantics (no role override)."
+    },
+    {
+      "name": "onClick",
+      "type": "(e: MouseEvent) => void",
+      "description": "Click handler — guarded against disabled and loading states"
+    },
+    {
+      "name": "ariaLabel",
+      "reactive": true,
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string | Signal<string>",
+      "description": "Accessible label — forwarded as aria-label on the root element. Static string or signal accessor. Use when the button has no visible text (e.g. icon-only buttons)."
+    }
+  ],
+
+  "events": ["click"],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Content",
+      "description": "Rich label content (icon, text). Interactive or container blocks are not allowed inside a button.",
+      "accepts": ["ui.icon", "ui.text"]
+    }
+  ],
+
+  "tokens": {
+    "solid.bg": "--color-{color}",
+    "solid.text": "--color-on-{color}",
+    "solid.bg-hover": "--color-{color}-hover",
+    "solid.bg-active": "--color-{color}-active",
+    "outline.border": "--border-width-hairline",
+    "outline.hover": "a11y.state-background(hover)",
+    "outline.active": "a11y.state-background(pressed)",
+    "ghost.hover": "color-mix(--_btn-color, --state-hover-opacity * 200%)",
+    "ghost.active": "a11y.state-background(pressed)",
+    "link.text-hover": "--color-{color}-hover",
+    "link.text-active": "--color-{color}-active",
+    "toggle.solid.bg-pressed": "--color-{color}-pressed (when aria-pressed=true or aria-expanded=true)",
+    "toggle.outline.bg-pressed": "a11y.state-background(selected)",
+    "toggle.ghost.bg-pressed": "a11y.state-background(selected)",
+    "radius": "--radius-{shape} (via data-shape attribute, mapped from radius.$radius-sizes)",
+    "focus": "--focus-ring-*, colored by --ring-color (via a11y.focus-outline on :focus-visible and in always-visible focus mode)",
+    "disabled.opacity": "--state-disabled-opacity",
+    "spinner.border": "--border-width-thin",
+    "spinner.animation": "--motion-animation-spin",
+    "font-weight": "--font-weight-medium"
+  },
+
+  "spacing": {
+    "internal": "Controlled by u-control-{size} utility — uses --control-padding-* and --control-gap-* tokens",
+    "icon-to-label": "--space-xs (lovers — icon and label are inseparable)"
+  },
+
+  "constraints": [
+    "Never use raw hex colors — use design system tokens via --_btn-* custom properties",
+    "Never use native disabled attribute — use aria-disabled to keep button focusable for assistive tech",
+    "Link variant skips u-control-* class — it's inline text, not a sized control",
+    "Radius is driven by data-shape attribute (mirrors variant/color/size pattern), not a u-radius-* class",
+    "Use logical CSS properties only (margin-inline-start, not margin-left)",
+    "All transitions wrapped in @include a11y.motion-safe",
+    "Must handle forced-colors mode — add visible border for ButtonText, Highlight border when toggled on"
+  ],
+
+  "a11y": [
+    "Provides role='button' and accessible name from slot content",
+    "When as='a' without href, adds role='button' with full keyboard emulation (Space + Enter)",
+    "When as='a' with href, keeps native link semantics (screen reader announces 'link')",
+    "Focus ring is an outline in --ring-color (defaults to the button's own color) at --focus-ring-offset, so it cannot collide with a variant's box-shadow. When --_btn-color is repointed at a low-contrast tone, set --ring-color too, or the ring loses its 3:1 contrast",
+    "Loading state: sets aria-busy='true', announces loadingText via aria-live region",
+    "Disabled state: uses aria-disabled (not native disabled) — element stays in tab order",
+    "Toggle / disclosure: aria-pressed='true' (toggles) or aria-expanded='true' (disclosures) renders a persistent on-state distinct from transient :active",
+    "Forced-colors: visible border for all variants, Highlight border when aria-pressed/expanded, GrayText for disabled, Highlight focus ring"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "cta",
+      "primary action",
+      "submit button",
+      "call to action",
+      "action button"
+    ],
+    "avoid": [
+      "div as button — use <Button> component",
+      "anchor without role when not a link — use as='a' without href",
+      "hardcoded colors — use color prop with semantic values",
+      "outline: none on focus — the focus ring IS the outline"
+    ],
+    "patterns": [
+      "Primary solid button for main CTA: <Button color=\"'primary'\">Save</Button>",
+      "Danger outline for destructive actions: <Button variant=\"'outline'\" color=\"'danger'\">Delete</Button>",
+      "Ghost button in card footer: <Button variant=\"'ghost'\" size=\"'sm'\">Learn More</Button>",
+      "Full-width submit: <Button type=\"'submit'\" fullWidth=\"true\">Sign Up</Button>",
+      "Loading state: <Button loading=\"isSaving\">Saving...</Button>",
+      "Pill shape for tags/filters: <Button shape=\"'xl'\" variant=\"'outline'\">All</Button>",
+      "Square chrome button: <Button color=\"'secondary'\" variant=\"'ghost'\" shape=\"'none'\">⌘K</Button>",
+      "Toggle button: <Button variant=\"'ghost'\" [aria-pressed]=\"isOn() ? 'true' : 'false'\" @click=\"toggle()\">Bold</Button>",
+      "Disclosure trigger: <Button [aria-expanded]=\"isOpen() ? 'true' : 'false'\" @click=\"toggle()\">Filters</Button>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-solid",
+      "title": "Basic solid button",
+      "pithy": "<Button @click=\"save()\">Save</Button>",
+      "assertions": ["role=button has name 'Save'", "no violations in axe-core"]
+    },
+    {
+      "id": "outline-danger",
+      "title": "Danger outline button",
+      "pithy": "<Button variant=\"'outline'\" color=\"'danger'\" @click=\"remove()\">Delete</Button>",
+      "assertions": [
+        "role=button has name 'Delete'",
+        "data-variant='outline'",
+        "data-color='danger'"
+      ]
+    },
+    {
+      "id": "loading-state",
+      "title": "Button with reactive loading",
+      "pithy": "<Button loading=\"isLoading\" @click=\"submit()\">Submit</Button>",
+      "assertions": [
+        "aria-busy='true' when loading",
+        "spinner visible",
+        "screen reader announces 'Loading\u2026'"
+      ]
+    },
+    {
+      "id": "anchor-button",
+      "title": "Anchor rendered as button",
+      "pithy": "<Button as=\"'a'\" variant=\"'ghost'\">Open Menu</Button>",
+      "assertions": ["role='button'", "tabindex='0'", "Space + Enter activate"]
+    },
+    {
+      "id": "link-nav",
+      "title": "Anchor with href (native link)",
+      "pithy": "<Button as=\"'a'\" href=\"'/docs'\" variant=\"'link'\">Read Docs</Button>",
+      "assertions": [
+        "no role override",
+        "href='/docs'",
+        "screen reader announces 'link'"
+      ]
+    },
+    {
+      "id": "pill-shape",
+      "title": "Pill-shaped filter button",
+      "pithy": "<Button shape=\"'xl'\" variant=\"'outline'\" color=\"'secondary'\">All</Button>",
+      "assertions": [
+        "data-shape='xl'",
+        "border-radius resolves from --radius-xl",
+        "data-color='secondary'"
+      ]
+    },
+    {
+      "id": "toggle-pressed",
+      "title": "Toggle button with aria-pressed",
+      "pithy": "<Button variant=\"'ghost'\" [aria-pressed]=\"isBold() ? 'true' : 'false'\" @click=\"toggle()\">B</Button>",
+      "assertions": [
+        "aria-pressed reflects state",
+        "persistent on-state styling distinct from :active",
+        "no violations in axe-core"
+      ]
+    }
+  ]
+}

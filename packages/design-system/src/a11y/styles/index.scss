@@ -1,0 +1,22 @@
+/// A11y Styles Entry Point
+/// Import this file to get all a11y CSS variables and utilities
+///
+/// @example scss
+///   @use '@pithyjs/design-system/a11y/styles';
+///
+/// @example scss - Tokens only (no utilities)
+///   @use '@pithyjs/design-system/a11y/styles/tokens';
+///
+/// @group a11y
+
+@use 'tokens' as *;
+@use 'utilities';
+
+// ============================================
+// Base Tokens (applied to :root)
+// ============================================
+
+:root {
+  @include all-tokens;
+  @include media-query-overrides;
+}

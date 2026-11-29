@@ -1,0 +1,117 @@
+/// Navbar desktop layout (JS-driven) + active indicator
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use 'navbar-layout';
+
+// ============================================
+// Desktop layout — when items fit (JS-driven)
+// ============================================
+
+@include navbar-layout.desktop {
+  .ui-navbar-toggle,
+  .ui-navbar-close,
+  .ui-navbar-drawer-header {
+    display: none;
+  }
+
+  // Menu is rendered inline — override UA [popover]:not(:popover-open){display:none}.
+  .ui-navbar-menu {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    position: static;
+    inset: auto;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    inline-size: auto;
+    max-inline-size: none;
+    min-inline-size: 0;
+    justify-content: flex-end;
+    gap: var(
+      --space-md
+    ); // Friends — spacing between links cluster and actions cluster
+    // Undo mobile-only chrome; no scrollable panel here.
+    overflow: visible;
+    overscroll-behavior: auto;
+    max-block-size: none;
+    padding-block-end: 0;
+    mask-image: none;
+    animation: none;
+
+    // Defensive: suppress the scrim even if the popover is transiently
+    // open during a mobile→desktop layout switch.
+    &::backdrop {
+      display: none;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  .ui-navbar-list {
+    flex-direction: row;
+    gap: var(--space-sm); // Close friends — peer nav links
+    flex: 0 1 auto;
+    // Keep overflow visible so descendant focus rings rendered via outward
+    // box-shadow are not clipped during keyboard navigation. The JS-side
+    // checkLayout() temporarily sets overflow:hidden for measurement only.
+  }
+
+  .ui-navbar-actions,
+  .ui-navbar-search {
+    margin-block-start: 0;
+    flex: 0 0 auto;
+  }
+
+  // Hover/focus slide-underline; active link suppresses it (indicator handles active).
+  .ui-navbar-link {
+    @include a11y.slide-underline(
+      var(--border-width-hairline),
+      calc(var(--space-xs) * 0.5),
+      var(--space-sm)
+    );
+
+    &.router-link-active::after,
+    &[data-current='page']::after {
+      scale: 0 1;
+    }
+  }
+
+  // JS publishes `--_indicator-x` / `--_indicator-w` on active-item change.
+  .ui-navbar-list {
+    position: relative;
+  }
+
+  .ui-navbar-indicator {
+    position: absolute;
+    inset-block-end: calc(var(--space-xs) * 0.5);
+    inset-inline-start: 0;
+    block-size: var(--border-width-thin);
+    inline-size: var(--_indicator-w, 0px);
+    translate: var(--_indicator-x, 0) 0;
+    background-color: var(--color-primary);
+    border-radius: var(--radius-pill);
+    opacity: var(--_indicator-opacity, 0);
+    pointer-events: none;
+    @include a11y.motion-safe {
+      transition:
+        translate var(--motion-duration-normal) var(--motion-easing-entrance),
+        inline-size var(--motion-duration-normal) var(--motion-easing-entrance),
+        opacity var(--motion-duration-fast) var(--motion-easing-standard);
+    }
+
+    @include a11y.forced-colors {
+      background-color: Highlight;
+    }
+  }
+}
+
+// Drawer uses the per-item leading accent bar instead.
+@include navbar-layout.mobile {
+  .ui-navbar-indicator {
+    display: none;
+  }
+}

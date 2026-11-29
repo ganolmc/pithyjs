@@ -1,0 +1,159 @@
+{
+  "kind": "component",
+  "id": "ui.toast",
+  "name": "Toast",
+  "displayName": "Toast",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "feedback",
+  "icon": "bell",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Non-blocking notification. Imperative API (toast.show / success / error / warning / info) that stacks transient messages in a fixed corner region, portaled to <body>. Auto-dismisses after a duration, pauses on hover/focus, and supports an optional action button and close control.",
+
+  "props": [
+    {
+      "name": "message",
+      "label": "Message",
+      "type": "string",
+      "required": true,
+      "placeholder": "Changes saved",
+      "description": "The notification text. Conveyed with a variant icon so meaning never relies on color alone."
+    },
+    {
+      "name": "variant",
+      "label": "Variant",
+      "type": "enum",
+      "enum": ["info", "success", "warning", "danger"],
+      "default": "info",
+      "description": "Semantic variant — drives the leading icon, accent color, and live-region politeness (info/success are polite status; warning/danger are assertive alerts)."
+    },
+    {
+      "name": "duration",
+      "label": "Duration (ms)",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "description": "Auto-dismiss delay in milliseconds. 0 makes the toast sticky (never auto-dismisses). Intentionally has NO static default: omitted, it resolves to 5000 for a plain toast but to 0 (sticky) when `action` is set, so an Undo/Retry control cannot time out before a keyboard or screen-reader user reaches it (WCAG 2.2.1 Timing Adjustable). Do not seed an editor value of 5000 — writing an explicit duration defeats the sticky-with-action rule, since an explicit value is always honoured as given (including an explicit 5000 alongside an action). Leave it unset unless the author deliberately wants a fixed timeout. The timer pauses while the pointer is over the stack or a toast has focus."
+    },
+    {
+      "name": "dismissible",
+      "label": "Show close button",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": true,
+      "description": "Render the X close button that dismisses the toast on click."
+    },
+    {
+      "name": "action",
+      "label": "Action",
+      "editor": { "tab": "settings" },
+      "type": "{ label: string; onClick: () => void }",
+      "required": false,
+      "description": "Optional ghost action button (e.g. Undo). Runs onClick then dismisses the toast. Setting it without a duration makes the toast sticky by default — see `duration`."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-surface-bright (surface), --color-text / --color-text-muted, --color-border, --color-info / --color-success / --color-warning / --color-danger (accent; the icon pill tints it via color-mix at --state-selected-opacity)",
+    "spacing": "--space-md (padding), --space-sm (stack gap, icon gap), --space-lg (region insets, icon/close size)",
+    "radius": "--radius-lg (toast), --radius-md (icon pill, close button)",
+    "shadow": "--shadow-xl",
+    "border": "--border-width-hairline (idle), --border-width-thin (forced-colors)",
+    "layer": "--z-toast (stacking)",
+    "motion": "--motion-duration-normal, --motion-easing-entrance, --motion-easing-exit"
+  },
+
+  "spacing": {
+    "stack-gap": "--space-sm (friends — stacked toasts)",
+    "icon-message": "--space-sm (icon ↔ message)",
+    "region-inset": "--space-lg (gutter from the viewport corner)"
+  },
+
+  "constraints": [
+    "Imperative-only — created via toast.show()/sugar, not placed on the studio canvas (studioReady: false)",
+    "Portals to <body> in a single fixed region per toaster; the region is created lazily on first show()",
+    "SSR-safe: show() is a no-op that still returns an id when document is unavailable",
+    "duration 0 is sticky; otherwise the auto-dismiss timer pauses on hover/focus and resumes on leave/blur",
+    "An omitted duration resolves to sticky when action is set, and to 5000 otherwise; an explicitly passed duration always wins (an invalid negative one still falls back to 5000 rather than becoming sticky)",
+    "F6 is registered on the document only while at least one toast is live, once for the whole module regardless of how many toasters exist, and removed on the last dismissal and on destroy(). A region torn out of the DOM without destroy() is pruned on the next press, so the listener cannot outlive its regions",
+    "Meaning is carried by icon + text, never color alone",
+    "Variant glyphs resolve through the normal icon pipeline, so an app sprite registering the same generic names (info/check/alert/octagon-alert) overrides them. The visually-hidden severity prefix keeps the non-color-alone guarantee intact regardless, but an app overriding these names should keep the shapes visually distinct"
+  ],
+
+  "a11y": [
+    "Container is role='region' aria-label='Notifications' and is not itself a live region",
+    "The live region is scoped to the message body (.ui-toast-body), NOT the toast root, so the action/close controls are not swept into the announcement (role=status/alert imply aria-atomic)",
+    "The message body is populated on the next task (after it is in the DOM) so screen readers observe a live-region mutation and announce it — a region attached with content already inside is frequently not announced",
+    "danger/warning use role='alert' + aria-live='assertive'; info/success use role='status' + aria-live='polite'",
+    "Severity is spoken via a visually-hidden prefix (Information/Success/Warning/Error) inside the live region, since the icon is decorative and info/success (and warning/danger) otherwise share one role. The labels come from the shared feedback-tone foundation except danger, which Toast overrides to 'Error' so the announcement matches the toast.error() API rather than the colour token name",
+    "The leading variant icon is aria-hidden; the close button has an aria-label",
+    "Each close button is uniquely named after its own message — Dismiss “Upload failed” — so a screen-reader user can tell a stack of toasts apart. The message is whitespace-collapsed and clipped to 40 code points with a single-character ellipsis; double quotes inside it are folded to a typographic apostrophe so they can never be confused with the “…” delimiters. An empty message falls back to “Dismiss notification”",
+    "Two toasts carrying the SAME message are disambiguated with a trailing ordinal — Dismiss “Upload failed” (2) — resolved against the labels currently live. A dismissed toast frees its ordinal for reuse, and toasts already on screen are never renamed (renaming a button mid-read would be worse than the clash). Ordinals are per-toaster, matching the per-toaster region landmarks",
+    "F6 moves focus into the notifications region (the first control of a toast that is not leaving, else the region itself, which is tabindex=-1). The region is portaled to the end of <body>, so without the shortcut a keyboard or screen-reader user would have to Tab across the whole page — and an auto-dismissing toast would be gone before they arrived. When focus is already inside a region, F6 advances to the next region with live toasts (ARIA APG “cycle panes”), wrapping onto itself when it is the only one. Regions are visited in DOM order, not registration order",
+    "The region carries aria-keyshortcuts='F6', so the shortcut is exposed programmatically to assistive tech rather than living only in prose docs",
+    "F6 is consumed (preventDefault) only once focus has actually moved — a press that finds nothing to focus leaves the browser's native F6 behaviour intact",
+    "Known interaction — FocusTrap: @pithyjs/core's focus trap intercepts Tab on keydown and has no focusin re-capture, so once F6 has moved focus to a toast control outside an open dialog, a subsequent Tab can walk out of the modal. F6 is deliberately NOT suppressed while a trap is active — a user who gets an error toast while inside a modal is exactly who needs to reach it. The fix belongs in FocusTrap (tracked in docs/BACKLOG.md), not in a Toast-side suppression",
+    "F6 is deliberately NOT suppressed while a text field has focus: it is not a text-entry key, and skipping it there would defeat the primary use case — someone typing in a form who needs to reach an error toast",
+    "WCAG 2.2.1 (Timing Adjustable): an actionable toast defaults to no time limit rather than a longer floor. “Turn off” is the only 2.2.1 exception a toast can satisfy without extra UI — the “Extend” path requires warning the user and offering an extension, which a toast has no affordance for. Pause-on-hover/focus is a mitigation, not conformance",
+    "Enter/exit motion respects prefers-reduced-motion (instant baseline)",
+    "Forced-colors: explicit CanvasText border on the toast surface",
+    "Logical properties throughout so the region flips correctly in RTL"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "toast",
+      "notification",
+      "snackbar",
+      "flash message",
+      "notice",
+      "alert banner"
+    ],
+    "avoid": [
+      "using a Toast for a blocking confirmation — use <AlertDialog> when the user must respond",
+      "long paragraphs — keep the message to a short, scannable line",
+      "relying on color alone to signal severity — the variant icon carries meaning",
+      "placing a Toast on the canvas — it is an imperative API, not a droppable block",
+      "pairing an action with a short duration — an Undo/Retry that auto-dismisses in a few seconds fails WCAG 2.2.1 (Timing Adjustable); omit duration so the toast stays sticky until the user acts"
+    ],
+    "patterns": [
+      "Success: toast.success('Changes saved')",
+      "Error with retry: toast.error('Upload failed', { action: { label: 'Retry', onClick: retry } }) — sticky by default because it carries an action",
+      "Undo pattern: toast.info('Page cleared', { action: { label: 'Undo', onClick: restore } })",
+      "Sticky: toast.warning('You are offline', { duration: 0 })"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Raised --color-surface-bright surface with a hairline border, offset from the viewport corner.",
+    "depth": "Elevated with --shadow-xl to read as a transient layer above the page.",
+    "borders": "Hairline border; forced-colors swaps to a CanvasText border.",
+    "interactivity": "Auto-dismisses on a timer that pauses on hover/focus; optional action and close controls dismiss on click. A toast with an action stays put until the user acts, and F6 jumps focus into the region.",
+    "darkMode": "Adapts automatically via --color-* tokens; variant accents resolve per theme."
+  },
+
+  "examples": [
+    {
+      "id": "success",
+      "title": "Success toast",
+      "pithy": "toast.success('Changes saved')",
+      "assertions": [
+        "renders a <div class='ui-toast' data-variant='success'>",
+        "role='status'",
+        "aria-live='polite'"
+      ]
+    },
+    {
+      "id": "error-action",
+      "title": "Error toast with a retry action",
+      "pithy": "toast.error('Upload failed', { action: { label: 'Retry', onClick: retry } })",
+      "assertions": [
+        "data-variant='danger'",
+        "role='alert' and aria-live='assertive'",
+        "a ghost .ui-button action labelled 'Retry'",
+        "sticky — no duration was given and an action is set (WCAG 2.2.1)",
+        "the close button is named Dismiss “Upload failed”"
+      ]
+    }
+  ]
+}

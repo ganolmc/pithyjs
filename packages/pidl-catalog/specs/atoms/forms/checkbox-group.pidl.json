@@ -1,0 +1,180 @@
+{
+  "kind": "component",
+  "id": "ui.checkbox-group",
+  "name": "CheckboxGroup",
+  "displayName": "Checkbox Group",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "forms",
+  "icon": "check",
+  "bidi": true,
+  "description": "Accessible group wrapper for related <Checkbox> controls. Renders <fieldset><legend> with optional helper/error text and aria-describedby wiring. Native fieldset[disabled] cascades to all child checkboxes. Children are projected through the full PithyJS pipeline.",
+
+  "props": [
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit fieldset ID — overrides auto-generated ID."
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Pick your favorites",
+      "description": "Required group label rendered inside <legend>. Provides the accessible name for the group."
+    },
+    {
+      "name": "hideLabel",
+      "label": "Hide label",
+      "type": "boolean",
+      "default": false,
+      "description": "Visually hide the legend (still announced by screen readers via .u-visually-hidden)."
+    },
+    {
+      "name": "helperText",
+      "label": "Helper text",
+      "type": "string",
+      "description": "Persistent helper text below the group. Wired via aria-describedby when no error is shown."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "type": "string | Signal<string>",
+      "description": "Error message rendered in a span with role='alert'. Linked via aria-describedby when error is truthy. Accepts a signal accessor for reactive updates."
+    },
+    {
+      "name": "error",
+      "label": "Error",
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual error state — sets aria-invalid='true' and data-error on the fieldset. Error message only displays when both error and errorMessage are set. Accepts a signal accessor for reactive updates."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Disables the entire group via native fieldset[disabled], cascading to every child checkbox without extra plumbing. Accepts a signal accessor for reactive updates."
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Checkboxes",
+      "description": "Children projected through renderChildren() — typically <Checkbox> elements but any markup is supported. The fieldset is marked as a site-builder drop zone.",
+      "accepts": ["ui.checkbox"]
+    }
+  ],
+
+  "tokens": {
+    "legend.color": "--color-text",
+    "helper.color": "--color-text-muted",
+    "error.color": "--color-danger",
+    "group.gap": "--space-sm"
+  },
+
+  "spacing": {
+    "internal": {
+      "legend-to-children": { "relationship": "close_friends", "token": "sm" },
+      "children-to-helper": { "relationship": "lovers", "token": "xs" },
+      "children-to-error": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Use semantic <fieldset>/<legend> — never a div with role='group'",
+    "label prop is required — every group must have an accessible name",
+    "Native fieldset[disabled] (not aria-disabled) — cascades automatically to children",
+    "Error message only shown when both error=true and errorMessage are set",
+    "Children must be Checkbox controls (or compose them) — group semantics assume checkbox descendants",
+    "data-slot='children' is required on the fieldset for site-builder drop targeting"
+  ],
+
+  "a11y": [
+    "Native <fieldset><legend> — strongest semantic grouping for related form controls",
+    "label always rendered inside <legend> (visually hidden via hideLabel when needed)",
+    "aria-invalid='true' when error prop is truthy",
+    "aria-describedby points to helper id (no error) or error id (when shown)",
+    "Error message has role='alert' for live region announcement",
+    "fieldset[disabled] cascades native disabled state to all child controls",
+    "Auto-generated id enables external aria-describedby/labelling"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "checkbox set",
+      "checkbox list",
+      "multi-select group",
+      "fieldset",
+      "option group"
+    ],
+    "avoid": [
+      "Wrapping a single Checkbox in CheckboxGroup — use Checkbox directly",
+      "Using FormField around individual Checkboxes — Checkbox already provides its own label; use CheckboxGroup for grouped controls",
+      "div with role='group' — use the native <fieldset> via <CheckboxGroup>",
+      "Omitting the label prop — the group must have an accessible name",
+      "Adding aria-disabled — use the native disabled prop instead"
+    ],
+    "patterns": [
+      "Basic: <CheckboxGroup label=\"'Toppings'\"><Checkbox label=\"'Cheese'\" /><Checkbox label=\"'Pepperoni'\" /></CheckboxGroup>",
+      "With helper: <CheckboxGroup label=\"'Toppings'\" helperText=\"'Pick any number'\">…</CheckboxGroup>",
+      "With error: <CheckboxGroup label=\"'Toppings'\" error=\"hasError\" errorMessage=\"'Pick at least one'\">…</CheckboxGroup>",
+      "Disabled (cascades): <CheckboxGroup label=\"'Locked options'\" disabled=\"true\">…</CheckboxGroup>",
+      "Visually hidden legend: <CheckboxGroup label=\"'Filters'\" hideLabel=\"true\">…</CheckboxGroup>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic checkbox group",
+      "pithy": "<CheckboxGroup label=\"'Toppings'\"><Checkbox label=\"'Cheese'\" name=\"'toppings'\" value=\"'cheese'\" /><Checkbox label=\"'Pepperoni'\" name=\"'toppings'\" value=\"'pepperoni'\" /></CheckboxGroup>",
+      "assertions": [
+        "fieldset > legend with label text",
+        "data-slot='children' on fieldset",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "helper",
+      "title": "Group with helper text",
+      "pithy": "<CheckboxGroup label=\"'Toppings'\" helperText=\"'Pick any number'\"><Checkbox label=\"'Cheese'\" /></CheckboxGroup>",
+      "assertions": ["helper rendered", "aria-describedby points to helper id"]
+    },
+    {
+      "id": "error",
+      "title": "Group with error",
+      "pithy": "<CheckboxGroup label=\"'Toppings'\" error=\"true\" errorMessage=\"'Pick at least one'\"><Checkbox label=\"'Cheese'\" /></CheckboxGroup>",
+      "assertions": [
+        "aria-invalid='true' on fieldset",
+        "error span with role='alert' visible",
+        "aria-describedby points to error id"
+      ]
+    },
+    {
+      "id": "disabled-cascade",
+      "title": "Disabled group cascades to children",
+      "pithy": "<CheckboxGroup label=\"'Locked'\" disabled=\"true\"><Checkbox label=\"'Cheese'\" /></CheckboxGroup>",
+      "assertions": ["fieldset[disabled]", "child input.disabled === true"]
+    },
+    {
+      "id": "hide-label",
+      "title": "Visually hidden legend",
+      "pithy": "<CheckboxGroup label=\"'Filters'\" hideLabel=\"true\"><Checkbox label=\"'On sale'\" /></CheckboxGroup>",
+      "assertions": ["legend present", "legend has u-visually-hidden class"]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No background by default — inherits the page surface. The group is a semantic container, not a visual card.",
+    "depth": "Flat — no shadow or elevation. Children carry their own focus state.",
+    "borders": "No border on the fieldset itself (UA defaults reset). Visual grouping comes from spacing, not chrome.",
+    "interactivity": "Stateless wrapper — interactivity lives on individual Checkbox children. fieldset[disabled] cascades native disabled to descendants without per-child wiring.",
+    "bestPractices": "Always pair related checkboxes inside a CheckboxGroup. Use a clear, concise legend label. Prefer native disabled over per-child disabling. Use hideLabel sparingly — only when surrounding context (e.g., a toolbar header) already provides the accessible name."
+  }
+}

@@ -1,0 +1,150 @@
+/// ActionTile component styles
+/// Full-width actionable row — leading glyph beside a bold title and muted
+/// description. Used for choice lists (publish tiers, export options).
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-action-tile {
+  --_action-tile-color: var(--color-primary);
+
+  appearance: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--control-min-touch);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-color),
+      border-color var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  &:hover:not([aria-disabled='true']) {
+    border-color: color-mix(
+      in oklch,
+      var(--_action-tile-color) 50%,
+      var(--color-border)
+    );
+    @include a11y.state-background(hover, var(--_action-tile-color));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.state-disabled;
+
+  &[data-loading='true'] {
+    cursor: progress;
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) var(--border-style-solid) ButtonText;
+
+    &[aria-disabled='true'] {
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+}
+
+.ui-action-tile-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--icon-size-lg);
+  block-size: var(--icon-size-lg);
+  color: var(--_action-tile-color);
+  background-color: color-mix(
+    in oklch,
+    var(--_action-tile-color) 12%,
+    transparent
+  );
+  border-radius: var(--radius-sm);
+  line-height: 1;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+}
+
+.ui-action-tile:hover:not([aria-disabled='true']):not([data-loading='true'])
+  .ui-action-tile-media,
+.ui-action-tile:focus-visible:not([data-loading='true']) .ui-action-tile-media {
+  color: var(--color-on-primary);
+  background-color: var(--_action-tile-color);
+}
+
+.ui-action-tile[data-loading='true'] .ui-action-tile-media {
+  color: var(--_action-tile-color);
+  background-color: color-mix(
+    in oklch,
+    var(--_action-tile-color) 12%,
+    transparent
+  );
+}
+
+.ui-action-tile[data-loading='true'] .ui-action-tile-media > * {
+  display: none;
+}
+
+.ui-action-tile[data-loading='true'] .ui-action-tile-media::after {
+  content: '';
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+  border: var(--border-width-thin) var(--border-style-solid)
+    color-mix(in oklch, var(--_action-tile-color) 30%, transparent);
+  border-block-start-color: var(--_action-tile-color);
+  border-radius: var(--radius-pill);
+
+  @include a11y.motion-safe {
+    animation: ui-action-tile-spin var(--motion-duration-slow) linear infinite;
+  }
+}
+
+.ui-action-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.ui-action-tile-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+.ui-action-tile-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+@keyframes ui-action-tile-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

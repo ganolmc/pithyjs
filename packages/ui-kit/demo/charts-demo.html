@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI Kit chart primitives — Donut &amp; Gauge</title>
+
+    <!--
+      Browser-verification harness for the chart primitives. NOT shipped, NOT
+      part of the public package — `files: ["dist"]` in package.json excludes it.
+
+      All three files this page loads are GENERATED and gitignored — half a
+      megabyte of derived CSS in git drifts from its sources with nothing
+      keeping it honest. `build.mjs` beside this file is the generator and IS
+      committed, so a fresh clone can produce them:
+
+        node packages/ui-kit/demo/build.mjs
+        python3 -m http.server 4830 --directory packages/ui-kit/demo
+        open http://localhost:4830/charts-demo.html
+
+        design-system.css  every design-system style layer
+        ui-kit.css         packages/ui-kit/src/styles/index.scss
+        ui-kit-charts.js   every chart primitive bundled from src, DEV warnings on
+    -->
+    <link rel="stylesheet" href="./design-system.css" />
+    <link rel="stylesheet" href="./ui-kit.css" />
+
+    <style>
+      /* Harness chrome only — no component styles live here. */
+      body {
+        margin: 0;
+        padding: var(--space-lg);
+        background-color: var(--color-bg, var(--color-surface));
+        color: var(--color-text);
+        font-family: var(--font-family-body);
+        font-size: var(--font-size-body);
+      }
+
+      h1 {
+        font-size: var(--font-size-2xl);
+        margin-block: 0 var(--space-md);
+      }
+
+      h2 {
+        font-size: var(--font-size-lg);
+        margin-block: var(--space-xl) var(--space-md);
+      }
+
+      .harness-toolbar {
+        display: flex;
+        align-items: center;
+        gap: var(--space-md);
+        margin-block-end: var(--space-lg);
+      }
+
+      .harness-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--space-xl);
+      }
+
+      .harness-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-sm);
+        inline-size: 14rem;
+        padding: var(--space-md);
+        background-color: var(--color-surface);
+        border: var(--border-width-thin) solid var(--color-border);
+        border-radius: var(--radius-md);
+      }
+
+      /* Wide enough for the key to sit beside the ring rather than under it. */
+      .harness-cell--wide {
+        inline-size: 30rem;
+      }
+
+      /*
+        SHRINK-TO-FIT, on purpose. Every other cell pins `inline-size`, which
+        hands each chart a width and makes a whole class of bug structurally
+        invisible: a `container-type: inline-size` element contributes nothing
+        to intrinsic width, so a chart can resolve to ZERO here while looking
+        perfect in every fixed-width cell. That shipped once.
+      */
+      .harness-cell--intrinsic {
+        align-self: flex-start;
+        inline-size: auto;
+      }
+
+      /*
+        The box that actually measures the chart. Only the figure goes in it:
+        the cell's caption is prose, and its max-content width would set the
+        box's width and hide exactly what this is here to show. `.harness-row`
+        is a flex container, so `display: inline-block` would be blockified —
+        `max-content` is what survives that.
+      */
+      .harness-intrinsic-box {
+        inline-size: max-content;
+        outline: var(--border-width-thin) dashed var(--color-border);
+      }
+
+      .harness-cell > p {
+        margin: 0;
+        font-size: var(--font-size-xs);
+        color: var(--color-text-muted);
+        text-align: center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <h1>Chart primitives</h1>
+
+      <div class="harness-toolbar">
+        <!--
+          A raw <button> on purpose: this harness bundles only Donut and Gauge
+          from dist, and pulling <Button> in would drag @pithyjs/core along with
+          it. Harness chrome, not app UI.
+        -->
+        <button id="theme-toggle" type="button">Toggle theme</button>
+        <span id="theme-label"></span>
+      </div>
+
+      <h2>Donut</h2>
+      <div class="harness-row" id="donuts"></div>
+
+      <h2>Colour key</h2>
+      <div class="harness-row" id="legends"></div>
+
+      <h2>Gauge</h2>
+      <div class="harness-row" id="gauges"></div>
+
+      <h2>Bars</h2>
+      <div class="harness-row" id="bars"></div>
+
+      <h2>StackedBar</h2>
+      <div class="harness-row" id="stacks"></div>
+
+      <h2>LineArea</h2>
+      <div class="harness-row" id="areas"></div>
+
+      <h2>Line</h2>
+      <div class="harness-row" id="lines"></div>
+
+      <h2>Axis labels — truncation and clipping</h2>
+      <div class="harness-row" id="axes"></div>
+    </main>
+
+    <script type="module">
+      import {
+        Donut,
+        Gauge,
+        Bars,
+        StackedBar,
+        LineArea,
+        Line,
+        signal,
+      } from './ui-kit-charts.js';
+
+      /** Mount a component into a labelled cell. */
+      function cell(host, note, handle, wide = false) {
+        const wrap = document.createElement('div');
+        wrap.className = wide ? 'harness-cell harness-cell--wide' : 'harness-cell';
+        wrap.appendChild(handle.el);
+        const caption = document.createElement('p');
+        caption.textContent = note;
+        wrap.appendChild(caption);
+        host.appendChild(wrap);
+      }
+
+      const donuts = document.getElementById('donuts');
+
+      // (a) Five clearly different values, including one that is far below a
+      //     device pixel of arc — it must vanish from the ring and survive in
+      //     the accessible table.
+      cell(
+        donuts,
+        'Five segments — “Speck” (0.4) is sub-pixel: absent from the ring, present in the table',
+        Donut({
+          label: 'Claims by confidence',
+          caption: 'claims',
+          segments: [
+            { label: 'Verified', value: 420 },
+            { label: 'Likely', value: 260 },
+            { label: 'Speculative', value: 130 },
+            { label: 'Disputed', value: 55 },
+            { label: 'Speck', value: 0.4 },
+          ],
+        })
+      );
+
+      // (b) Every segment zero — no division by zero, no NaN, an empty state.
+      cell(
+        donuts,
+        'All-zero total → empty state, no NaN',
+        Donut({
+          label: 'Claims by confidence (no data)',
+          segments: [
+            { label: 'Verified', value: 0 },
+            { label: 'Likely', value: 0 },
+            { label: 'Speculative', value: 0 },
+          ],
+        })
+      );
+
+      // (c) Loading and error.
+      cell(
+        donuts,
+        'Loading — aria-busy, pulsing skeleton',
+        Donut({
+          label: 'Claims by confidence',
+          segments: [{ label: 'Verified', value: 1 }],
+          loading: true,
+        })
+      );
+
+      cell(
+        donuts,
+        'Error — message in the polite live region',
+        Donut({
+          label: 'Claims by confidence',
+          segments: [{ label: 'Verified', value: 1 }],
+          error: true,
+          errorMessage: 'Scoring service unavailable',
+        })
+      );
+
+      // Explicit per-segment colours, to show colour comes from the data.
+      cell(
+        donuts,
+        'Explicit semantic colours per segment',
+        Donut({
+          label: 'Build outcomes',
+          total: '1.2k',
+          caption: 'builds',
+          segments: [
+            { label: 'Passed', value: 900, color: 'success' },
+            { label: 'Flaky', value: 210, color: 'warning' },
+            { label: 'Failed', value: 90, color: 'danger' },
+          ],
+        })
+      );
+
+      // ---------------------------------------------------------------
+      // Colour key
+      // ---------------------------------------------------------------
+      // A donut segment is identified by its colour and nothing else, so the
+      // key is on by default. These three cells are the placements, and the
+      // wide one is where the "beside the ring, wrapping under it" claim is
+      // actually visible — the cells above are too narrow to hold both.
+
+      const legends = document.getElementById('legends');
+      const CONFIDENCE = [
+        { label: 'Verified', value: 420 },
+        { label: 'Likely', value: 260 },
+        { label: 'Speculative', value: 130 },
+        { label: 'Disputed', value: 55 },
+      ];
+
+      cell(
+        legends,
+        'Default — key beside the ring; drag the window narrow and it wraps under it',
+        Donut({
+          label: 'Claims by confidence',
+          caption: 'claims',
+          segments: CONFIDENCE,
+        }),
+        true
+      );
+
+      cell(
+        legends,
+        'legend="bottom" — key under the ring at any width',
+        Donut({
+          label: 'Claims by confidence',
+          caption: 'claims',
+          segments: CONFIDENCE,
+          legend: 'bottom',
+        })
+      );
+
+      cell(
+        legends,
+        'legend="none" — only correct when the mapping is carried elsewhere',
+        Donut({
+          label: 'Claims by confidence',
+          caption: 'claims',
+          segments: CONFIDENCE,
+          legend: 'none',
+        })
+      );
+
+      const gauges = document.getElementById('gauges');
+
+      // (d) Three readings, three explicit colours. Threshold→colour is the
+      //     caller's policy; the component never guesses.
+      for (const [value, color, note] of [
+        [15, 'danger', '15% — colour chosen by the call site'],
+        [55, 'warning', '55% — colour chosen by the call site'],
+        [92, 'success', '92% — colour chosen by the call site'],
+      ]) {
+        cell(
+          gauges,
+          note,
+          Gauge({
+            label: `Confidence (${value}%)`,
+            value,
+            color,
+            caption: 'confidence',
+          })
+        );
+      }
+
+      cell(
+        gauges,
+        'Categorical slot, custom domain (150 of 100–200)',
+        Gauge({
+          label: 'Latency budget',
+          value: 150,
+          min: 100,
+          max: 200,
+          color: 'categorical-5',
+          caption: 'ms',
+        })
+      );
+
+      cell(
+        gauges,
+        'Zero — no arc drawn, so no linecap dot',
+        Gauge({ label: 'Confidence (zero)', value: 0, caption: 'confidence' })
+      );
+
+      // (e) Theme toggle.
+      const root = document.documentElement;
+      const label = document.getElementById('theme-label');
+      const paint = () => {
+        label.textContent = `data-theme="${root.getAttribute('data-theme')}"`;
+      };
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        root.setAttribute(
+          'data-theme',
+          root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
+        );
+        paint();
+      });
+      paint();
+
+      // ---------------------------------------------------------------
+      // Intrinsic width — the cells that are NOT told how wide to be
+      // ---------------------------------------------------------------
+
+      /** Mount into a shrink-to-fit cell, where a contained chart can vanish. */
+      function intrinsicCell(host, note, handle) {
+        const wrap = document.createElement('div');
+        wrap.className = 'harness-cell harness-cell--intrinsic';
+        const box = document.createElement('div');
+        box.className = 'harness-intrinsic-box';
+        box.appendChild(handle.el);
+        wrap.appendChild(box);
+        const caption = document.createElement('p');
+        caption.textContent = note;
+        wrap.appendChild(caption);
+        host.appendChild(wrap);
+      }
+
+      intrinsicCell(
+        donuts,
+        'Shrink-to-fit — must not collapse. A size container contributes no intrinsic width, so only a floor keeps this above zero',
+        Donut({
+          label: 'Claims by confidence',
+          caption: 'claims',
+          segments: CONFIDENCE,
+        })
+      );
+
+      intrinsicCell(
+        donuts,
+        'Shrink-to-fit, no key — the case that always worked, kept beside it for comparison',
+        Donut({
+          label: 'Claims by confidence',
+          segments: CONFIDENCE,
+          legend: 'none',
+        })
+      );
+
+      // ---------------------------------------------------------------
+      // Bars — share of the largest row, not of a total
+      // ---------------------------------------------------------------
+
+      const bars = document.getElementById('bars');
+      const SOURCES = [
+        { label: 'Conversations', value: 520 },
+        { label: 'Documents', value: 310 },
+        { label: 'Code', value: 180 },
+        { label: 'Tickets', value: 95 },
+        { label: 'Email', value: 12 },
+      ];
+
+      cell(
+        bars,
+        'Five sources — every bar is a share of the LARGEST row, so the top bar is always full',
+        Bars({ label: 'Where knowledge comes from', bars: SOURCES }),
+        true
+      );
+
+      cell(
+        bars,
+        'An explicit max — the axis under the track is what NAMES the budget; without it a full bar means "the ceiling" and the ceiling appears nowhere',
+        Bars({
+          label: 'Budget use by team',
+          bars: [
+            { label: 'Platform', value: 40 },
+            { label: 'Growth', value: 25 },
+          ],
+          max: 100,
+        }),
+        true
+      );
+
+      cell(
+        bars,
+        'scale: none — for a stat tile, where the numbers beside the bars are the reading and the bars are decoration',
+        Bars({
+          label: 'Budget use by team',
+          bars: [
+            { label: 'Platform', value: 40 },
+            { label: 'Growth', value: 25 },
+          ],
+          max: 100,
+          scale: 'none',
+        }),
+        true
+      );
+
+      cell(
+        bars,
+        'All rows zero → still ready, still labelled, and the axis collapses rather than printing a scale of 0 to 0. "No data" would hide the table and tell a screen reader the rows do not exist',
+        Bars({
+          label: 'Nothing indexed yet',
+          bars: [
+            { label: 'Conversations', value: 0 },
+            { label: 'Documents', value: 0 },
+          ],
+        }),
+        true
+      );
+
+      cell(
+        bars,
+        'Explicit semantic colours per row',
+        Bars({
+          label: 'Build outcomes',
+          bars: [
+            { label: 'Passed', value: 900, color: 'success' },
+            { label: 'Flaky', value: 210, color: 'warning' },
+            { label: 'Failed', value: 90, color: 'danger' },
+          ],
+        }),
+        true
+      );
+
+      cell(
+        bars,
+        'Loading — skeleton keeps the row boxes so the page does not jump',
+        Bars({ label: 'Sources', bars: SOURCES, loading: true }),
+        true
+      );
+
+      cell(
+        bars,
+        'Error — message in the polite live region',
+        Bars({
+          label: 'Sources',
+          bars: SOURCES,
+          error: true,
+          errorMessage: 'Source index unavailable',
+        }),
+        true
+      );
+
+      // ---------------------------------------------------------------
+      // StackedBar — shares of one whole, on one bar
+      // ---------------------------------------------------------------
+
+      const stacks = document.getElementById('stacks');
+      const LIFECYCLE = [
+        { label: 'Fresh', value: 430 },
+        { label: 'Aging', value: 260 },
+        { label: 'Stale', value: 130 },
+        { label: 'Decayed', value: 45 },
+      ];
+
+      cell(
+        stacks,
+        'legend="end" — the key beside the bar. The DEFAULT is "bottom", so a cell that omits the prop demonstrates the same thing as the next one, not this',
+        StackedBar({ label: 'Lifecycle', segments: LIFECYCLE, legend: 'end' }),
+        true
+      );
+
+      cell(
+        stacks,
+        'legend="bottom"',
+        StackedBar({
+          label: 'Lifecycle',
+          segments: LIFECYCLE,
+          legend: 'bottom',
+        }),
+        true
+      );
+
+      cell(
+        stacks,
+        'A sub-pixel segment (0.01 of 1000) and an explicit total — the visibility floor must not steal width from a real category while empty track is free',
+        StackedBar({
+          label: 'Long tail',
+          segments: [
+            { label: 'Bulk', value: 50 },
+            { label: 'Speck', value: 0.01 },
+          ],
+          total: 1000,
+        }),
+        true
+      );
+
+      cell(
+        stacks,
+        'All-zero total → empty state, no division by zero',
+        StackedBar({
+          label: 'Lifecycle (no data)',
+          segments: [
+            { label: 'Fresh', value: 0 },
+            { label: 'Stale', value: 0 },
+          ],
+        }),
+        true
+      );
+
+      cell(
+        stacks,
+        'Loading — skeleton bar plus skeleton key rows',
+        StackedBar({ label: 'Lifecycle', segments: LIFECYCLE, loading: true }),
+        true
+      );
+
+      // ---------------------------------------------------------------
+      // LineArea
+      // ---------------------------------------------------------------
+      // One trend, filled. The cases here are the ones jsdom cannot see: the
+      // single-point divide-by-zero, the hole that must break the line rather
+      // than bridge it, and the all-zero series that must stay READY.
+
+      const areas = document.getElementById('areas');
+      const WEEKS = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'];
+      const SESSIONS = [120, 138, 131, 164, 152, 187];
+
+      cell(
+        areas,
+        'Six weekly readings — line, wash and ONE marker on the last point',
+        LineArea({
+          label: 'Sessions per week',
+          caption: 'sessions',
+          values: SESSIONS,
+          labels: WEEKS,
+        }),
+        true
+      );
+
+      // (a) `i / (n - 1)` is 0/0 for one observation — a metric's first day.
+      //     The marker must be centred and the `d` attributes must be ABSENT,
+      //     never `NaN`.
+      cell(
+        areas,
+        'A SINGLE reading — centred marker, no path at all, no NaN',
+        LineArea({
+          label: 'Sessions per week',
+          caption: 'sessions',
+          values: [42],
+          labels: ['W1'],
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'All-zero — flat along the floor and still READY, unlike a donut',
+        LineArea({
+          label: 'Sessions per week',
+          values: [0, 0, 0, 0],
+          labels: ['W1', 'W2', 'W3', 'W4'],
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'A hole (NaN at W3) — the line BREAKS rather than drawing through it',
+        LineArea({
+          label: 'Sessions per week',
+          values: [120, 138, Number.NaN, 164, 152],
+          labels: ['W1', 'W2', 'W3', 'W4', 'W5'],
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'Signed readings — a line may go below zero, where a bar may not',
+        LineArea({
+          label: 'Net flow per week',
+          caption: 'net',
+          values: [-40, 12, -8, 34, 21],
+          labels: WEEKS.slice(0, 5),
+          color: 'info',
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'Twelve points — the axis thins to every other label, keeping W1 and W12',
+        LineArea({
+          label: 'Sessions per week',
+          values: [12, 18, 15, 24, 21, 30, 28, 35, 31, 42, 39, 48],
+          labels: Array.from({ length: 12 }, (_, i) => 'W' + (i + 1)),
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'Loading — skeleton in the plot slot, aria-busy on the body',
+        LineArea({
+          label: 'Sessions per week',
+          values: SESSIONS,
+          labels: WEEKS,
+          loading: true,
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'Error — message in the polite live region',
+        LineArea({
+          label: 'Sessions per week',
+          values: SESSIONS,
+          labels: WEEKS,
+          error: true,
+          errorMessage: 'Metrics service unavailable',
+        }),
+        true
+      );
+
+      cell(
+        areas,
+        'Empty — no reading anywhere',
+        LineArea({ label: 'Sessions per week', values: [], labels: [] }),
+        true
+      );
+
+      // SHRINK-TO-FIT. A `container-type: inline-size` element contributes
+      // nothing to intrinsic width, so a chart can resolve to ZERO here while
+      // looking perfect in every fixed-width cell above. That shipped once.
+      {
+        const wrap = document.createElement('div');
+        wrap.className = 'harness-cell harness-cell--intrinsic';
+        const box = document.createElement('div');
+        box.className = 'harness-intrinsic-box';
+        box.id = 'area-intrinsic';
+        box.appendChild(
+          LineArea({
+            label: 'Sessions per week',
+            values: SESSIONS,
+            labels: WEEKS,
+          }).el
+        );
+        wrap.appendChild(box);
+        const note = document.createElement('p');
+        note.textContent =
+          'Intrinsic (max-content) parent — must NOT collapse to 0px';
+        wrap.appendChild(note);
+        areas.appendChild(wrap);
+      }
+
+      // ---------------------------------------------------------------
+      // Line
+      // ---------------------------------------------------------------
+
+      const lines = document.getElementById('lines');
+      const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+      const REGIONS = [
+        { name: 'eu-west', values: [120, 118, 131, 126, 119] },
+        { name: 'us-east', values: [96, 101, 99, 143, 104] },
+        { name: 'ap-south', values: [188, 176, 181, 172, 190] },
+      ];
+
+      cell(
+        lines,
+        'Three regions on one domain, key beside the plot',
+        Line({ label: 'Latency by region, p95', series: REGIONS, labels: DAYS }),
+        true
+      );
+
+      cell(
+        lines,
+        'Key under the plot',
+        Line({
+          label: 'Latency by region, p95',
+          series: REGIONS,
+          labels: DAYS,
+          legend: 'bottom',
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'ONE series — no key at all, because colour distinguishes nothing',
+        Line({
+          label: 'Latency, eu-west p95',
+          series: [REGIONS[0]],
+          labels: DAYS,
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'A SINGLE reading per series — centred markers, no paths, no NaN',
+        Line({
+          label: 'Latency by region',
+          series: [
+            { name: 'eu-west', values: [120] },
+            { name: 'us-east', values: [96] },
+          ],
+          labels: ['Mon'],
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'All-zero — flat along the floor, still READY',
+        Line({
+          label: 'Errors by service',
+          series: [
+            { name: 'api', values: [0, 0, 0] },
+            { name: 'worker', values: [0, 0, 0] },
+          ],
+          labels: ['Mon', 'Tue', 'Wed'],
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'A hole in one series — that line breaks and loses its marker there',
+        Line({
+          label: 'Latency by region, p95',
+          series: [
+            { name: 'eu-west', values: [120, 118, Number.NaN, 126, 119] },
+            { name: 'us-east', values: [96, 101, 99, 143, 104] },
+          ],
+          labels: DAYS,
+        }),
+        true
+      );
+
+      // Six is the palette. Seven is one past it — the seventh must be NEUTRAL
+      // AND DASHED, never handed series one's colour, and the console must warn.
+      cell(
+        lines,
+        'SIX series — every categorical slot, no warning',
+        Line({
+          label: 'Six services',
+          series: Array.from({ length: 6 }, (_, i) => ({
+            name: 's' + (i + 1),
+            values: [10 + i * 3, 20 + i * 2, 15 + i * 4],
+          })),
+          labels: ['Mon', 'Tue', 'Wed'],
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'SEVEN series — the seventh is neutral AND dashed, with a DEV warning',
+        Line({
+          label: 'Seven services',
+          series: Array.from({ length: 7 }, (_, i) => ({
+            name: 's' + (i + 1),
+            values: [10 + i * 3, 20 + i * 2, 15 + i * 4],
+          })),
+          labels: ['Mon', 'Tue', 'Wed'],
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'Loading — skeleton plot plus skeleton key rows',
+        Line({
+          label: 'Latency by region',
+          series: REGIONS,
+          labels: DAYS,
+          loading: true,
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'Error — message in the polite live region',
+        Line({
+          label: 'Latency by region',
+          series: REGIONS,
+          labels: DAYS,
+          error: true,
+          errorMessage: 'Probe fleet unreachable',
+        }),
+        true
+      );
+
+      cell(
+        lines,
+        'Empty — no reading anywhere',
+        Line({ label: 'Latency by region', series: [], labels: [] }),
+        true
+      );
+
+      {
+        const wrap = document.createElement('div');
+        wrap.className = 'harness-cell harness-cell--intrinsic';
+        const box = document.createElement('div');
+        box.className = 'harness-intrinsic-box';
+        box.id = 'line-intrinsic';
+        box.appendChild(
+          Line({ label: 'Latency by region', series: REGIONS, labels: DAYS }).el
+        );
+        wrap.appendChild(box);
+        const note = document.createElement('p');
+        note.textContent =
+          'Intrinsic (max-content) parent, WITH a key — must NOT collapse to 0px';
+        wrap.appendChild(note);
+        lines.appendChild(wrap);
+      }
+
+      // THE ASYNC SHAPE. `series: () => data() ?? []` reads [] at construction,
+      // which is what a chart looks like while its fetch is in flight. The key
+      // must appear when the data does — deciding it once, at construction,
+      // withheld it permanently and left colour as the sole encoding.
+      {
+        const asyncSeries = signal([]);
+        const handle = Line({
+          label: 'Latency by region (async)',
+          labels: DAYS,
+          series: () => asyncSeries(),
+        });
+        handle.el.id = 'async-line';
+        cell(
+          lines,
+          'ASYNC — starts empty, resolves to three series; the key must APPEAR',
+          handle,
+          true
+        );
+        // Driven from the console / Playwright, so the "before" state is
+        // inspectable rather than gone by the time the page settles.
+        window.__resolveAsyncLine = () => asyncSeries.set(REGIONS);
+        window.__collapseAsyncLine = () => asyncSeries.set([REGIONS[0]]);
+      }
+
+      // ---------------------------------------------------------------
+      // Axis labels
+      // ---------------------------------------------------------------
+      // The one place `text-overflow: ellipsis` is load bearing. A label
+      // truncated with no ellipsis is a DIFFERENT category name that looks
+      // like a whole one, and nothing outside the label may clip it.
+
+      const axes = document.getElementById('axes');
+      const LONG = [
+        'Week 52 (provisional)',
+        'Week 53 (provisional)',
+        'Week 54 (provisional)',
+        'Week 55 (provisional)',
+      ];
+
+      cell(
+        axes,
+        'Long category names — every label must show an ellipsis, INCLUDING the last',
+        LineArea({
+          label: 'Sessions per week',
+          values: [120, 138, 131, 164],
+          labels: LONG,
+        }),
+        true
+      );
+
+      cell(
+        axes,
+        'The same, in a NARROW cell — the ellipsis must survive the squeeze',
+        LineArea({
+          label: 'Sessions per week',
+          values: [120, 138, 131, 164],
+          labels: LONG,
+        })
+      );
+
+      // Ten categories: the count whose thinning used to leave the final PAIR
+      // adjacent (0.0px apart) while every other kept pair sat two slots apart.
+      cell(
+        axes,
+        'Ten categories — thinned labels must never end up in adjacent slots',
+        LineArea({
+          label: 'Sessions per week',
+          values: Array.from({ length: 10 }, (_, i) => 10 + i * 3),
+          labels: Array.from({ length: 10 }, (_, i) => 'W' + (i + 1)),
+        }),
+        true
+      );
+
+      cell(
+        axes,
+        'Alignment check — first label starts at x=0, last ends at x=W, inner ones centre on their points',
+        LineArea({
+          label: 'Alignment',
+          values: [10, 20, 30, 40, 50],
+          labels: ['0', '1', '2', '3', '4'],
+        }),
+        true
+      );
+    </script>
+  </body>
+</html>

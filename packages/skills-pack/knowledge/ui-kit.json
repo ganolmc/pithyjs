@@ -1,0 +1,133 @@
+{
+  "items": [
+    {
+      "kind": "gotcha",
+      "rule": "Every attribute on a component tag except `class`, `slot` and `data-*` is a JavaScript expression, so a string needs inner quotes: `variant=\"'ghost'\"`, `as=\"'strong'\"`. `slot` stays a plain name: `slot=\"fallback\"`. It fills a `<slot>` in components such as `Show`; `Card` and `Navbar` read `data-slot` instead.",
+      "why": "A bare word fails three ways: `as=\"strong\"` reads an undefined variable and throws `ReferenceError`, so the component is gone; `aria-label=\"Copy link\"` does not parse and the attribute is silently dropped; `title=\"status\"` reads the browser global `window.status`. The Vite plugin warns about these in `.ts` modules (in a `.pithy` file, only about a value that does not parse); nothing warns at runtime.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\nimport { Button, Show, Text } from '@pithyjs/ui-kit';\n\nexport default function Save() {\n  const dirty = signal(true);\n  const save = () => dirty.set(false);\n  return html`\n    <Show when=\"dirty\">\n      <Text as=\"'strong'\" weight=\"'semibold'\">Unsaved changes</Text>\n      <Text slot=\"fallback\">All changes saved</Text>\n    </Show>\n    <Button variant=\"'ghost'\" ariaLabel=\"'Save draft'\" onClick=\"save\">Save</Button>\n  `;\n}",
+      "source": {
+        "file": "packages/vitePlugins/src/babelPlugin/babelPlugin.ts",
+        "anchor": "a component attribute is a JavaScript expression, and this one"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Never quote a number or boolean: `level=\"3\"`, `disabled=\"true\"`, `landmark=\"false\"`.",
+      "why": "`landmark=\"'false'\"` is the string `'false'`, which is truthy, so it does the opposite of what it says. `level=\"'3'\"` still renders `<h3>` but warns `Invalid level` on every render.",
+      "source": {
+        "file": "packages/ui-kit/src/atoms/content/heading/Heading.ts",
+        "anchor": "Invalid level: \"${rawLevel}\". Expected an integer between 1 and 6."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Pass a signal to a reactive prop without calling it: `loading=\"saving\"`, not `loading=\"saving()\"`.",
+      "why": "A component reads each prop once, untracked; `saving()` passes the value at mount and never updates.",
+      "fix": "Props typed `T | Signal<T>` (such as `Button`'s `disabled`, `loading`, `text`, `ariaLabel`) accept the signal itself; a handler is passed the same way, `onClick=\"save\"`.",
+      "source": {
+        "file": "packages/core/src/compile/binds/bindComponentsTags.ts",
+        "anchor": "const value = untrack(() => evalInCtx(raw, localCtx));"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`class` on a component tag is a literal (`class=\"toolbar\"`, merged into the root's classes); a `data-*` attribute other than a directive name is forwarded too, and replaces the value the component set.",
+      "why": "`<Button data-color=\"danger\">` overrides the `color` prop, because ui-kit styles from `data-variant`, `data-color` and `data-size`. Development warns on the collision.",
+      "fix": "Use the prop (`color=\"'danger'\"`), and keep `data-*` for your own hooks such as `data-testid`.",
+      "source": {
+        "file": "packages/core/src/compile/binds/forwardedAttrs.ts",
+        "anchor": "A forwarded `data-*` REPLACES the component's own value"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`Badge` is for short labels and counts: it never wraps and clips long text.",
+      "fix": "Use `Text` for a sentence.",
+      "source": {
+        "file": "packages/ui-kit/src/atoms/content/badge/badge.scss",
+        "anchor": "white-space: nowrap;"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`Heading` carries document hierarchy: `level` sets the `<h1>`–`<h6>`, and `size` the look.",
+      "why": "Screen-reader users navigate by headings, so the levels must form an outline. Sibling cards can each take a heading one level below their section's. `Card` names its article and overlay link from a heading inside its `<header data-slot=\"header\">` child, not from one elsewhere in the card or under `slot=\"header\"`; without it, give `Card` an `ariaLabel` or the link is named \"Open\".",
+      "example": "import { html } from '@pithyjs/core';\nimport { Card, Heading, Text } from '@pithyjs/ui-kit';\n\nexport default function DocsCard() {\n  return html`\n    <Card clickable=\"true\" href=\"'/docs'\">\n      <header data-slot=\"header\"><Heading level=\"3\">Docs</Heading></header>\n      <Text>Guides and API reference.</Text>\n    </Card>\n  `;\n}",
+      "fix": "Pick `level` from the surrounding outline and never skip a level. Use `Text` with `weight=\"'semibold'\"` only for titles nested inside other items, such as tree nodes, where a heading would outrank its parent.",
+      "source": {
+        "file": "packages/pidl-catalog/specs/atoms/content/heading.pidl.json",
+        "anchor": "Never skip heading levels in the document hierarchy"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`<For>` exposes `item()` and `index()` to its children by default; rename them with `as` and `indexAs`.",
+      "why": "Unlike `@for`, you do not name the variables in the tag, so `i()` or `todo()` are undefined unless you set `as=\"'todo'\"`.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\nimport { For, Text } from '@pithyjs/ui-kit';\n\nexport default function People() {\n  const people = signal([{ id: 1, name: 'Ada' }]);\n  return html`\n    <For list=\"people\" trackBy=\"'id'\">\n      <Text>{{ index() + 1 }}. {{ item().name }}</Text>\n    </For>\n  `;\n}",
+      "source": {
+        "file": "packages/ui-kit/src/structural/For.ts",
+        "anchor": "Index variable name exposed to children (default: \"index\")"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Compose pages from ui-kit instead of raw elements: `Button` for `<button>`, `Heading` for `<h1>`–`<h6>`, `Text` for styled `<p>`/`<span>`/`<strong>`, `Badge` for status chips, `Navbar` and `NavLink` for navigation.",
+      "why": "The components carry the accessibility, tokens, dark mode and focus handling. Raw `<dl>`, `<ul>`, `<code>`, `<section>` and `<details>` are fine where no component maps to them.",
+      "source": {
+        "file": "CLAUDE.md",
+        "anchor": "| Button / toggle / action | `Button` | `<button>` |"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Write a component with no children as a self-closing tag: `<Badge text=\"'New'\" />`.",
+      "why": "Only PascalCase tags self-close in a template. A lowercase `<div />` is an open tag in HTML and swallows the siblings after it.",
+      "source": {
+        "file": "packages/compiler/src/parse/parseTemplate.ts",
+        "anchor": "const open = /<([A-Z][A-Za-z0-9]*)/g;"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Label an icon-only `Button` with its `ariaLabel` prop rather than an `aria-label` attribute.",
+      "why": "The prop is forwarded as `aria-label` and accepts a static string or a signal.",
+      "source": {
+        "file": "packages/pidl-catalog/specs/atoms/actions/button.pidl.json",
+        "anchor": "Accessible label — forwarded as aria-label on the root element."
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Wrap a form control in `FormField` for a visible label: `FormField`'s `label` is shown, the control's `label` becomes its accessible name.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\nimport { FormField, Input } from '@pithyjs/ui-kit';\n\nexport default function Email() {\n  const email = signal('');\n  return html`\n    <FormField label=\"'Email'\" required=\"true\">\n      <Input label=\"'Email'\" type=\"'email'\" value=\"email\" onInput=\"v => email.set(v)\" />\n    </FormField>\n  `;\n}",
+      "source": {
+        "file": "packages/pidl-catalog/specs/atoms/forms/form-field.pidl.json",
+        "anchor": "Visible label text displayed above the input"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "`<Show when=\"open\">` renders its children while `when` is truthy, and its `slot=\"fallback\"` children otherwise. `when` must be a signal, a `computed()` or a plain value: a plain arrow function is always truthy.",
+      "source": {
+        "file": "packages/ui-kit/src/structural/Show.ts",
+        "anchor": "const condition = isSignal(when) ? when : () => !!when;"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "`<NavLink to=\"'/about'\">` is an anchor with `@routerLink`: it takes `prefetch`, `activeClass`, `exactActive` and `replace`.",
+      "source": {
+        "file": "packages/ui-kit/src/structural/NavLink.ts",
+        "anchor": "Router-aware anchor that delegates to the @routerLink directive."
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "A disabled `Button` sets `aria-disabled`, not the native `disabled`, so it stays focusable, and its `onClick` does not fire while disabled or loading.",
+      "source": {
+        "file": "packages/pidl-catalog/specs/atoms/actions/button.pidl.json",
+        "anchor": "Click handler — guarded against disabled and loading states"
+      }
+    }
+  ]
+}

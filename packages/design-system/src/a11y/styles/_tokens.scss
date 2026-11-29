@@ -1,0 +1,240 @@
+/// A11y Tokens
+/// CSS variables for accessibility and interaction system
+///
+/// @group a11y
+
+@use 'sass:map';
+
+// Import generated token values (single source of truth: tokens.json)
+@use '../_generated/tokens' as gen;
+
+// ============================================
+// Token Maps (from generated)
+// ============================================
+
+/// Control size tokens
+/// @type Map
+$control: gen.$a11y-control !default;
+
+/// State opacity tokens
+/// @type Map
+$state: gen.$a11y-state !default;
+
+/// Focus ring tokens
+/// @type Map
+$focus: gen.$a11y-focus !default;
+
+/// Timing tokens
+/// @type Map
+$timing: gen.$a11y-timing !default;
+
+/// A11y hook flags
+/// @type Map
+$hooks: gen.$a11y-hooks !default;
+
+/// Presets configuration
+/// @type Map
+$presets: gen.$a11y-presets !default;
+
+/// Default preset name
+/// @type String
+$default-preset: gen.$a11y-default-preset !default;
+
+// ============================================
+// Token Accessor Functions
+// ============================================
+
+/// Get a control token value
+/// @param {String} $key - Token key (e.g., 'min-width', 'padding-x-md')
+/// @return {*} Token value
+@function control($key) {
+  @if not map.has-key($control, $key) {
+    @error "Unknown control token: #{$key}";
+  }
+  @return map.get($control, $key);
+}
+
+/// Get a state opacity token value
+/// @param {String} $key - Token key (e.g., 'hover-opacity', 'disabled-opacity')
+/// @return {Number} Opacity value
+@function state($key) {
+  @if not map.has-key($state, $key) {
+    @error "Unknown state token: #{$key}";
+  }
+  @return map.get($state, $key);
+}
+
+/// Get a focus token value
+/// @param {String} $key - Token key (e.g., 'ring-width', 'ring-offset')
+/// @return {*} Token value
+@function focus($key) {
+  @if not map.has-key($focus, $key) {
+    @error "Unknown focus token: #{$key}";
+  }
+  @return map.get($focus, $key);
+}
+
+/// Get a timing token value
+/// @param {String} $key - Token key (e.g., 'toast-duration', 'tooltip-delay')
+/// @return {Number} Duration in milliseconds
+@function timing($key) {
+  @if not map.has-key($timing, $key) {
+    @error "Unknown timing token: #{$key}";
+  }
+  @return map.get($timing, $key);
+}
+
+// ============================================
+// CSS Variable Mixins
+// ============================================
+
+/// Apply control size CSS variables
+/// @access public
+@mixin control-tokens {
+  --control-min-width: #{control('min-width')};
+  --control-min-height: #{control('min-height')};
+  --control-min-height-sm: #{control('min-height-sm')};
+  --control-min-height-md: #{control('min-height-md')};
+  --control-min-height-lg: #{control('min-height-lg')};
+  --control-min-touch: #{control('min-touch')};
+  --control-line-height: #{control('line-height')};
+  // Border headroom for the height derivation. Defaults to --border-width-thin
+  // (the semantic control border width), which BorderManager scales per active
+  // border preset (minimal/subtle ≈ 1px, standard ≈ 2px, strong ≈ 3px) — so the
+  // reserved headroom tracks the preset rather than assuming a fixed width,
+  // keeping bordered controls matched to border-less ones without clipping.
+  --control-border-width: var(--border-width-thin);
+
+  // Size-specific padding
+  --control-padding-x-sm: #{control('padding-x-sm')};
+  --control-padding-x-md: #{control('padding-x-md')};
+  --control-padding-x-lg: #{control('padding-x-lg')};
+  --control-padding-y-sm: #{control('padding-y-sm')};
+  --control-padding-y-md: #{control('padding-y-md')};
+  --control-padding-y-lg: #{control('padding-y-lg')};
+
+  // Size-specific gap
+  --control-gap-sm: #{control('gap-sm')};
+  --control-gap-md: #{control('gap-md')};
+  --control-gap-lg: #{control('gap-lg')};
+
+  // Dynamic aliases (default to md)
+  --control-padding-x: var(--control-padding-x-md);
+  --control-padding-y: var(--control-padding-y-md);
+  --control-gap: var(--control-gap-md);
+}
+
+/// Apply state opacity CSS variables
+/// @access public
+@mixin state-tokens {
+  --state-hover-opacity: #{state('hover-opacity')};
+  --state-pressed-opacity: #{state('pressed-opacity')};
+  --state-selected-opacity: #{state('selected-opacity')};
+  --state-dragged-opacity: #{state('dragged-opacity')};
+  --state-disabled-opacity: #{state('disabled-opacity')};
+  --state-disabled-surface-opacity: #{state('disabled-surface-opacity')};
+}
+
+/// Apply focus ring CSS variables
+/// @access public
+@mixin focus-tokens {
+  --focus-ring-width: #{focus('ring-width')};
+  --focus-ring-offset: #{focus('ring-offset')};
+  --focus-ring-style: #{focus('ring-style')};
+}
+
+/// Apply timing CSS variables
+/// @access public
+@mixin timing-tokens {
+  --a11y-timing-toast-duration: #{timing('toast-duration')}ms;
+  --a11y-timing-toast-duration-long: #{timing('toast-duration-long')}ms;
+  --a11y-timing-tooltip-delay: #{timing('tooltip-delay')}ms;
+  --a11y-timing-debounce: #{timing('debounce')}ms;
+}
+
+/// Apply a11y hook CSS variables (flags for JS/CSS coordination)
+/// @access public
+@mixin hook-tokens {
+  --a11y-high-contrast-mode: 0;
+  --a11y-focus-visible-always: 0;
+  --a11y-reduced-motion: 0;
+  --a11y-increased-contrast: 0;
+  --a11y-forced-colors: 0;
+}
+
+/// Apply all a11y CSS variables
+/// @access public
+@mixin all-tokens {
+  @include control-tokens;
+  @include state-tokens;
+  @include focus-tokens;
+  @include timing-tokens;
+  @include hook-tokens;
+}
+
+// ============================================
+// Preset Mixins
+// ============================================
+
+/// Apply the default preset (md controls, auto focus)
+/// @access public
+@mixin preset-default {
+  --control-padding-x: var(--control-padding-x-md);
+  --control-padding-y: var(--control-padding-y-md);
+  --control-gap: var(--control-gap-md);
+}
+
+/// Apply the strict preset (lg controls, always focus)
+/// Best for: WCAG AAA compliance, accessibility-focused apps
+/// @access public
+@mixin preset-strict {
+  --control-padding-x: var(--control-padding-x-lg);
+  --control-padding-y: var(--control-padding-y-lg);
+  --control-gap: var(--control-gap-lg);
+  --a11y-focus-visible-always: 1;
+}
+
+/// Apply the compact preset (sm controls, auto focus)
+/// Best for: Dense UIs, data tables (use with caution)
+/// @access public
+@mixin preset-compact {
+  --control-padding-x: var(--control-padding-x-sm);
+  --control-padding-y: var(--control-padding-y-sm);
+  --control-gap: var(--control-gap-sm);
+}
+
+// ============================================
+// Media Query Overrides
+// ============================================
+
+/// Apply high contrast mode overrides
+/// @access public
+@mixin high-contrast-overrides {
+  @media (prefers-contrast: more) {
+    --a11y-increased-contrast: 1;
+  }
+}
+
+/// Apply forced colors mode overrides
+/// @access public
+@mixin forced-colors-overrides {
+  @media (forced-colors: active) {
+    --a11y-forced-colors: 1;
+  }
+}
+
+/// Apply reduced motion overrides
+/// @access public
+@mixin reduced-motion-overrides {
+  @media (prefers-reduced-motion: reduce) {
+    --a11y-reduced-motion: 1;
+  }
+}
+
+/// Apply all media query overrides
+/// @access public
+@mixin media-query-overrides {
+  @include high-contrast-overrides;
+  @include forced-colors-overrides;
+  @include reduced-motion-overrides;
+}

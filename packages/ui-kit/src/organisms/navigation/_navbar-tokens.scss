@@ -1,0 +1,15 @@
+/// Navbar @property registrations for animatable custom properties
+/// @group organisms/navigation
+
+// Registered so the mask stops can interpolate across keyframes instead
+// of jumping discretely.
+@property --_navbar-menu-mask-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_navbar-menu-mask-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}

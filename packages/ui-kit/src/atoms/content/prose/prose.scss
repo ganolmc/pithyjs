@@ -1,0 +1,41 @@
+/// Prose component styles
+///
+/// DELIBERATELY MINIMAL. All element-level typographic treatment for prose —
+/// vertical rhythm, links, inline code, blockquote, tables, figures,
+/// description lists — lives in the design-system `.u-prose` utility
+/// (`packages/design-system/src/typography/styles/utilities/_text.scss`), which
+/// `<Prose>` applies alongside this hook. Duplicating any of it here would fork
+/// the treatment away from consumers who use the utility class WITHOUT the
+/// component, and would re-express an intentionally em-based rhythm under
+/// ui-kit's tokens-only lint. Only genuinely component-level concerns belong in
+/// this file.
+///
+/// FORCED COLORS: no override block HERE, and none is needed for prose's static
+/// chrome — forced-colors mode substitutes system colors for every `color` /
+/// `background-color` / `border-color` prose sets, and the block chrome (inline
+/// code, `pre`, blockquote, table cells) is drawn with real borders rather than
+/// fill alone, so each element stays perceivable once the fills are dropped.
+///
+/// That reasoning covers colour properties ONLY, and it used to claim (wrongly)
+/// that any forced-colors rule would be a no-op. The link FOCUS RING is not a
+/// colour property: `a11y.link-underline` ends in `a11y.focus-ring`, which
+/// emits a literal `outline: none` plus a `box-shadow`. Forced-colors DROPS
+/// box-shadow and does not restore the suppressed outline, so a focused prose
+/// link had no visible indicator at all (WCAG 2.4.7) — and the global
+/// `a:focus-visible` outline could not cover it, because the prose rule is
+/// (0,2,0) against its (0,1,1). The fix lives with the rule it repairs, in the
+/// design-system `.u-prose` link block (and its JIT mirror), not here.
+///
+/// @group atoms/content
+
+.ui-prose {
+  // A flex/grid ITEM defaults to `min-width: auto`, which refuses to shrink
+  // below its content's min-content size. A wide `<table>` or a long unwrapped
+  // `<pre>` line inside prose would then blow the whole row out instead of
+  // scrolling inside its own box (the `<pre>` carries `overflow-x: auto`).
+  min-inline-size: 0;
+
+  // Long unbroken strings — URLs, hashes, package specifiers — are common in
+  // docs prose and would otherwise overflow the reading measure.
+  overflow-wrap: break-word;
+}

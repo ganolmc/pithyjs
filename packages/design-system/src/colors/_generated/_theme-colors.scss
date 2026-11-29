@@ -1,0 +1,177 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: src/colors/default-theme.ts (DEFAULT_THEME)
+// Run: pnpm generate:tokens
+
+/**
+ * Color Tokens (SCSS Variables) - FALLBACK DEFAULTS
+ *
+ * PURPOSE:
+ * These static SCSS variables serve as fallback defaults for:
+ * - Server-Side Rendering (SSR)
+ * - Progressive enhancement when JavaScript is disabled
+ * - Initial render before ThemeManager loads
+ *
+ * PRODUCTION USAGE:
+ * In production, use the runtime ThemeManager API for dynamic theming:
+ *
+ *   import { createThemeFromSeed, initTheme } from '@pithyjs/design-system';
+ *   const theme = createThemeFromSeed({ primary: '#3b82f6' });
+ *   initTheme(theme);
+ *
+ * This will:
+ * - Generate all 74+ tokens automatically
+ * - Ensure WCAG AA accessibility
+ * - Include RGB channel variables (-rgb)
+ * - Add state variants (hover, active, selected, disabled)
+ * - Add shadow tokens (shadow-xs through shadow-xl)
+ *
+ * These SCSS variables are NOT used by the runtime system.
+ */
+
+// Light mode color values (OKLCH)
+$color-light-bg: oklch(99% 0 0);
+$color-light-surface: oklch(98% 0 0);
+$color-light-surface-variant: oklch(95% 0.02 250);
+$color-light-surface-dim: oklch(92% 0.015 250);
+$color-light-surface-bright: oklch(99% 0 0);
+$color-light-overlay: oklch(0% 0 0);
+$color-light-text: oklch(20% 0 0);
+$color-light-text-muted: oklch(40% 0 0);
+$color-light-text-inverse: oklch(98% 0 0);
+$color-light-primary: oklch(48% 0.16 250);
+$color-light-secondary: oklch(48% 0.14 70);
+$color-light-tertiary: oklch(42% 0.12 150);
+$color-light-on-primary: oklch(98% 0 0);
+$color-light-on-secondary: oklch(98% 0 0);
+$color-light-on-tertiary: oklch(98% 0 0);
+$color-light-on-surface: oklch(20% 0 0);
+$color-light-on-surface-variant: oklch(30% 0 0);
+$color-light-success: oklch(42% 0.12 145);
+$color-light-info: oklch(48% 0.14 250);
+$color-light-warning: oklch(45% 0.16 55);
+$color-light-danger: oklch(48% 0.16 25);
+$color-light-on-success: oklch(98% 0 0);
+$color-light-on-info: oklch(98% 0 0);
+$color-light-on-warning: oklch(98% 0 0);
+$color-light-on-danger: oklch(98% 0 0);
+$color-light-border: oklch(60% 0.02 250);
+$color-light-divider: oklch(87% 0.015 250);
+$color-light-focus-ring: oklch(60% 0.15 250);
+$color-light-on-focus-ring: oklch(15% 0 0);
+$color-light-categorical-1: oklch(51% 0.13 250);
+$color-light-categorical-2: oklch(52% 0.14 48);
+$color-light-categorical-3: oklch(59% 0.1 174);
+$color-light-categorical-4: oklch(48% 0.19 22);
+$color-light-categorical-5: oklch(54% 0.2 314);
+$color-light-categorical-6: oklch(50% 0.13 138);
+
+// Light mode RGB channel variables (alpha composition)
+$color-light-bg-rgb: 252, 252, 252;
+$color-light-surface-rgb: 248, 248, 248;
+$color-light-surface-variant-rgb: 229, 240, 252;
+$color-light-surface-dim-rgb: 221, 230, 238;
+$color-light-surface-bright-rgb: 252, 252, 252;
+$color-light-overlay-rgb: 0, 0, 0;
+$color-light-text-rgb: 22, 22, 22;
+$color-light-text-muted-rgb: 72, 72, 72;
+$color-light-text-inverse-rgb: 248, 248, 248;
+$color-light-primary-rgb: 0, 96, 166;
+$color-light-secondary-rgb: 130, 81, 0;
+$color-light-tertiary-rgb: 0, 94, 40;
+$color-light-on-primary-rgb: 248, 248, 248;
+$color-light-on-secondary-rgb: 248, 248, 248;
+$color-light-on-tertiary-rgb: 248, 248, 248;
+$color-light-on-surface-rgb: 22, 22, 22;
+$color-light-on-surface-variant-rgb: 46, 46, 46;
+$color-light-success-rgb: 19, 93, 29;
+$color-light-info-rgb: 0, 96, 166;
+$color-light-warning-rgb: 131, 65, 0;
+$color-light-danger-rgb: 165, 41, 43;
+$color-light-on-success-rgb: 248, 248, 248;
+$color-light-on-info-rgb: 248, 248, 248;
+$color-light-on-warning-rgb: 248, 248, 248;
+$color-light-on-danger-rgb: 248, 248, 248;
+$color-light-border-rgb: 119, 129, 140;
+$color-light-divider-rgb: 205, 213, 222;
+$color-light-focus-ring-rgb: 39, 132, 213;
+$color-light-on-focus-ring-rgb: 11, 11, 11;
+$color-light-categorical-1-rgb: 27, 105, 173;
+$color-light-categorical-2-rgb: 167, 74, 4;
+$color-light-categorical-3-rgb: 40, 144, 121;
+$color-light-categorical-4-rgb: 176, 7, 39;
+$color-light-categorical-5-rgb: 151, 61, 189;
+$color-light-categorical-6-rgb: 57, 116, 33;
+
+// Dark mode color values (OKLCH)
+$color-dark-bg: oklch(10% 0 0);
+$color-dark-surface: oklch(12% 0 0);
+$color-dark-surface-variant: oklch(15% 0.02 250);
+$color-dark-surface-dim: oklch(8% 0.015 250);
+$color-dark-surface-bright: oklch(20% 0 0);
+$color-dark-overlay: oklch(0% 0 0);
+$color-dark-text: oklch(95% 0 0);
+$color-dark-text-muted: oklch(80% 0 0);
+$color-dark-text-inverse: oklch(20% 0 0);
+$color-dark-primary: oklch(65% 0.16 250);
+$color-dark-secondary: oklch(65% 0.14 70);
+$color-dark-tertiary: oklch(65% 0.12 150);
+$color-dark-on-primary: oklch(25% 0 0);
+$color-dark-on-secondary: oklch(25% 0 0);
+$color-dark-on-tertiary: oklch(25% 0 0);
+$color-dark-on-surface: oklch(95% 0 0);
+$color-dark-on-surface-variant: oklch(85% 0 0);
+$color-dark-success: oklch(65% 0.12 145);
+$color-dark-info: oklch(65% 0.14 250);
+$color-dark-warning: oklch(65% 0.14 55);
+$color-dark-danger: oklch(65% 0.16 25);
+$color-dark-on-success: oklch(25% 0 0);
+$color-dark-on-info: oklch(25% 0 0);
+$color-dark-on-warning: oklch(25% 0 0);
+$color-dark-on-danger: oklch(25% 0 0);
+$color-dark-border: oklch(52% 0.02 250);
+$color-dark-divider: oklch(35% 0.015 250);
+$color-dark-focus-ring: oklch(80% 0.12 250);
+$color-dark-on-focus-ring: oklch(95% 0 0);
+$color-dark-categorical-1: oklch(60% 0.16 250);
+$color-dark-categorical-2: oklch(61% 0.16 48);
+$color-dark-categorical-3: oklch(69% 0.1 174);
+$color-dark-categorical-4: oklch(59% 0.2 22);
+$color-dark-categorical-5: oklch(62% 0.2 314);
+$color-dark-categorical-6: oklch(58% 0.17 138);
+
+// Dark mode RGB channel variables (alpha composition)
+$color-dark-bg-rgb: 3, 3, 3;
+$color-dark-surface-rgb: 6, 6, 6;
+$color-dark-surface-variant-rgb: 5, 12, 19;
+$color-dark-surface-dim-rgb: 0, 2, 4;
+$color-dark-surface-bright-rgb: 22, 22, 22;
+$color-dark-overlay-rgb: 0, 0, 0;
+$color-dark-text-rgb: 238, 238, 238;
+$color-dark-text-muted-rgb: 190, 190, 190;
+$color-dark-text-inverse-rgb: 22, 22, 22;
+$color-dark-primary-rgb: 48, 147, 236;
+$color-dark-secondary-rgb: 196, 125, 4;
+$color-dark-tertiary-rgb: 83, 163, 103;
+$color-dark-on-primary-rgb: 34, 34, 34;
+$color-dark-on-secondary-rgb: 34, 34, 34;
+$color-dark-on-tertiary-rgb: 34, 34, 34;
+$color-dark-on-surface-rgb: 238, 238, 238;
+$color-dark-on-surface-variant-rgb: 206, 206, 206;
+$color-dark-success-rgb: 93, 162, 96;
+$color-dark-info-rgb: 67, 147, 225;
+$color-dark-warning-rgb: 207, 117, 45;
+$color-dark-danger-rgb: 224, 97, 92;
+$color-dark-on-success-rgb: 34, 34, 34;
+$color-dark-on-info-rgb: 34, 34, 34;
+$color-dark-on-warning-rgb: 34, 34, 34;
+$color-dark-on-danger-rgb: 34, 34, 34;
+$color-dark-border-rgb: 96, 106, 116;
+$color-dark-divider-rgb: 53, 59, 66;
+$color-dark-focus-ring-rgb: 137, 195, 255;
+$color-dark-on-focus-ring-rgb: 238, 238, 238;
+$color-dark-categorical-1-rgb: 26, 131, 219;
+$color-dark-categorical-2-rgb: 205, 94, 17;
+$color-dark-categorical-3-rgb: 77, 176, 151;
+$color-dark-categorical-4-rgb: 219, 54, 67;
+$color-dark-categorical-5-rgb: 176, 87, 216;
+$color-dark-categorical-6-rgb: 63, 144, 21;

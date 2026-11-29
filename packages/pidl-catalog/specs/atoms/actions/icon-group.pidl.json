@@ -1,0 +1,152 @@
+{
+  "kind": "component",
+  "id": "ui.icon-group",
+  "name": "IconGroup",
+  "displayName": "Icon Group",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "actions",
+  "icon": "shapes",
+  "bidi": true,
+  "description": "Single-select icon-only segmented pill. Renders role='radiogroup' with one role='radio' button per item; the active option gets a circular indicator behind its icon.",
+
+  "props": [
+    {
+      "name": "items",
+      "label": "Items",
+      "type": "array",
+      "required": true,
+      "placeholder": [
+        { "value": "desktop", "icon": "desktop", "ariaLabel": "Desktop" },
+        { "value": "tablet", "icon": "tablet", "ariaLabel": "Tablet" },
+        { "value": "mobile", "icon": "mobile", "ariaLabel": "Mobile" }
+      ],
+      "description": "Options to choose from in display order. Each item is { value, icon, ariaLabel }.",
+      "itemSchema": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "Unique value identifier"
+        },
+        "icon": {
+          "type": "string",
+          "required": true,
+          "editor": { "type": "icon" },
+          "description": "Icon name passed to <Icon name=...>"
+        },
+        "ariaLabel": {
+          "type": "string",
+          "required": true,
+          "description": "Accessible label for the icon-only option"
+        }
+      }
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "type": "string | () => string",
+      "required": true,
+      "description": "Currently selected value. Must be a signal accessor () => string for interactive use — a static string sets the initial state only and will not update after user interaction."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": true,
+      "placeholder": "View mode",
+      "description": "Accessible label for the radiogroup itself."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — maps option hit area to --control-min-height-{size}."
+    },
+    {
+      "name": "iconSize",
+      "label": "Icon size",
+      "type": "enum",
+      "enum": ["xs", "sm", "md", "lg", "xl", "xxl"],
+      "default": "sm",
+      "description": "Icon size — passed to <Icon size=...>."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onChange",
+      "description": "Fires with the new value on click or keyboard activation."
+    }
+  ],
+
+  "slots": [],
+
+  "tokens": {
+    "color": "--color-surface (track), --color-text, --color-text-muted, --color-border",
+    "spacing": "--space-xs (track padding + gap)",
+    "radius": "--radius-pill (track), 50% (option indicator)",
+    "size": "--control-min-height-{size} (option hit area)",
+    "border": "--border-width-hairline (track)",
+    "motion": "--motion-transition-background, --motion-transition-color"
+  },
+
+  "spacing": {
+    "options-internal": "--space-xs (lovers — adjacent options)"
+  },
+
+  "constraints": [
+    "ariaLabel on the group is required — DEV warning when missing",
+    "ariaLabel on each item is required — icon-only buttons have no visible text",
+    "items length should be ≥ 2 — DEV warning otherwise",
+    "Keyboard: Left/Up = prev (wrap), Right/Down = next (wrap), Home = first, End = last — focus + activate per radiogroup spec"
+  ],
+
+  "a11y": [
+    "Container role='radiogroup' with required aria-label",
+    "Each option role='radio' with aria-checked + aria-label (per-item label drives the announce)",
+    "Roving tabindex: only the active option is in the Tab sequence",
+    "Forced-colors: selected option uses Highlight + HighlightText system colors with forced-color-adjust:none"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "icon group",
+      "icon toggle",
+      "icon segmented",
+      "view selector",
+      "device selector"
+    ],
+    "avoid": [
+      "div with click handlers — use IconGroup for keyboard + ARIA semantics",
+      "checkbox group — IconGroup is single-select",
+      "Buttons row — that's a button group, not a radiogroup; semantics differ"
+    ],
+    "patterns": [
+      "Viewport selector: <IconGroup items=\"viewportItems\" value=\"viewport\" onChange=\"setViewport\" ariaLabel=\"'Viewport size'\" />",
+      "View density: <IconGroup items=\"densityItems\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'View density'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Pill-shaped track on --color-surface with a hairline border. Each option is a square hit area with a circular active indicator (selected-state background overlay).",
+    "depth": "Flat — the active indicator carries the affordance, no shadow.",
+    "borders": "Hairline track border for definition.",
+    "interactivity": "Hover lightens text + tints the option background subtly. Focus-visible draws the design-system focus ring. Active state uses the design-system selected overlay for consistency with checkboxes/radios.",
+    "darkMode": "Adapts via --color-* tokens; no manual overrides needed."
+  },
+
+  "examples": [
+    {
+      "id": "viewport",
+      "title": "Viewport selector (desktop / tablet / mobile)",
+      "pithy": "<IconGroup items=\"viewportItems\" value=\"viewport\" onChange=\"setViewport\" ariaLabel=\"'Viewport size'\" />",
+      "assertions": [
+        "role='radiogroup'",
+        "three role='radio' children with aria-label per item"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+/// Navbar hamburger toggle + SVG morph
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Hamburger toggle
+// ============================================
+
+// Hidden in the desktop layout; visible only in mobile.
+.ui-navbar-toggle {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  @include a11y.touch-optimize;
+  padding: 0;
+  inline-size: var(--control-min-touch);
+  block-size: var(--control-min-touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  margin-inline-start: auto;
+
+  @include a11y.motion-safe {
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-easing-standard),
+      transform var(--motion-duration-fast) var(--motion-easing-standard),
+      color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  &:hover {
+    @include a11y.state-background(hover, var(--color-primary));
+    color: var(--color-primary);
+  }
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+  // Shared pressed state ties trigger + popover together as one cause/effect;
+  // scale is tap-only so the button isn't permanently smaller while open.
+  &:active,
+  &[aria-expanded='true'] {
+    @include a11y.state-background(pressed, var(--color-primary));
+  }
+  &:active {
+    transform: scale(var(--motion-scale-subtle));
+  }
+
+  @include a11y.forced-colors {
+    border: 1px solid ButtonText;
+  }
+}
+
+// ============================================
+// Hamburger SVG (morph → X when menu open)
+// ============================================
+
+.ui-navbar-hamburger {
+  inline-size: var(--icon-size-md);
+  block-size: var(--icon-size-md);
+  display: block;
+  overflow: visible;
+}
+
+.ui-navbar-hamburger-line {
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke-medium);
+  stroke-linecap: round;
+  // Center of the 24×24 viewBox.
+  transform-origin: center;
+
+  @include a11y.motion-safe {
+    transition:
+      transform var(--motion-duration-fast) var(--motion-easing-standard),
+      opacity var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+}
+
+.ui-navbar-toggle[aria-expanded='true'] {
+  .ui-navbar-hamburger-line[data-line='top'] {
+    transform: translateY(5px) rotate(45deg);
+  }
+  .ui-navbar-hamburger-line[data-line='mid'] {
+    opacity: 0;
+  }
+  .ui-navbar-hamburger-line[data-line='bot'] {
+    transform: translateY(-5px) rotate(-45deg);
+  }
+}

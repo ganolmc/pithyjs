@@ -1,0 +1,198 @@
+{
+  "kind": "component",
+  "id": "ui.footer-section",
+  "name": "FooterSection",
+  "displayName": "Footer Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "panel-bottom",
+  "bidi": true,
+  "description": "Page footer with navigation link groups, branding, and copyright. Uses semantic <footer> element with <nav> for link groups.",
+
+  "props": [
+    {
+      "name": "groups",
+      "reactive": true,
+      "label": "Link groups",
+      "type": "FooterLinkGroup[] | Signal<FooterLinkGroup[]>",
+      "placeholder": [
+        {
+          "title": "Product",
+          "links": [
+            { "label": "Features", "href": "/features" },
+            { "label": "Pricing", "href": "/pricing" }
+          ]
+        },
+        {
+          "title": "Company",
+          "links": [
+            { "label": "About", "href": "/about" },
+            { "label": "Blog", "href": "/blog" }
+          ]
+        },
+        {
+          "title": "Support",
+          "links": [
+            { "label": "Help", "href": "/help" },
+            { "label": "Contact", "href": "/contact" }
+          ]
+        }
+      ],
+      "description": "Navigation link groups — each with title and array of {label, href} links",
+      "itemSchema": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Group heading"
+        },
+        "links": {
+          "type": "array",
+          "required": true,
+          "description": "Links in this group",
+          "itemSchema": {
+            "label": {
+              "type": "string",
+              "required": true,
+              "description": "Link text"
+            },
+            "href": {
+              "type": "string",
+              "required": true,
+              "description": "Link URL"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "brandName",
+      "reactive": true,
+      "label": "Brand name",
+      "type": "string | Signal<string>",
+      "placeholder": "Your Brand",
+      "description": "Brand name displayed in copyright line"
+    },
+    {
+      "name": "copyrightYear",
+      "label": "Copyright year",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "description": "Copyright year — defaults to current year"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 3,
+      "description": "Heading level for group titles"
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "lg",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "extras",
+      "displayName": "Extras",
+      "description": "Extra footer content such as social icons or a newsletter form."
+    }
+  ],
+
+  "tokens": {
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)",
+    "border.divider": "--border-width-hairline, --color-border",
+    "copyright.color": "--color-text-muted"
+  },
+
+  "spacing": {
+    "groups-gap": "--space-lg (acquaintances — between link group columns)",
+    "title-to-links": "--space-sm (close friends — group title and link list)",
+    "link-items": "--space-xs (lovers — between individual links)",
+    "nav-to-children": "--space-lg (acquaintances — nav and custom content)",
+    "divider-to-copyright": "--space-lg (acquaintances — divider and copyright)"
+  },
+
+  "designGuidance": {
+    "surface": "Footer has no background fill — it's separated from content by a hairline border at the top (--border-width-hairline, --color-border). The divider between nav and copyright uses the same treatment.",
+    "depth": "No shadows. Footer is flat and subordinate to page content. Visual hierarchy comes from muted text colors and smaller font sizes.",
+    "borders": "Top border on the footer element and an <hr> divider above copyright. Both use --color-border hairline weight. In forced-colors mode, borders use CanvasText.",
+    "interactivity": "Links use --color-text-muted at rest with --font-size-sm. On hover, color transitions to --color-primary (motion-safe). In forced-colors mode, links use LinkText system color.",
+    "bestPractices": [
+      "Footer links should be muted and small — they are secondary navigation, not primary CTAs",
+      "Always set brandName for professional copyright line",
+      "3-4 link groups is the sweet spot — more becomes overwhelming on mobile",
+      "Grid auto-collapses columns on narrow viewports — no breakpoint management needed",
+      "Project social icons or newsletter signup into the default slot between nav and copyright"
+    ]
+  },
+
+  "constraints": [
+    "Uses semantic <footer> element (not <section>)",
+    "Navigation links wrapped in <nav aria-label='Footer'> when groups are provided",
+    "Link groups use <ul>/<li> semantic markup",
+    "Group titles use heading level for proper hierarchy",
+    "Copyright year defaults to current year if omitted",
+    "A single link group centers its text, in line with the centered copyright; two or more groups keep start-aligned text"
+  ],
+
+  "a11y": [
+    "Renders semantic <footer> element",
+    "<nav aria-label='Footer'> for navigation links",
+    "Link groups use <ul>/<li> for screen reader list navigation",
+    "Each link list carries an explicit role=\"list\" because u-list-reset applies list-style: none !important, which strips list semantics in Safari/VoiceOver — the attribute is load-bearing, not redundant, and must not be removed",
+    "Group titles use correct heading level for document outline",
+    "Divider uses <hr> element for semantic separation"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "footer",
+      "page footer",
+      "site footer",
+      "bottom bar",
+      "footer nav"
+    ],
+    "avoid": [
+      "div for footer — use FooterSection with semantic <footer>",
+      "plain text links — use groups with structured link arrays"
+    ],
+    "patterns": [
+      "Basic footer: <FooterSection brandName=\"'PithyJS'\" groups=\"footerGroups\"/>",
+      "With social icons: <FooterSection brandName=\"'Acme'\" groups=\"navGroups\"><div>Social icons here</div></FooterSection>",
+      "Minimal copyright: <FooterSection brandName=\"'MyApp'\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "full-footer",
+      "title": "Footer with nav groups and copyright",
+      "pithy": "<FooterSection brandName=\"'PithyJS'\" groups=\"[{title:'Product',links:[{label:'Features',href:'/features'}]},{title:'Company',links:[{label:'About',href:'/about'}]}]\"/>",
+      "assertions": [
+        "renders <footer>",
+        "<nav> with aria-label",
+        "link groups in grid",
+        "copyright with brand name"
+      ]
+    }
+  ]
+}

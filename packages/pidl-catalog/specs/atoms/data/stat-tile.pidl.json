@@ -1,0 +1,236 @@
+{
+  "kind": "component",
+  "id": "ui.stat-tile",
+  "name": "StatTile",
+  "displayName": "Stat Tile",
+  "version": "0.1.0",
+  "level": "molecule",
+  "domain": "data",
+  "icon": "bar-chart",
+  "bidi": true,
+  "description": "A dashboard KPI tile: a large value over its label, an optional delta badge showing the change against the previous window, and the MetricFrame around them that owns loading, empty, stale and error and shows the sample size and 'as of' stamp given beside a ready or stale value. The tile never decides what 'good' means — the caller sets the delta's tone.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Completion rate",
+      "description": "Printed under the value and used as the frame's accessible name. The frame's own title is visually hidden while the value shows, and visible in loading, empty and error, where the body (and its label) is hidden."
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "type": "string",
+      "required": true,
+      "reactive": true,
+      "placeholder": "38%",
+      "description": "The formatted value including its unit, e.g. '38%', '14 min', '184k'."
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "vs last week",
+      "description": "Optional supporting note under the label."
+    },
+    {
+      "name": "delta",
+      "label": "Delta",
+      "editor": { "tab": "content" },
+      "type": "object",
+      "required": false,
+      "reactive": true,
+      "description": "Change against the previous window: { text, tone, label? }. tone is 'good', 'bad' or 'neutral' and is chosen by the caller. text is the badge text and should carry the direction ('+4 pts', '−2%'); label is optional spoken text used in place of text for assistive tech. Absent or undefined shows no badge."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "description": "Semantic color for the value. Omit for the normal text color."
+    },
+    {
+      "name": "state",
+      "label": "State",
+      "type": "enum",
+      "enum": ["ready", "loading", "empty", "stale", "error"],
+      "default": "ready",
+      "reactive": true,
+      "description": "Owned by the frame: ready shows the tile, loading swaps it for a skeleton, empty and error show the message, stale keeps the numbers and adds a warning border and the age."
+    },
+    {
+      "name": "sampleSize",
+      "label": "Sample size",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "12 of 41 sessions",
+      "description": "How many observations the value rests on, as human text. Shown beside a ready or stale value; unset shows nothing."
+    },
+    {
+      "name": "asOf",
+      "label": "As of",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "2026-11-19T08:12:00Z",
+      "description": "When the value was computed, as an ISO-8601 string (the TypeScript API also accepts a Date)."
+    },
+    {
+      "name": "message",
+      "label": "Message",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "No sessions recorded this week",
+      "description": "The reason for empty, the error text for error, an optional note for stale."
+    },
+    {
+      "name": "messages",
+      "label": "Message per state",
+      "editor": { "tab": "content" },
+      "type": "object",
+      "required": false,
+      "description": "A message for each state, used over message in that state: { empty?, error?, stale? }. A state it does not name falls back to message. Passed to the frame.",
+      "itemSchema": {
+        "empty": {
+          "type": "string",
+          "required": false,
+          "description": "Shown in the empty state"
+        },
+        "error": {
+          "type": "string",
+          "required": false,
+          "description": "Shown in the error state"
+        },
+        "stale": {
+          "type": "string",
+          "required": false,
+          "description": "Shown as the note in the stale state"
+        }
+      }
+    },
+    {
+      "name": "emphasis",
+      "label": "Emphasis",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": false,
+      "description": "Visual priority inside its panel: a larger value and a stronger border."
+    },
+    {
+      "name": "level",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [2, 3, 4, 5, 6],
+      "default": 3,
+      "description": "Heading level of the title, for the page outline only: it does not change how the title looks."
+    },
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit element ID on the <section> root."
+    }
+  ],
+
+  "events": [],
+  "slots": [],
+
+  "tokens": {
+    "color": "--color-success / --color-danger / --color-info (delta badge by tone); frame colors come from MetricFrame",
+    "spacing": "--space-xs (value block ↔ delta badge)",
+    "typography": "--font-size-xl (value), --font-size-3xl (value when emphasised)"
+  },
+
+  "spacing": {
+    "body-gap": "--space-xs (the stat and its delta read as one unit)"
+  },
+
+  "constraints": [
+    "label and value are required",
+    "The tile never decides whether a change is good: set delta.tone from the metric's meaning (a rising error rate is 'bad')",
+    "Put the direction in delta.text ('+4 pts', '−2%'); tone colour is not the only signal",
+    "One metric per tile; always supply sampleSize and asOf",
+    "Do not re-implement loading, empty, stale or error — set state and message"
+  ],
+
+  "a11y": [
+    "Wrapped in a MetricFrame: a <section> labelled by its heading, which is visually hidden only while the value shows",
+    "The delta badge is text; when delta.label is set it is exposed to assistive tech as visually hidden text in place of the badge text (the badge itself is aria-hidden)",
+    "Tone is conveyed by text, never by color alone",
+    "State, sample size and 'as of' stamp are announced by the frame"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "stat tile",
+      "kpi tile",
+      "kpi card",
+      "metric tile",
+      "stat card",
+      "number card",
+      "scorecard"
+    ],
+    "avoid": [
+      "using <StatTile> for marketing numbers with no sample size — use <Stat>",
+      "setting tone from the sign of the change — set it from whether the change is good for the business"
+    ],
+    "patterns": [
+      "Improving: <StatTile label=\"'Completion'\" value=\"'38%'\" delta=\"{ text: '+4 pts', tone: 'good' }\" sampleSize=\"'12 of 41 sessions'\" asOf=\"'2026-11-19T08:12:00Z'\" />",
+      "Rising error rate: <StatTile label=\"'Errors'\" value=\"'2.1%'\" delta=\"{ text: '+0.6 pts', tone: 'bad' }\" />",
+      "Loading: <StatTile label=\"'Completion'\" value=\"'—'\" state=\"'loading'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "The MetricFrame panel: a flat surface with a hairline divider border.",
+    "depth": "Flat — no shadow.",
+    "borders": "Inherited from MetricFrame; emphasis strengthens the border.",
+    "interactivity": "None — the tile is inert.",
+    "motion": "Only the frame's loading skeleton pulses, and only when motion is allowed.",
+    "bestPractices": "Lead with the value, keep the label short and put the change in the delta. Use neutral for a change that is neither good nor bad."
+  },
+
+  "examples": [
+    {
+      "id": "improving",
+      "title": "An improving metric",
+      "pithy": "<StatTile label=\"'Completion'\" value=\"'38%'\" delta=\"{ text: '+4 pts', tone: 'good', label: 'Up 4 points' }\" sampleSize=\"'12 of 41 sessions'\" asOf=\"'2026-11-19T08:12:00Z'\" />",
+      "assertions": [
+        "section.ui-metric-frame.ui-stat-tile-frame containing .ui-stat with value '38%' and label 'Completion'",
+        "a success-colored subtle aria-hidden badge reading '+4 pts', with 'Up 4 points' exposed to assistive tech as visually hidden text in place of the badge text",
+        "footer shows the sample size and an 'as of' stamp"
+      ]
+    },
+    {
+      "id": "no-delta",
+      "title": "No comparison available",
+      "pithy": "<StatTile label=\"'Median response'\" value=\"'14 min'\" sampleSize=\"'30 of 41 exports'\" asOf=\"'2026-11-19T08:12:00Z'\" />",
+      "assertions": ["no delta badge is rendered"]
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "pithy": "<StatTile label=\"'Completion'\" value=\"'—'\" state=\"'loading'\" />",
+      "assertions": [
+        "data-state='loading' hides the tile and shows the skeleton"
+      ]
+    }
+  ]
+}

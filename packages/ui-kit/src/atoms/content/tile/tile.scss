@@ -1,0 +1,122 @@
+/// Tile component styles
+/// Compact clickable surface — icon/glyph slot above a visible label.
+/// Used for launchers, recents rails, template pickers.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Tile (root <button>)
+// ============================================
+
+.ui-tile {
+  --_tile-color: var(--color-primary);
+  --_tile-on-color: var(--color-on-primary);
+
+  appearance: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: calc(var(--control-min-touch) * 2 + var(--space-md));
+  padding-block: var(--space-md);
+  padding-inline: var(--space-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width-hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: inherit;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-color),
+      border-color var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(
+      in oklch,
+      var(--_tile-color) 50%,
+      var(--color-border)
+    );
+    @include a11y.state-background(hover, var(--_tile-color));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  &[data-selected='true'] {
+    border-color: var(--_tile-color);
+    @include a11y.state-background(selected, var(--_tile-color));
+  }
+
+  @include a11y.state-disabled;
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) solid ButtonText;
+
+    &[data-selected='true'] {
+      border-color: Highlight;
+    }
+
+    &:disabled {
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+}
+
+// ============================================
+// Media slot (icon / glyph container)
+// ============================================
+
+.ui-tile-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--icon-size-xl);
+  block-size: var(--icon-size-xl);
+  color: var(--_tile-color);
+  background-color: color-mix(in oklch, var(--_tile-color) 12%, transparent);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+}
+
+.ui-tile:hover:not(:disabled) .ui-tile-media,
+.ui-tile:focus-visible .ui-tile-media,
+.ui-tile[data-selected='true'] .ui-tile-media {
+  color: var(--_tile-on-color);
+  background-color: var(--_tile-color);
+}
+
+// ============================================
+// Label
+// ============================================
+
+.ui-tile-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-sm);
+  text-align: center;
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}

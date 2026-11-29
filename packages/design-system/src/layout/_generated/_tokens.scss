@@ -1,0 +1,26 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+/// Layout tokens — container-query breakpoints.
+/// Derived from `tokens.json` via `_scripts/generate.mjs`.
+/// @group layout
+
+/// Container-query breakpoints. Use with `@container (min-width: …)`.
+$container-breakpoints: (
+  sm: 30rem,
+  md: 48rem,
+  lg: 64rem,
+  xl: 80rem,
+) !default;
+
+/// Adjacent upper bound for scoping rules BELOW a breakpoint.
+/// Subtracts 0.01rem so the min-width and max-width ranges are
+/// non-overlapping (one `@container` rule applies at a time).
+$container-breakpoints-max: (
+  sm: calc(30rem - 0.01rem),
+  md: calc(48rem - 0.01rem),
+  lg: calc(64rem - 0.01rem),
+  xl: calc(80rem - 0.01rem),
+) !default;

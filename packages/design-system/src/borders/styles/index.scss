@@ -1,0 +1,17 @@
+/// Border Width & Style System
+/// Entry point for CSS-only border usage
+///
+/// @example
+///   @use '@pithyjs/design-system/borders/styles';
+///
+/// @example
+///   // Or import individual files
+///   @use '@pithyjs/design-system/borders/styles/tokens';
+///   @use '@pithyjs/design-system/borders/styles/utilities';
+///   @use '@pithyjs/design-system/borders/styles/component-utilities';
+///
+/// @group borders
+
+@forward 'tokens';
+@forward 'utilities';
+@forward 'component-utilities';

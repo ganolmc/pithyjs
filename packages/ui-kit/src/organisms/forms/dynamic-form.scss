@@ -1,0 +1,91 @@
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/spacing/styles/tokens' as spacing;
+@use '../../shared/tokens' as shared;
+
+.ui-dynamic-form-grid {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: 1fr;
+  min-inline-size: 0;
+}
+
+.ui-dynamic-form {
+  container-type: inline-size;
+}
+
+// Max of the fluid --space-md range — the runtime gap can be larger than
+// the static default, so using `max` keeps the $min-column floor honored.
+$_max-gap: map.get(map.get(spacing.$spacing-fluid, md), max);
+
+// N columns activate when the container fits N × $min-column + (N−1) gaps.
+@for $n from 2 through 4 {
+  @container (min-inline-size: #{shared.$min-column * $n + $_max-gap * ($n - 1)}) {
+    .ui-dynamic-form-grid[data-columns='#{$n}'] {
+      grid-template-columns: repeat($n, 1fr);
+    }
+  }
+}
+
+.ui-dynamic-form-field {
+  min-inline-size: 0;
+
+  &[data-span='full'] {
+    grid-column: 1 / -1;
+  }
+}
+
+// Numeric spans activate only when multi-column layout is active.
+@container (min-inline-size: #{shared.$min-column * 2 + $_max-gap}) {
+  @for $n from 2 through 4 {
+    .ui-dynamic-form-field[data-span='#{$n}'] {
+      grid-column: span $n;
+    }
+  }
+}
+
+// -- Collapsible field (dependsOn) — 0fr→1fr height animation --------------
+.ui-dynamic-form-collapsible {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  overflow: hidden;
+
+  @include a11y.motion-safe {
+    transition:
+      grid-template-rows var(--motion-duration-normal)
+        var(--motion-easing-standard),
+      opacity var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  > * {
+    min-block-size: 0;
+  }
+
+  &-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.ui-dynamic-form-check {
+  display: inline-flex;
+  align-items: center;
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+  vertical-align: middle;
+  margin-inline-end: var(--space-xs);
+}
+
+.ui-dynamic-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding-block-start: var(--space-sm);
+}

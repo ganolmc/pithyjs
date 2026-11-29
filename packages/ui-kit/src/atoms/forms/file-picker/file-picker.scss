@@ -1,0 +1,84 @@
+/// File picker / drop-zone component styles.
+/// Native file input is visually hidden; the .ui-file-picker-zone label is the
+/// click/drop/keyboard target that opens it.
+///
+/// @group atoms/forms
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-file-picker {
+  min-inline-size: 0;
+}
+
+.ui-file-picker-input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ui-file-picker-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding-block: var(--space-md);
+  padding-inline: var(--space-sm);
+  border: var(--border-width-thin) var(--border-style-dashed)
+    var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background-color: var(--color-surface-variant);
+  @include a11y.motion-safe {
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-easing-standard),
+      border-color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  &:hover,
+  &.ui-file-picker-zone-over {
+    background-color: var(--color-surface-hover);
+    border-color: var(--color-primary);
+  }
+
+  &:has(.ui-file-picker-input:focus-visible) {
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) var(--border-style-solid) ButtonText;
+  }
+}
+
+.ui-file-picker-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.ui-file-picker-preview {
+  --_file-preview-max-block: calc(var(--control-min-height-md) * 3);
+
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+
+  .ui-image {
+    max-inline-size: 100%;
+    max-block-size: var(--_file-preview-max-block);
+  }
+
+  .ui-image-img {
+    max-block-size: var(--_file-preview-max-block);
+    object-fit: contain;
+  }
+}
+
+.ui-file-picker-error {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}

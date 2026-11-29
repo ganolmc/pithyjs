@@ -1,0 +1,230 @@
+/// Slider (range) component styles.
+/// Custom track + thumb on a native `<input type="range">`. Each engine's
+/// pseudo-elements get their own rule: one unknown pseudo in a selector list
+/// drops the whole rule in the other engine.
+///
+/// @group atoms/forms
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+@use '../../../shared/form-animations' as form-anim;
+
+// WCAG 2.5.8 minimum target (24px) for the input box, which is the hit area.
+$_hit-min: 1.5rem;
+// Keeps the readout from jittering the track width as digits change.
+$_value-min-inline: 4ch;
+
+@mixin _thumb {
+  box-sizing: border-box;
+  inline-size: var(--_slider-thumb-size);
+  block-size: var(--_slider-thumb-size);
+  border: var(--border-width-medium) var(--border-style-solid)
+    var(--color-surface);
+  border-radius: 50%;
+  background-color: var(--_slider-color);
+  // One list, so the focus ring survives hover and press.
+  box-shadow: var(--_slider-ring), var(--_slider-halo), var(--shadow-sm);
+  cursor: pointer;
+
+  @include a11y.motion-safe {
+    transition: box-shadow var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+@function _halo($state) {
+  @return 0 0 0 var(--space-xs)
+    color-mix(
+      in oklch,
+      var(--_slider-color) calc(var(--state-#{$state}-opacity) * 100%),
+      transparent
+    );
+}
+
+$_no-shadow: 0 0 transparent;
+
+.ui-slider {
+  --_slider-color: var(--color-primary);
+  --ring-color: var(--_slider-color);
+  // Strengthened like Toggle's track border: ≥3:1 against the surface.
+  --_slider-rest: color-mix(
+    in oklch,
+    var(--color-border) 80%,
+    var(--color-text)
+  );
+  --_slider-fill: 0%;
+  --_slider-track-size: var(--space-xs);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm); // Close friends — label ↔ track ↔ readout
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.ui-slider-field {
+  display: flex;
+  flex-direction: column;
+}
+
+@each $size in shared.$control-sizes {
+  .ui-slider[data-size='#{$size}'] {
+    --_slider-thumb-size: #{map.get(shared.$control-indicator-sizes, $size)};
+
+    @include a11y.control-block-size($size);
+  }
+}
+
+.ui-slider[data-size='lg'] {
+  --_slider-track-size: calc(var(--space-xs) * 1.5);
+}
+
+@each $color in shared.$semantic-colors {
+  .ui-slider[data-color='#{$color}'] {
+    --_slider-color: var(--color-#{$color});
+  }
+}
+
+// After the color loop — equal specificity, so source order wins.
+.ui-slider[data-success] {
+  --_slider-color: var(--color-success);
+}
+
+.ui-slider[data-error] {
+  --_slider-color: var(--color-danger);
+}
+
+.ui-slider-label {
+  flex: none;
+}
+
+.ui-slider-value {
+  flex: none;
+  min-inline-size: $_value-min-inline;
+  text-align: end;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-slider-input {
+  --_slider-ring: #{$_no-shadow};
+  --_slider-halo: #{$_no-shadow};
+
+  appearance: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: $_hit-min;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:hover:not(:disabled) {
+    --_slider-halo: #{_halo(hover)};
+  }
+
+  &:active:not(:disabled) {
+    --_slider-halo: #{_halo(pressed)};
+  }
+
+  // Same value as a11y.focus-ring, held in a property the thumb composes.
+  &:focus-visible {
+    --_slider-ring:
+      0 0 0 var(--focus-ring-offset) var(--color-surface),
+      0 0 0 calc(var(--focus-ring-offset) + var(--focus-ring-width))
+        var(--ring-color, var(--color-primary));
+  }
+
+  @include a11y.state-disabled;
+
+  // -- WebKit / Blink ---------------------------------------------------------
+
+  &::-webkit-slider-runnable-track {
+    block-size: var(--_slider-track-size);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      to right,
+      var(--_slider-color) var(--_slider-fill),
+      var(--_slider-rest) var(--_slider-fill)
+    );
+  }
+
+  &:dir(rtl)::-webkit-slider-runnable-track {
+    background: linear-gradient(
+      to left,
+      var(--_slider-color) var(--_slider-fill),
+      var(--_slider-rest) var(--_slider-fill)
+    );
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-block-start: calc(
+      (var(--_slider-track-size) - var(--_slider-thumb-size)) / 2
+    );
+    @include _thumb;
+  }
+
+  // -- Gecko ------------------------------------------------------------------
+
+  &::-moz-range-track {
+    block-size: var(--_slider-track-size);
+    border-radius: var(--radius-pill);
+    background-color: var(--_slider-rest);
+  }
+
+  &::-moz-range-progress {
+    block-size: var(--_slider-track-size);
+    border-radius: var(--radius-pill);
+    background-color: var(--_slider-color);
+  }
+
+  &::-moz-range-thumb {
+    @include _thumb;
+  }
+}
+
+.ui-slider[data-disabled],
+.ui-slider:has(.ui-slider-input:disabled) {
+  .ui-slider-label,
+  .ui-slider-value {
+    opacity: var(--state-disabled-opacity);
+  }
+}
+
+@include form-anim.form-shake('.ui-slider-shake');
+
+// Native rendering honours system colors; the custom track would not.
+@include a11y.forced-colors {
+  .ui-slider-input {
+    appearance: auto;
+
+    &::-webkit-slider-thumb {
+      appearance: auto;
+    }
+
+    &::-moz-range-progress {
+      background-color: Highlight;
+    }
+
+    &::-moz-range-thumb {
+      background-color: ButtonText;
+      border-color: ButtonText;
+    }
+
+    // Forced colors drops box-shadow, which carries the ring elsewhere.
+    &:focus-visible {
+      @include a11y.focus-outline(Highlight);
+    }
+  }
+
+  .ui-slider-input:disabled::-moz-range-thumb {
+    background: GrayText;
+    border-color: GrayText;
+  }
+}

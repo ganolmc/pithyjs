@@ -1,0 +1,758 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.layout.scss-utilities",
+///   "title": "Layout SCSS Utilities",
+///   "category": "feature"
+/// }
+
+/// Layout Utility Classes
+/// Utility classes for display, flexbox, and grid layout control.
+///
+/// @group layout
+///
+/// @example html - Flex container with centered items
+///   <div class="u-flex u-justify-center u-items-center u-gap-md">
+///     <button>Button 1</button>
+///     <button>Button 2</button>
+///   </div>
+///
+/// @example html - Responsive grid
+///   <div class="u-grid u-grid-cols-3 u-gap-lg">
+///     <div class="u-col-span-2">Wide column</div>
+///     <div>Normal column</div>
+///   </div>
+///
+/// @example html - Card layout pattern
+///   <article class="u-flex u-flex-col u-gap-sm">
+///     <img src="..." alt="..." />
+///     <div class="u-grow">Content that fills space</div>
+///     <footer class="u-flex u-justify-between">
+///       <span>Left</span>
+///       <span>Right</span>
+///     </footer>
+///   </article>
+
+@use 'sass:map';
+
+// ============================================
+// Configuration Maps
+// ============================================
+
+/// Display values
+/// @type Map
+$_display-values: (
+  block: block,
+  inline: inline,
+  inline-block: inline-block,
+  flex: flex,
+  inline-flex: inline-flex,
+  grid: grid,
+  inline-grid: inline-grid,
+  hidden: none,
+  contents: contents,
+);
+
+/// Flex direction values
+/// @type Map
+$_flex-direction-values: (
+  row: row,
+  row-reverse: row-reverse,
+  col: column,
+  col-reverse: column-reverse,
+);
+
+/// Flex wrap values
+/// @type Map
+$_flex-wrap-values: (
+  wrap: wrap,
+  nowrap: nowrap,
+  wrap-reverse: wrap-reverse,
+);
+
+/// Justify content values
+/// @type Map
+$_justify-values: (
+  start: flex-start,
+  end: flex-end,
+  center: center,
+  between: space-between,
+  around: space-around,
+  evenly: space-evenly,
+);
+
+/// Align items values
+/// @type Map
+$_align-items-values: (
+  start: flex-start,
+  end: flex-end,
+  center: center,
+  baseline: baseline,
+  stretch: stretch,
+);
+
+/// Align content values
+/// @type Map
+$_align-content-values: (
+  start: flex-start,
+  end: flex-end,
+  center: center,
+  between: space-between,
+  around: space-around,
+  evenly: space-evenly,
+  stretch: stretch,
+);
+
+/// Align self values
+/// @type Map
+$_align-self-values: (
+  auto: auto,
+  start: flex-start,
+  end: flex-end,
+  center: center,
+  baseline: baseline,
+  stretch: stretch,
+);
+
+/// Place content values (grid)
+/// @type Map
+$_place-content-values: (
+  start: start,
+  end: end,
+  center: center,
+  between: space-between,
+  around: space-around,
+  evenly: space-evenly,
+  stretch: stretch,
+);
+
+/// Place items values (grid)
+/// @type Map
+$_place-items-values: (
+  start: start,
+  end: end,
+  center: center,
+  baseline: baseline,
+  stretch: stretch,
+);
+
+/// Place self values (grid)
+/// @type Map
+$_place-self-values: (
+  auto: auto,
+  start: start,
+  end: end,
+  center: center,
+  stretch: stretch,
+);
+
+/// Grid auto flow values
+/// @type Map
+$_grid-flow-values: (
+  row: row,
+  col: column,
+  dense: dense,
+  row-dense: row dense,
+  col-dense: column dense,
+);
+
+/// Flex shorthand values
+/// @type Map
+$_flex-shorthand-values: (
+  1: 1 1 0%,
+  auto: 1 1 auto,
+  initial: 0 1 auto,
+  none: none,
+);
+
+/// Grid column count (1-12)
+/// @type Number
+$_grid-columns: 12;
+
+/// Grid row count (1-6)
+/// @type Number
+$_grid-rows: 6;
+
+/// Order count (1-12)
+/// @type Number
+$_order-count: 12;
+
+// ============================================
+// Display Utilities
+// ============================================
+
+/// @example html
+///   <div class="u-flex">Flex container</div>
+///   <div class="u-grid">Grid container</div>
+///   <span class="u-hidden">Hidden element</span>
+
+@each $name, $value in $_display-values {
+  .u-#{$name} {
+    display: #{$value} !important;
+  }
+}
+
+// ============================================
+// Flex Direction
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-flex-col">
+///     <div>Item 1</div>
+///     <div>Item 2</div>
+///   </div>
+
+@each $name, $value in $_flex-direction-values {
+  .u-flex-#{$name} {
+    flex-direction: #{$value} !important;
+  }
+}
+
+// ============================================
+// Flex Wrap
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-flex-wrap u-gap-sm">
+///     <div>Wrapping</div>
+///     <div>Items</div>
+///   </div>
+
+@each $name, $value in $_flex-wrap-values {
+  .u-flex-#{$name} {
+    flex-wrap: #{$value} !important;
+  }
+}
+
+// ============================================
+// Justify Content
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-justify-between">
+///     <span>Left</span>
+///     <span>Right</span>
+///   </div>
+
+@each $name, $value in $_justify-values {
+  .u-justify-#{$name} {
+    justify-content: #{$value} !important;
+  }
+}
+
+// ============================================
+// Align Items
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-items-center" style="height: 100px">
+///     <span>Vertically centered</span>
+///   </div>
+
+@each $name, $value in $_align-items-values {
+  .u-items-#{$name} {
+    align-items: #{$value} !important;
+  }
+}
+
+// ============================================
+// Align Content
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-flex-wrap u-content-between" style="height: 200px">
+///     <div>Row 1</div>
+///     <div>Row 2</div>
+///   </div>
+
+@each $name, $value in $_align-content-values {
+  .u-content-#{$name} {
+    align-content: #{$value} !important;
+  }
+}
+
+// ============================================
+// Align Self
+// ============================================
+
+/// @example html
+///   <div class="u-flex u-items-start" style="height: 100px">
+///     <span>Top</span>
+///     <span class="u-self-end">Bottom</span>
+///   </div>
+
+@each $name, $value in $_align-self-values {
+  .u-self-#{$name} {
+    align-self: #{$value} !important;
+  }
+}
+
+// ============================================
+// Flex Grow / Shrink
+// ============================================
+
+/// @example html
+///   <div class="u-flex">
+///     <div class="u-shrink-0">Fixed width</div>
+///     <div class="u-grow">Takes remaining space</div>
+///   </div>
+
+.u-grow {
+  flex-grow: 1 !important;
+}
+
+.u-grow-0 {
+  flex-grow: 0 !important;
+}
+
+.u-shrink {
+  flex-shrink: 1 !important;
+}
+
+.u-shrink-0 {
+  flex-shrink: 0 !important;
+}
+
+// ============================================
+// Flex Basis
+// ============================================
+
+/// @example html
+///   <div class="u-flex">
+///     <div class="u-basis-0 u-grow">Equal width</div>
+///     <div class="u-basis-0 u-grow">Equal width</div>
+///   </div>
+
+.u-basis-auto {
+  flex-basis: auto !important;
+}
+
+.u-basis-0 {
+  flex-basis: 0 !important;
+}
+
+.u-basis-full {
+  flex-basis: 100% !important;
+}
+
+// ============================================
+// Flex Shorthand
+// ============================================
+
+/// @example html
+///   <div class="u-flex">
+///     <div class="u-flex-1">Grows and shrinks equally</div>
+///     <div class="u-flex-none">Fixed size</div>
+///   </div>
+
+@each $name, $value in $_flex-shorthand-values {
+  .u-flex-#{$name} {
+    flex: #{$value} !important;
+  }
+}
+
+// ============================================
+// Grid Template Columns
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-3 u-gap-md">
+///     <div>Col 1</div>
+///     <div>Col 2</div>
+///     <div>Col 3</div>
+///   </div>
+
+@for $i from 1 through $_grid-columns {
+  .u-grid-cols-#{$i} {
+    grid-template-columns: repeat(#{$i}, minmax(0, 1fr)) !important;
+  }
+}
+
+.u-grid-cols-none {
+  grid-template-columns: none !important;
+}
+
+// ============================================
+// Grid Column Span
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-4">
+///     <div class="u-col-span-2">Spans 2 columns</div>
+///     <div>Col 3</div>
+///     <div>Col 4</div>
+///   </div>
+
+@for $i from 1 through $_grid-columns {
+  .u-col-span-#{$i} {
+    grid-column: span #{$i} / span #{$i} !important;
+  }
+}
+
+.u-col-span-full {
+  grid-column: 1 / -1 !important;
+}
+
+.u-col-auto {
+  grid-column: auto !important;
+}
+
+// ============================================
+// Grid Column Start/End
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-4">
+///     <div class="u-col-start-2 u-col-end-4">Columns 2-3</div>
+///   </div>
+
+@for $i from 1 through ($_grid-columns + 1) {
+  .u-col-start-#{$i} {
+    grid-column-start: #{$i} !important;
+  }
+
+  .u-col-end-#{$i} {
+    grid-column-end: #{$i} !important;
+  }
+}
+
+.u-col-start-auto {
+  grid-column-start: auto !important;
+}
+
+.u-col-end-auto {
+  grid-column-end: auto !important;
+}
+
+// ============================================
+// Grid Template Rows
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-rows-3" style="height: 300px">
+///     <div>Row 1</div>
+///     <div>Row 2</div>
+///     <div>Row 3</div>
+///   </div>
+
+@for $i from 1 through $_grid-rows {
+  .u-grid-rows-#{$i} {
+    grid-template-rows: repeat(#{$i}, minmax(0, 1fr)) !important;
+  }
+}
+
+.u-grid-rows-none {
+  grid-template-rows: none !important;
+}
+
+// ============================================
+// Grid Row Span
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-2 u-grid-rows-3">
+///     <div class="u-row-span-2">Spans 2 rows</div>
+///     <div>Cell</div>
+///     <div>Cell</div>
+///   </div>
+
+@for $i from 1 through $_grid-rows {
+  .u-row-span-#{$i} {
+    grid-row: span #{$i} / span #{$i} !important;
+  }
+}
+
+.u-row-span-full {
+  grid-row: 1 / -1 !important;
+}
+
+.u-row-auto {
+  grid-row: auto !important;
+}
+
+// ============================================
+// Grid Row Start/End
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-rows-4">
+///     <div class="u-row-start-2 u-row-end-4">Rows 2-3</div>
+///   </div>
+
+@for $i from 1 through ($_grid-rows + 1) {
+  .u-row-start-#{$i} {
+    grid-row-start: #{$i} !important;
+  }
+
+  .u-row-end-#{$i} {
+    grid-row-end: #{$i} !important;
+  }
+}
+
+.u-row-start-auto {
+  grid-row-start: auto !important;
+}
+
+.u-row-end-auto {
+  grid-row-end: auto !important;
+}
+
+// ============================================
+// Grid Auto Flow
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-3 u-grid-flow-dense">
+///     <div class="u-col-span-2">Wide item</div>
+///     <div>Auto-placed densely</div>
+///   </div>
+
+@each $name, $value in $_grid-flow-values {
+  .u-grid-flow-#{$name} {
+    grid-auto-flow: #{$value} !important;
+  }
+}
+
+// ============================================
+// Place Content (Grid)
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-place-content-center" style="height: 200px">
+///     <div>Centered in grid</div>
+///   </div>
+
+@each $name, $value in $_place-content-values {
+  .u-place-content-#{$name} {
+    place-content: #{$value} !important;
+  }
+}
+
+// ============================================
+// Place Items (Grid)
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-2 u-place-items-center">
+///     <div>Centered in cell</div>
+///     <div>Centered in cell</div>
+///   </div>
+
+@each $name, $value in $_place-items-values {
+  .u-place-items-#{$name} {
+    place-items: #{$value} !important;
+  }
+}
+
+// ============================================
+// Place Self (Grid)
+// ============================================
+
+/// @example html
+///   <div class="u-grid u-grid-cols-2">
+///     <div class="u-place-self-center">Centered</div>
+///     <div class="u-place-self-end">Bottom-right</div>
+///   </div>
+
+@each $name, $value in $_place-self-values {
+  .u-place-self-#{$name} {
+    place-self: #{$value} !important;
+  }
+}
+
+// ============================================
+// Order
+// ============================================
+
+/// @example html
+///   <div class="u-flex">
+///     <div class="u-order-last">Appears last</div>
+///     <div class="u-order-first">Appears first</div>
+///     <div>Middle</div>
+///   </div>
+
+.u-order-first {
+  order: -9999 !important;
+}
+
+.u-order-last {
+  order: 9999 !important;
+}
+
+.u-order-none {
+  order: 0 !important;
+}
+
+@for $i from 1 through $_order-count {
+  .u-order-#{$i} {
+    order: #{$i} !important;
+  }
+}
+
+// ============================================
+// Visibility
+// ============================================
+
+/// @example html
+///   <div class="u-invisible">Hidden but takes space</div>
+///   <span class="u-sr-only">Screen reader only text</span>
+
+.u-visible {
+  visibility: visible !important;
+}
+
+.u-invisible {
+  visibility: hidden !important;
+}
+
+.u-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.u-not-sr-only {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  white-space: normal !important;
+}
+
+// ============================================
+// Common Layout Patterns
+// ============================================
+
+/// @example html
+///   <div class="u-center" style="height: 100px">
+///     <span>Perfectly centered</span>
+///   </div>
+
+.u-center {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/// @example html
+///   <div class="u-vstack u-gap-md">
+///     <div>Item 1</div>
+///     <div>Item 2</div>
+///   </div>
+
+.u-vstack {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/// @example html
+///   <div class="u-hstack u-gap-sm">
+///     <button>Action 1</button>
+///     <button>Action 2</button>
+///   </div>
+
+.u-hstack {
+  display: flex !important;
+  flex-direction: row !important;
+}
+
+// ============================================
+// List Reset
+// ============================================
+
+/// Removes default list styling (bullets, margin, padding).
+/// Use on `<ul>` / `<ol>` when rendering semantic lists without visual markers.
+///
+/// @example html
+///   <ul class="u-list-reset">
+///     <li>Clean item</li>
+///   </ul>
+
+.u-list-reset {
+  list-style: none !important;
+  margin-block: 0 !important;
+  margin-inline: 0 !important;
+  padding-block: 0 !important;
+  padding-inline: 0 !important;
+}
+
+// ============================================
+// Cursor
+// ============================================
+
+/// Cursor utilities
+///
+/// @example html
+///   <button class="u-cursor-pointer">Clickable</button>
+///   <div class="u-cursor-not-allowed">Disabled looking</div>
+
+$_cursor-values: (
+  auto: auto,
+  default: default,
+  pointer: pointer,
+  wait: wait,
+  text: text,
+  move: move,
+  help: help,
+  not-allowed: not-allowed,
+  none: none,
+  grab: grab,
+  grabbing: grabbing,
+);
+
+@each $name, $value in $_cursor-values {
+  .u-cursor-#{$name} {
+    cursor: #{$value} !important;
+  }
+}
+
+// ============================================
+// Pointer Events
+// ============================================
+
+/// Pointer events utilities
+///
+/// @example html
+///   <div class="u-pointer-events-none">Click through me</div>
+
+.u-pointer-events-none {
+  pointer-events: none !important;
+}
+
+.u-pointer-events-auto {
+  pointer-events: auto !important;
+}
+
+// ============================================
+// User Select
+// ============================================
+
+/// User select utilities
+///
+/// @example html
+///   <p class="u-select-none">Can't select this text</p>
+///   <code class="u-select-all">Select all on click</code>
+
+.u-select-none {
+  user-select: none !important;
+}
+
+.u-select-text {
+  user-select: text !important;
+}
+
+.u-select-all {
+  user-select: all !important;
+}
+
+.u-select-auto {
+  user-select: auto !important;
+}

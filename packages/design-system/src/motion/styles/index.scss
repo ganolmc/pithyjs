@@ -1,0 +1,11 @@
+/// Motion System Styles
+/// Entry point for CSS-only motion usage
+///
+/// @example
+///   @use '@pithyjs/design-system/motion/styles';
+///
+/// @group motion
+
+@forward 'tokens';
+@forward 'keyframes';
+@forward 'utilities';

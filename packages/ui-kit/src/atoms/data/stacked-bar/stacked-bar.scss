@@ -1,0 +1,194 @@
+/// Stacked bar chart styles.
+///
+/// One rounded track holding a flex row of proportional segments, with the
+/// colour key beneath. The proportions are computed in `chart/geometry/bars.ts`; this
+/// layer supplies the box, the colour and the key's row layout.
+///
+/// @group atoms/data
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Layout constants
+// ============================================
+
+/// Bar thickness per size step, extracted from the design source (34px at md).
+///
+/// SCSS constants rather than tokens — see the same note in `bars.scss`.
+$stacked-bar-heights: (
+  sm: 1.25rem,
+  md: 2.125rem,
+  lg: 3rem,
+) !default;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-stacked-bar {
+  --_chart-placeholder-radius: var(--radius-sm);
+  --_stack-height: #{map.get($stacked-bar-heights, md)};
+  --_stack-track-color: var(--color-surface-variant);
+  --_stack-border-color: var(--color-border);
+}
+
+// Width-agnostic for the same reason `<Bars>` is: the bar's inline extent is
+// its scale, not its size, and `data-size` is left to mean thickness. See the
+// longer note in `bars.scss` — including why the selector needs three compound
+// parts to outscore the per-size caps in `_chart-base.scss`.
+.ui-chart.ui-stacked-bar[data-size] {
+  --_chart-cap: none;
+
+  max-inline-size: none;
+}
+
+// The bar and its key both want the full width. `.ui-chart-body` centres its
+// items by default, which is right for a round drawing beside a key and wrong
+// for a band that is meant to span the column.
+.ui-stacked-bar .ui-chart-body {
+  align-items: stretch;
+}
+
+// ============================================
+// The bar
+// ============================================
+
+.ui-stacked-bar-track {
+  display: flex;
+  // The border is part of the stated height, not added to it. Without this the
+  // track is content-box — this repo has no global reset — so a 2.125rem track
+  // with a 1px border measured 36px while the loading placeholder reserved the
+  // 34px it was told, shifting everything below by 2px on every resolve. In a
+  // block whose own comment says the height is reserved exactly.
+  box-sizing: border-box;
+  block-size: var(--_stack-height);
+  border-radius: var(--radius-sm);
+  border: var(--border-width-thin) solid var(--_stack-border-color);
+  background-color: var(--_stack-track-color);
+  // Two jobs at once: it rounds both ends of the bar without either end
+  // segment needing a radius of its own (which would be wrong the moment the
+  // data reordered them), and it is the backstop for the geometry's promise
+  // that the parts never sum past 100%.
+  overflow: hidden;
+}
+
+.ui-stacked-bar-segment {
+  // The component writes this per segment. Failing to ZERO rather than to the
+  // flex default matters: an unset segment must take no room, not share it out.
+  --_stack-part: 0%;
+
+  // Own the box model rather than relying on a host `* { box-sizing }` reset —
+  // this repo has none, which `callout.scss` and `_card-root.scss` both
+  // document and both work around locally. Here it is load-bearing, not
+  // defensive: the forced-colors block below puts a `border-inline-end` on an
+  // element whose `inline-size` is a PERCENTAGE. Under content-box the border
+  // is added on top of that percentage, so N segments overrun the track by N
+  // hairlines and `.ui-stacked-bar-track`'s `overflow: hidden` clips the excess
+  // — the last category silently gone, in the one mode where losing a division
+  // is worst, and exactly the failure the geometry backstop exists to prevent.
+  box-sizing: border-box;
+
+  inline-size: var(--_stack-part);
+  // Exactly its share — never grown to fill a remainder, never shrunk to make
+  // room. A shortfall under an explicit `total` is supposed to stay visible as
+  // unfilled track, and `flex: 1` would quietly close it.
+  flex: none;
+  // Segments past the last categorical slot arrive with no data-color at all.
+  background-color: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    transition: inline-size var(--motion-duration-slow)
+      var(--motion-easing-emphasized);
+  }
+}
+
+@include chart.background-colors('.ui-stacked-bar-segment');
+
+// Hover emphasis: the hovered segment — or the segment whose key row is
+// hovered — takes an inset ring. Not a dim of its neighbours and not a colour
+// change: WCAG 1.4.11 asks 3:1 of every mark against its surround, and dimming
+// is the one treatment that lowers it. An inset outline adds a mark instead of
+// altering one, and `outline` cannot shift the layout of a flex row the way a
+// border would.
+.ui-stacked-bar-segment[data-emphasis] {
+  outline: var(--border-width-thick) solid var(--color-text);
+  outline-offset: calc(var(--border-width-thick) * -1);
+}
+
+// ============================================
+// Key
+// ============================================
+// Nothing here. A key under a wide bar needs a wrapping, aligned layout rather
+// than the column that suits a key beside a round drawing — and that is a
+// property of the PLACEMENT, not of this chart, so it lives on
+// `.ui-chart[data-legend='bottom'] .ui-chart-legend` in `_chart-base.scss`.
+// Three overrides used to sit here; `<Donut legend="bottom">` gets the same
+// layout from the shared rule now, which is the point.
+
+// ============================================
+// Non-ready placeholder
+// ============================================
+// The shared skeleton is sized by `aspect-ratio`, which assumes a drawing whose
+// height follows its width. This bar's height is FIXED and its width is
+// unbounded, so a ratio would reserve a block the size of the column. The
+// height is known exactly, so it is reserved exactly.
+
+.ui-chart.ui-stacked-bar:not([data-status='ready']) .ui-chart-body::before {
+  aspect-ratio: auto;
+  block-size: var(--_stack-height);
+}
+
+// ============================================
+// Size steps
+// ============================================
+
+@each $size, $height in $stacked-bar-heights {
+  .ui-stacked-bar[data-size='#{$size}'] {
+    --_stack-height: #{$height};
+  }
+}
+
+// ============================================
+// Forced colours
+// ============================================
+// `_chart-base.scss` opts the drawing out of colour substitution via
+// `.ui-chart-graphic > svg`, and this chart has no SVG — see the same note in
+// `bars.scss`. In a chart the colour IS the data.
+
+@include a11y.forced-colors {
+  // `:not([data-rendered='false'])` — a zero-width segment must not get one.
+  //
+  // `box-sizing: border-box` cannot shrink a border: a 1px border on a `0%`
+  // element still resolves to a 1px box. So every zero-valued category drew a
+  // visible hairline in forced-colors, breaking this chart's own rule that
+  // "nothing is not a sliver", and N of them pushed the stack N pixels past the
+  // track — the clipping the box-sizing note above says it eliminated, still
+  // live for exactly the segments that should not have been drawn at all.
+  //
+  // Measured, `{ Passed: 900, Failed: 0, Skipped: 0 }`: segment widths
+  // 598/0/0 normally, 598/1/1 in forced-colors, overrunning a 598px track.
+  // With eight zero categories the overrun was 7px.
+  .ui-stacked-bar-segment:not([data-rendered='false']) {
+    forced-color-adjust: none;
+    // Without this the segments are distinguishable only by hue, which is the
+    // one thing forced-colors users may have overridden globally. A hairline
+    // between neighbours keeps the divisions readable whatever the palette.
+    //
+    // This is inside the segment's own width, not added to it — see the
+    // `box-sizing: border-box` above, without which every one of these hairlines
+    // pushes the stack past the track and the track clips a category away.
+    border-inline-end: var(--border-width-hairline) solid CanvasText;
+  }
+
+  .ui-stacked-bar-segment[data-rendered='false'] {
+    forced-color-adjust: none;
+  }
+
+  .ui-stacked-bar-track {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border: var(--border-width-thin) solid CanvasText;
+  }
+}

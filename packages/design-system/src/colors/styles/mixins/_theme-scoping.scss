@@ -1,0 +1,118 @@
+/**
+ * Theme Scoping Mixins
+ * Allows themes to be scoped to specific sections instead of site-wide
+ */
+
+@use '../../_generated/color-property-names' as *;
+
+/**
+ * Apply theme to a specific scope (class or data attribute)
+ *
+ * Usage:
+ *   @include scoped-theme('.admin-panel', $admin-tokens);
+ *
+ * This generates:
+ *   .admin-panel {
+ *     --color-primary: ...;
+ *     --color-secondary: ...;
+ *     ...
+ *   }
+ */
+@mixin scoped-theme($selector, $tokens-light, $tokens-dark: null) {
+  #{$selector} {
+    // Apply light theme tokens
+    @each $token, $value in $tokens-light {
+      --color-#{$token}: #{$value};
+    }
+
+    // If dark tokens provided, apply them with data-theme or prefers-color-scheme
+    @if $tokens-dark {
+      &[data-theme='dark'] {
+        @each $token, $value in $tokens-dark {
+          --color-#{$token}: #{$value};
+        }
+      }
+
+      @media (prefers-color-scheme: dark) {
+        &:not([data-theme='light']) {
+          @each $token, $value in $tokens-dark {
+            --color-#{$token}: #{$value};
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Create a scoped theme context (inherits parent but can override)
+ *
+ * Usage:
+ *   @include theme-context('.modal', (
+ *     'primary': oklch(70% 0.15 200),
+ *     'surface': oklch(100% 0 0)
+ *   ));
+ *
+ * Only overrides specified tokens, inherits the rest
+ */
+@mixin theme-context($selector, $overrides) {
+  #{$selector} {
+    @each $token, $value in $overrides {
+      --color-#{$token}: #{$value};
+    }
+  }
+}
+
+/**
+ * Isolate theme (prevent inheritance from parent)
+ *
+ * Usage:
+ *   @include isolate-theme('.widget');
+ *
+ * This prevents the element from inheriting parent theme variables
+ */
+@mixin isolate-theme($selector) {
+  #{$selector} {
+    // `all` does not reset custom properties, so each colour token is reset by name.
+    all: initial;
+
+    @each $name in $color-property-names {
+      #{$name}: initial;
+    }
+  }
+}
+
+/**
+ * Multi-brand theme support
+ *
+ * Usage:
+ *   @include brand-theme('acme', $acme-theme-light, $acme-theme-dark);
+ *   @include brand-theme('globex', $globex-theme-light, $globex-theme-dark);
+ *
+ * Then use in HTML:
+ *   <div data-brand="acme">...</div>
+ *   <div data-brand="globex">...</div>
+ */
+@mixin brand-theme($brand-name, $tokens-light, $tokens-dark: null) {
+  [data-brand='#{$brand-name}'] {
+    @each $token, $value in $tokens-light {
+      --color-#{$token}: #{$value};
+    }
+
+    @if $tokens-dark {
+      &[data-theme='dark'] {
+        @each $token, $value in $tokens-dark {
+          --color-#{$token}: #{$value};
+        }
+      }
+
+      @media (prefers-color-scheme: dark) {
+        &:not([data-theme='light']) {
+          @each $token, $value in $tokens-dark {
+            --color-#{$token}: #{$value};
+          }
+        }
+      }
+    }
+  }
+}

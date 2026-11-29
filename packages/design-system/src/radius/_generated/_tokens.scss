@@ -1,0 +1,73 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Radius scale configurations
+$radius-scales: (
+  sharp: (
+    base-radius: 0,
+    scale-factor: 1,
+    max-radius: 0,
+    pill: 0,
+  ),
+  subtle: (
+    base-radius: 2,
+    scale-factor: 1.5,
+    max-radius: 12,
+    pill: 9999,
+  ),
+  rounded: (
+    base-radius: 4,
+    scale-factor: 1.5,
+    max-radius: 16,
+    pill: 9999,
+  ),
+  bubble: (
+    base-radius: 8,
+    scale-factor: 1.5,
+    max-radius: 24,
+    pill: 9999,
+  ),
+) !default;
+
+// Computed radius values per preset
+$radius-presets: (
+  sharp: (
+    xs: 0px,
+    sm: 0px,
+    md: 0px,
+    lg: 0px,
+    xl: 0px,
+  ),
+  subtle: (
+    xs: 2px,
+    sm: 3px,
+    md: 5px,
+    lg: 7px,
+    xl: 9999px,
+  ),
+  rounded: (
+    xs: 4px,
+    sm: 6px,
+    md: 9px,
+    lg: 14px,
+    xl: 9999px,
+  ),
+  bubble: (
+    xs: 8px,
+    sm: 12px,
+    md: 18px,
+    lg: 24px,
+    xl: 9999px,
+  ),
+) !default;
+
+// Default radius values (from '${config.defaultScale}' preset)
+$radius-defaults: (
+  xs: 4px,
+  sm: 6px,
+  md: 9px,
+  lg: 14px,
+  xl: 9999px,
+) !default;

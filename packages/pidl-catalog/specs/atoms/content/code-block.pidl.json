@@ -1,0 +1,179 @@
+{
+  "kind": "component",
+  "id": "ui.code-block",
+  "name": "CodeBlock",
+  "displayName": "Code Block",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "code",
+  "bidi": false,
+  "description": "Syntax-highlighted code display for documentation pages. Renders a plaintext <pre><code> immediately (no layout shift), then lazy-loads Shiki and swaps in dual-theme highlighted markup. Supports 'Copy' and 'Copy as AI prompt' actions via ui-kit Button components.",
+
+  "props": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "string",
+      "required": true,
+      "placeholder": "const x = 1;",
+      "description": "Source code to display. Rendered HTML-escaped in the synchronous fallback; passed to Shiki for highlighted output."
+    },
+    {
+      "name": "lang",
+      "label": "Language",
+      "type": "string",
+      "required": false,
+      "default": "text",
+      "placeholder": "typescript",
+      "description": "Language identifier for Shiki syntax highlighting (e.g. 'typescript', 'css', 'bash'). Falls back to plain text when omitted or unknown."
+    },
+    {
+      "name": "filename",
+      "label": "Filename",
+      "type": "string",
+      "required": false,
+      "placeholder": "index.ts",
+      "description": "Filename shown in the header bar. Falls back to the lang value when omitted."
+    },
+    {
+      "name": "highlightLines",
+      "label": "Highlight lines",
+      "type": "string",
+      "required": false,
+      "placeholder": "1,3-5",
+      "description": "Line numbers to highlight, e.g. '1,3-5'. Parsed into a Set<number> and forwarded to Shiki's line transformer. Has no effect until Shiki loads."
+    },
+    {
+      "name": "showCopy",
+      "label": "Show copy button",
+      "type": "boolean",
+      "required": false,
+      "default": true,
+      "description": "Show the 'Copy code' button in the header."
+    },
+    {
+      "name": "showCopyAsPrompt",
+      "label": "Show 'Copy as AI prompt' button",
+      "type": "boolean",
+      "required": false,
+      "default": true,
+      "description": "Show the 'Copy as AI prompt' button, which wraps the code in a markdown code fence prefixed by promptPrefix."
+    },
+    {
+      "name": "promptPrefix",
+      "label": "AI prompt prefix",
+      "type": "string",
+      "required": false,
+      "default": "Explain this code:",
+      "placeholder": "Explain this code:",
+      "description": "Text prepended before the markdown-fenced code block when 'Copy as AI prompt' is clicked."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Accessible label forwarded as aria-label on the root element. Recommended when the visible filename/lang label is insufficient context."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-surface-variant (body bg), --color-surface-dim (header bg), --color-border, --color-text, --color-text-muted, --color-primary (line highlight tint)",
+    "spacing": "--space-xs (header padding, action gap), --space-sm (code padding)",
+    "radius": "--radius-md (root border-radius)",
+    "size": "--font-size-sm (code body), --font-size-xs (header label)",
+    "border": "--border-width-thin (outer border), --border-width-hairline (header divider)",
+    "motion": "--motion-transition-background"
+  },
+
+  "spacing": {
+    "header-actions-gap": "--space-xs (lovers — icon buttons beside each other)"
+  },
+
+  "constraints": [
+    "code is required — renders an empty <pre><code></code></pre> when code is an empty string",
+    "Shiki is loaded via dynamic import and module-scope memoised — one highlighter shared across all CodeBlock instances on the page",
+    "highlightLines applies only after Shiki resolves; the synchronous plaintext fallback shows no highlights",
+    "Both Copy buttons compose <Button variant='ghost' size='sm'> — no raw <button> elements",
+    "The language label composes <Text> — no raw <span> elements",
+    "Light/dark theme switching is CSS-only via [data-theme='dark'] on the root element — no JS event subscription"
+  ],
+
+  "a11y": [
+    "Root element accepts an aria-label for the code block as a whole",
+    "Header label uses <Text as='span'> with color='text-muted'",
+    "Copy buttons include reactive ariaLabel: 'Copy code' → 'Copied to clipboard' after click",
+    "An aria-live='polite' region (class ui-code-block-live) announces 'Copied to clipboard!' and 'Copied as AI prompt!' to screen readers",
+    "Forced-colors: outer border set to ButtonText; header divider set to ButtonText"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "code block",
+      "syntax highlight",
+      "code snippet",
+      "code viewer",
+      "code display",
+      "code example",
+      "code sample"
+    ],
+    "avoid": [
+      "a bare <pre><code> with manually applied highlight.js or Prism — use <CodeBlock> which provides copy buttons, a11y live regions, and design-system token integration",
+      "hand-rolling copy buttons as raw <button> elements — CodeBlock's buttons compose from ui-kit <Button>"
+    ],
+    "patterns": [
+      "Basic: <CodeBlock code=\"'const x = 1;'\" lang=\"'typescript'\" />",
+      "With filename: <CodeBlock code=\"src\" lang=\"'tsx'\" filename=\"'App.tsx'\" />",
+      "Highlighted lines: <CodeBlock code=\"src\" lang=\"'css'\" highlightLines=\"'2,4-6'\" />",
+      "Copy only, no prompt button: <CodeBlock code=\"src\" lang=\"'bash'\" showCopyAsPrompt=\"false\" />",
+      "No copy buttons: <CodeBlock code=\"src\" lang=\"'json'\" showCopy=\"false\" showCopyAsPrompt=\"false\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Body uses --color-surface-variant; header uses --color-surface-dim — a subtle step darker. Together they read as one card-like container.",
+    "depth": "Thin border (--border-width-thin) defines the container boundary. No shadow — code blocks are content, not elevated UI.",
+    "borders": "Outer radius --radius-md; header divided from body by a hairline border in --color-border.",
+    "interactivity": "Copy buttons are ghost-variant — they disappear into the header and only become visible on hover/focus. Transient 'Copied!' label resets after 2 seconds.",
+    "darkMode": "Shiki dual-theme: --shiki-light and --shiki-dark CSS variables applied per token. Switching is purely CSS via [data-theme='dark'] — no re-render.",
+    "bestPractices": "Use ariaLabel when the code block is the primary content of a section, or when there are multiple code blocks on the same page with similar lang/filename labels."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Basic TypeScript block",
+      "pithy": "<CodeBlock code=\"'const x: number = 1;'\" lang=\"'typescript'\" />",
+      "assertions": [
+        "renders <div class='ui-code-block'>",
+        "contains <pre class='ui-code-block-pre'>",
+        "header contains 'typescript'"
+      ]
+    },
+    {
+      "id": "with-filename",
+      "title": "With filename",
+      "pithy": "<CodeBlock code=\"'export default function App() {}'\" lang=\"'typescript'\" filename=\"'App.ts'\" />",
+      "assertions": [
+        "header contains 'App.ts'",
+        "does not contain 'typescript' as separate label"
+      ]
+    },
+    {
+      "id": "no-copy",
+      "title": "Read-only (no copy buttons)",
+      "pithy": "<CodeBlock code=\"'Hello, World!'\" lang=\"'text'\" showCopy=\"false\" showCopyAsPrompt=\"false\" />",
+      "assertions": ["no .ui-button elements rendered"]
+    },
+    {
+      "id": "highlight-lines",
+      "title": "With line highlights",
+      "pithy": "<CodeBlock code=\"src\" lang=\"'javascript'\" highlightLines=\"'1,3-5'\" />",
+      "assertions": [
+        "data-highlighted on lines 1, 3, 4, 5 (after Shiki resolves)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+/// Heading component styles
+/// Uses design system color tokens — zero raw values.
+/// Color is driven by data-color attribute, alignment by data-align with logical properties.
+///
+/// @group atoms/content
+
+@use '../mixins' as content;
+
+// ============================================
+// Base styles
+// ============================================
+
+.ui-heading {
+  // Default: use the "text" design token (matches HeadingProps color default)
+  color: var(--color-text);
+  // Reset margins -- external spacing controlled by parent layout
+  margin: 0;
+  // Prevent long words/URLs from overflowing on small screens.
+  // Use break-word (not anywhere) — anywhere affects min-content sizing
+  // in flex/grid containers, potentially collapsing layout.
+  overflow-wrap: break-word;
+  // Suppress browser default focus outline — headings are not interactive.
+  // They may receive programmatic focus via aria-labelledby or skip-links,
+  // but the thick default outline is visually disruptive and unnecessary.
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+// ============================================
+// Color scheme + Alignment (shared)
+// ============================================
+
+@include content.color-scheme('.ui-heading');
+@include content.weight-scheme('.ui-heading');
+@include content.alignment('.ui-heading');
+
+// ============================================
+// Accessibility (shared)
+// ============================================
+
+@include content.forced-colors('.ui-heading');
+@include content.high-contrast('.ui-heading');

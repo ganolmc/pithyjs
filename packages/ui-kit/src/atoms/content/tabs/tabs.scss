@@ -1,0 +1,273 @@
+/// Tabs component styles
+/// WAI-ARIA tablist with a single gliding accent indicator (positioned by JS),
+/// a pill-fill active state, and eagerly-mounted panels toggled via [hidden].
+///
+/// @group atoms/content
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+@use '../../../shared/tokens' as shared;
+
+.ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+// ── Tablist ──
+.ui-tabs-list {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-xs);
+  // Horizontal overflow scrolls on narrow viewports; the indicator lives
+  // inside the scroller and its offset-based position stays correct.
+  overflow-inline: auto;
+  scrollbar-width: thin;
+}
+
+// ── Tab ──
+.ui-tabs-tab {
+  // Reset
+  appearance: none;
+  border: none;
+  background: none;
+  margin: 0;
+
+  position: relative;
+  z-index: var(--z-raised); // above the indicator
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: none; // do not shrink — lets the list scroll instead of squishing
+  padding: var(--control-padding-y-sm) var(--control-padding-x-sm);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: var(--radius-md);
+
+  @include a11y.touch-target; // 44px min target for touch
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background);
+  }
+
+  &:hover {
+    color: var(--color-text);
+    background: color-mix(
+      in oklab,
+      var(--color-surface-variant) 60%,
+      transparent
+    );
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring-inset;
+  }
+
+  &[aria-selected='true'] {
+    color: var(--color-primary);
+
+    .ui-tabs-tab-label {
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--color-text-muted);
+    opacity: var(--state-disabled-opacity);
+    cursor: not-allowed;
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  @include a11y.forced-colors {
+    &[aria-selected='true'] {
+      color: Highlight;
+    }
+
+    &[aria-disabled='true'] {
+      color: GrayText;
+    }
+  }
+}
+
+.ui-tabs-tab .ui-icon {
+  flex: none;
+}
+
+// ── Gliding indicator ──
+// A single bar per tablist. JS sets its size + translate to the active tab;
+// the `.is-animated` class is added after the first (static) placement so it
+// does not slide in from the origin on mount.
+.ui-tabs-indicator {
+  position: absolute;
+  z-index: var(--z-base);
+  pointer-events: none;
+  opacity: 0; // shown once JS has measured a tab
+  background: var(--color-primary);
+  border-radius: var(--radius-xl);
+
+  &.is-animated {
+    @include a11y.motion-safe {
+      transition:
+        transform var(--motion-duration-normal) var(--motion-easing-standard),
+        inline-size var(--motion-duration-normal) var(--motion-easing-standard),
+        block-size var(--motion-duration-normal) var(--motion-easing-standard);
+    }
+  }
+
+  @include a11y.forced-colors {
+    background: Highlight;
+  }
+}
+
+// ── Horizontal orientation ──
+.ui-tabs[data-orientation='horizontal'] {
+  // Track drawn as an inset shadow, not a border: it stays inside the box, so
+  // the active indicator can sit directly on it without a negative tab margin
+  // pushing content past the box (which — because overflow-inline couples the
+  // block axis to auto — would raise a phantom vertical scrollbar).
+  .ui-tabs-list {
+    box-shadow: inset 0 calc(-1 * var(--border-width-medium)) 0
+      var(--color-divider);
+  }
+
+  .ui-tabs-tab {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  // Active-tab pill — a computed shade of the primary token, not a new token.
+  .ui-tabs-tab[aria-selected='true'] {
+    background: color-mix(in oklab, var(--color-primary) 9%, transparent);
+  }
+
+  // Sits over the track shadow at the bottom of the padding box — no overflow.
+  .ui-tabs-indicator {
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    block-size: var(--border-width-medium);
+  }
+}
+
+// Full-width tabs — each fills an equal share. Inherits the base list's
+// overflow-inline: auto, so when equal shares can't fit the labels (narrow
+// viewports) the tablist scrolls instead of spilling out of the container.
+.ui-tabs[data-fitted='true'] .ui-tabs-list {
+  gap: 0;
+}
+
+.ui-tabs[data-fitted='true'] .ui-tabs-tab {
+  flex: 1;
+  justify-content: center;
+}
+
+// ── Vertical orientation ──
+.ui-tabs[data-orientation='vertical'] {
+  // Own-width responsiveness (not viewport): when the component is too narrow
+  // to seat the tablist beside a readable panel, the container query below
+  // makes the tablist full-width, which — with flex-wrap — drops the panel to
+  // a full-width row underneath. Keeps the tabs vertical; just repositions.
+  container-type: inline-size;
+  flex-direction: row;
+  align-items: flex-start;
+  flex-wrap: wrap;
+
+  .ui-tabs-list {
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--space-xs);
+    overflow-inline: visible;
+    border-inline-start: var(--border-width-medium) var(--border-style-solid)
+      var(--color-divider);
+    padding-inline-start: var(--space-xs);
+  }
+
+  .ui-tabs-tab {
+    justify-content: flex-start;
+    inline-size: 100%;
+    margin-block-end: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .ui-tabs-tab[aria-selected='true'] {
+    // Stronger pill for the vertical selected state, via the design-system
+    // selected-state overlay (no new token).
+    @include a11y.state-background(selected, var(--color-primary));
+
+    .ui-tabs-tab-label {
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  .ui-tabs-indicator {
+    inset-inline-start: calc(-1 * var(--border-width-medium));
+    inset-block-start: 0;
+    inline-size: var(--border-width-thick);
+  }
+
+  // Grow to fill the row beside the tablist, but never below a readable
+  // column width — a safety net if the container query hasn't fired yet.
+  .ui-tabs-panels {
+    flex: 1 1 shared.$min-column;
+    min-inline-size: 0;
+  }
+}
+
+// Stacked layout: below the `sm` container breakpoint the tablist spans full
+// width (forcing the panel to wrap underneath) and reads as a top menu bar
+// with a divider, rather than a cramped side column.
+@container (max-width: #{map.get(layout.$container-breakpoints-max, 'sm')}) {
+  .ui-tabs[data-orientation='vertical'] .ui-tabs-list {
+    flex-basis: 100%;
+    padding-block-end: var(--space-sm);
+    border-block-end: var(--border-width-medium) var(--border-style-solid)
+      var(--color-divider);
+  }
+}
+
+// ── Panels ──
+.ui-tabs[data-static] .ui-tabs-panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.ui-tabs-static-label {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-tabs-static-label:not(:first-child) {
+  margin-block-start: var(--space-lg);
+}
+
+.ui-tabs-panel {
+  @include a11y.motion-safe {
+    animation: ui-tabs-panel-in var(--motion-duration-normal)
+      var(--motion-easing-entrance);
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@keyframes ui-tabs-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance-subtle));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

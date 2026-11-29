@@ -1,0 +1,302 @@
+{
+  "kind": "component",
+  "id": "ui.gauge",
+  "name": "Gauge",
+  "displayName": "Gauge Chart",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "data",
+  "icon": "pie-chart",
+  "bidi": true,
+  "description": "One value's position within a range, drawn on a half circle. A full-length track path sits under a value path revealed by stroke-dasharray, so a short arc reads as 'short out of this much' rather than just 'short'. The arc is πr — half a circle, not a full one. The SVG is aria-hidden; a visually-hidden table carries the reading, the domain and the share of it. Colour is a prop: threshold-to-colour is application policy, not component behaviour.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Accessible name",
+      "type": "string",
+      "required": true,
+      "placeholder": "Overall confidence",
+      "description": "Captions the visually-hidden data table screen readers read instead of the graphic, and names the reading's row. Required — it is the chart's accessible name."
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "type": "number | Signal<number>",
+      "required": true,
+      "reactive": true,
+      "placeholder": 55,
+      "description": "The reading. Clamped into the domain rather than allowed to overdraw — a gauge showing 140% would wrap past its own start and read as 40%. A non-finite value renders the error state, not a reading of zero."
+    },
+    {
+      "name": "min",
+      "label": "Minimum",
+      "editor": { "tab": "settings" },
+      "type": "number | Signal<number>",
+      "default": 0,
+      "reactive": true,
+      "description": "Domain floor."
+    },
+    {
+      "name": "max",
+      "label": "Maximum",
+      "editor": { "tab": "settings" },
+      "type": "number | Signal<number>",
+      "default": 100,
+      "reactive": true,
+      "description": "Domain ceiling. Must be greater than min; a degenerate or inverted domain renders the error state instead of dividing by zero."
+    },
+    {
+      "name": "color",
+      "label": "Colour",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger",
+        "categorical-1",
+        "categorical-2",
+        "categorical-3",
+        "categorical-4",
+        "categorical-5",
+        "categorical-6"
+      ],
+      "default": "primary",
+      "reactive": true,
+      "description": "Design-token name for the value arc. The component never picks a colour from the value — the same 30% is excellent for a defect rate and dire for uptime, so the threshold policy belongs to the call site. Reactive, because that policy is only useful if the colour follows the reading: pass an accessor and the arc recolours as the value crosses a threshold. It was documented as live and resolved once at construction, so a gauge sweeping from 40 to 92 kept its first colour the whole way."
+    },
+    {
+      "name": "caption",
+      "label": "Caption",
+      "type": "string | Signal<string>",
+      "reactive": true,
+      "placeholder": "verified",
+      "description": "Small uppercase caption under the percentage. Omitted entirely when unset. Dropped once the drawing is narrower than 8rem, on one threshold shared by every size — a caption is words, and words stop being readable below a width that has nothing to do with how big the chart was asked to be. `size='sm'` caps AT 8rem, so an `sm` chart never renders a caption at any width; that is deliberate (it is the stat-tile size, where the number alone is the point and the data table still names the unit), and setting both now warns in DEV instead of failing silently."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Caps the chart's inline extent, and floors it at 6rem — below that no centre label fits over the arc at any legible size, so the chart stops shrinking and lets the container overflow rather than degrading where nobody notices. Intrinsically fluid between the two, with no breakpoints. `size` sets the label's CEILING; the label itself is sized against the drawing, so a larger size can never produce smaller text at the same width."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "reactive": true,
+      "description": "Hides the arc and the table, shows a pulsing skeleton in the drawing's slot, and sets aria-busy on the drawing's wrapper. Outranks every other state."
+    },
+    {
+      "name": "error",
+      "label": "Error",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "reactive": true,
+      "description": "Hides the graphic and the table and shows the error message. A domain that makes no sense sets this state on its own."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "editor": { "tab": "settings" },
+      "type": "string | Signal<string>",
+      "default": "Chart data unavailable",
+      "reactive": true,
+      "description": "Copy shown in the error state."
+    },
+    {
+      "name": "empty",
+      "label": "Empty",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "reactive": true,
+      "description": "Force the empty state — there is no reading yet, as distinct from a reading of zero. A gauge cannot infer this: 0 is a legitimate value."
+    },
+    {
+      "name": "emptyMessage",
+      "label": "Empty message",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "No data to display",
+      "description": "Copy shown in the empty state."
+    },
+    {
+      "name": "loadingLabel",
+      "label": "Loading message",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "Loading chart…",
+      "description": "Copy shown in the loading state."
+    },
+    {
+      "name": "format",
+      "label": "Number format",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": [
+        "number",
+        "compact",
+        "percent",
+        "bytes",
+        "bytes-si",
+        "ms",
+        "s",
+        "reqps"
+      ],
+      "default": "number",
+      "description": "How readings are written in the data table. 'number' groups thousands (12,480.5); 'compact' writes 12.5k; 'percent' takes a value already in 0-100; 'bytes' scales by 1024 (1.5 KiB) and 'bytes-si' by 1000 (1.5 kB); 'ms' and 's' scale a duration up to min, h and d; 'reqps' writes a rate (1.2k req/s). In code it may also be a function (value: number) => string."
+    },
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit element ID on the <figure> root."
+    }
+  ],
+
+  "events": [],
+  "slots": [],
+
+  "tokens": {
+    "track.stroke": "--color-surface-variant",
+    "value.stroke": "--color-primary (or any semantic / categorical token)",
+    "percent.color": "--color-text",
+    "percent.font": "--font-family-mono",
+    "percent.size.ceiling": "--font-size-lg (the clamp's upper bound, not a fixed size)",
+    "percent.size.floor": "--font-size-sm",
+    "caption.color": "--color-text-muted",
+    "caption.size": "--font-size-xs",
+    "value.motion": "--motion-duration-normal",
+    "value.easing": "--motion-easing-standard",
+    "status.error.color": "--color-danger"
+  },
+
+  "spacing": {
+    "internal": {
+      "graphic-to-status": { "relationship": "close_friends", "token": "sm" },
+      "percent-to-caption": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Use logical properties only",
+    "The arc is πr, not 2πr — a half circle",
+    "Colour is a design-token NAME chosen by the caller, never derived from the value inside the component",
+    "The SVG is aria-hidden — the visually-hidden data table is the accessible representation, so `label` is required",
+    "No value path is drawn while the percentage rounds to zero. The arc wears a ROUND linecap, which renders any dash as a capsule one stroke width longer than itself — a 0.578-unit arc (value 0.4 of 100) painted a ~9-unit blob beside a label reading '0%'. A graphic that contradicts its own label inside one component is worse than one that omits a reading too small to show",
+    "A degenerate domain (max <= min) or a non-finite value renders the error state — presenting broken configuration as a reading of zero would be a lie",
+    "The value path is reused across renders so its dash length genuinely interpolates; the sweep respects prefers-reduced-motion",
+    "The arc is SVG and scales with its viewBox; the centre label is HTML and does not. `size` is the author's intent, fixed when the component is written, so it sets a CEILING and the label is sized `clamp(floor, Ncqi, ceiling)` against the drawing's own inline extent — no rungs, and no schedule that can fire on one size and not another. The caption is the exception: it is dropped on one absolute threshold shared by every size, because a sentence's minimum width has nothing to do with how big the chart was asked to be"
+  ],
+
+  "a11y": [
+    "SVG carries aria-hidden='true' and focusable='false'",
+    "A <table class='u-sr-only'> gives the reading, the minimum, the maximum and the share of range — a value without its range means nothing",
+    "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per measure",
+    "Status messages live in a role='status' region present from first render",
+    "aria-busy='true' while loading goes on the drawing's wrapper (.ui-chart-body), NEVER on the root. The role='status' region is a child of the root, and a live region inside an aria-busy subtree has its changes DEFERRED until busy clears — which happens in the same call that blanks the region, so the announcement an AT ends up processing is 'empty'. Four charts loading announced nothing on the way in and nothing on the way out",
+    "A chart mounted ALREADY in a non-ready state does not announce that state: the first render is synchronous with construction, so the region carries its message before the caller has appended the chart, and a live region arriving with content reads as an insertion. Every state change after mount does announce",
+    "forced-color-adjust: none on the drawing so the value arc stays distinguishable from the track; the table remains authoritative",
+    "The centre percentage is aria-hidden — it repeats the table's share of range",
+    "Colour is never the only channel: the arc length carries the reading, and the exact number is in the table"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "gauge",
+      "half donut",
+      "semicircle chart",
+      "dial",
+      "speedometer",
+      "progress arc",
+      "score meter",
+      "percentage ring"
+    ],
+    "avoid": [
+      "Expecting the component to colour itself by threshold — compute the token name at the call site and pass it in",
+      "Passing a CSS colour instead of a token name",
+      "Using a gauge for several series — it shows exactly one reading",
+      "Leaving min/max at 0–100 when the real domain is something else; the accessible table publishes the domain and a wrong one misinforms",
+      "Using `value: 0` to mean 'no reading' — set `empty` instead"
+    ],
+    "patterns": [
+      "Basic: <Gauge label=\"'Overall confidence'\" value=\"score\" />",
+      "With caption: <Gauge label=\"'Confidence'\" value=\"score\" caption=\"'verified'\" />",
+      "Caller-side threshold policy, live: color=\"() => score() > 80 ? 'success' : 'warning'\"",
+      "Custom domain: <Gauge label=\"'Latency budget'\" value=\"150\" min=\"100\" max=\"200\" />",
+      "No reading yet: <Gauge label=\"'Confidence'\" value=\"0\" empty=\"true\" />"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "A reading out of 100",
+      "pithy": "<Gauge label=\"'Overall confidence'\" value=\"55\" />",
+      "assertions": [
+        "figure.ui-chart.ui-gauge with data-status='ready'",
+        "track and value paths share the same d",
+        "stroke-dasharray is 'πr×0.55 πr'",
+        "centre reads '55%'",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "explicit-colour",
+      "title": "Colour supplied by the call site",
+      "pithy": "<Gauge label=\"'Confidence'\" value=\"92\" color=\"'success'\" />",
+      "assertions": [
+        "value path carries data-color='success'",
+        "the same component with value=5 and color='success' is still green — no threshold logic"
+      ]
+    },
+    {
+      "id": "zero",
+      "title": "A reading of zero",
+      "pithy": "<Gauge label=\"'Confidence'\" value=\"0\" />",
+      "assertions": [
+        "no .ui-gauge-value element at all",
+        "the track is still drawn",
+        "centre reads '0%'"
+      ]
+    },
+    {
+      "id": "degenerate-domain",
+      "title": "max equals min",
+      "pithy": "<Gauge label=\"'Broken'\" value=\"5\" min=\"10\" max=\"10\" />",
+      "assertions": [
+        "data-status='error'",
+        "no NaN or Infinity anywhere in the markup"
+      ]
+    },
+    {
+      "id": "custom-domain",
+      "title": "A domain that is not 0–100",
+      "pithy": "<Gauge label=\"'Latency budget'\" value=\"150\" min=\"100\" max=\"200\" />",
+      "assertions": [
+        "centre reads '50%'",
+        "table rows publish Minimum 100 and Maximum 200"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No background of its own. The track uses --color-surface-variant, which is what turns the value arc from 'a short arc' into 'a short arc out of this much'. Never drop the track to save ink — without it the reading has no scale.",
+    "depth": "Flat. No shadow on the arc: the stroke width is the depth cue, and a shadow blurs the boundary between track and value.",
+    "borders": "None on the figure. In forced-colors the drawing opts out of colour substitution so the value arc stays distinguishable from the track, and the placeholder gains a CanvasText border.",
+    "interactivity": "Non-interactive. The value arc transitions its dash length under motion-safe, so a changing reading sweeps rather than jumps; the centre label is pointer-events: none.",
+    "bestPractices": "Set min/max to the real domain — the accessible table publishes them, so a default 0–100 on a scale that is not 0–100 misinforms a screen-reader user directly. Choose the colour at the call site with an explicit threshold function, and keep that function in one place so two gauges of the same metric cannot disagree. Pair a gauge with a caption naming the unit — at `md` or `lg`, since `sm` never renders one and the component warns in DEV if you try. Keep that caption to a couple of words: the Gliora design puts a sentence there, which cannot wrap inside the arc at any size the component offers. Use `empty` for 'no reading yet' rather than showing a zero that looks like a measurement."
+  }
+}

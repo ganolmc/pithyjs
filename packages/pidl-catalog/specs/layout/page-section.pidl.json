@@ -1,0 +1,114 @@
+{
+  "kind": "component",
+  "id": "ui.page-section",
+  "name": "PageSection",
+  "displayName": "Page Section",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "layout",
+  "icon": "layout-rows",
+  "bidi": true,
+  "description": "Semantic page section wrapper with consistent vertical spacing, optional containment, and full-bleed support. Named PageSection to avoid collision with native <section>.",
+
+  "props": [
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "lg",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "contained",
+      "label": "Contained",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Apply max-width + centered layout with gutters"
+    },
+    {
+      "name": "fullBleed",
+      "label": "Full bleed",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Edge-to-edge viewport width breakout"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["section", "article", "aside", "header", "footer", "main"],
+      "default": "section",
+      "description": "Semantic HTML tag"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "spacing": "--space-{spacing} (via u-py-*)",
+    "container.max-width": "CONTAINER_BREAKPOINTS.xl",
+    "container.gutter": "--space-md"
+  },
+
+  "spacing": {
+    "vertical-padding": "--space-{spacing} (strangers — between page sections use xl, within use lg)"
+  },
+
+  "constraints": [
+    "contained and fullBleed are mutually exclusive — fullBleed takes precedence",
+    "Use logical properties only — marginInline, paddingInline",
+    "Does not add max-width on its own — use contained prop or let the page wrapper control width"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML elements via as prop — <section>, <article>, <aside>, <header>, <footer>, <main>",
+    "id prop enables in-page anchor navigation",
+    "No ARIA attributes needed — semantics come from the HTML element"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "section wrapper",
+      "page section",
+      "content section",
+      "layout section"
+    ],
+    "avoid": [
+      "div with padding for page sections — use <PageSection>",
+      "contained + fullBleed together — they conflict"
+    ],
+    "patterns": [
+      "Contained section: <PageSection spacing=\"'lg'\" contained=\"true\"><Heading>Features</Heading></PageSection>",
+      "Full-bleed hero: <PageSection spacing=\"'xl'\" fullBleed=\"true\">...</PageSection>",
+      "Anchored section: <PageSection id=\"'about'\" as=\"'article'\">...</PageSection>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-section",
+      "title": "Basic page section",
+      "pithy": "<PageSection spacing=\"'lg'\"><Heading>Features</Heading><Text>Details here</Text></PageSection>",
+      "assertions": ["renders <section>", "has u-py-lg class"]
+    },
+    {
+      "id": "contained",
+      "title": "Contained section with max-width",
+      "pithy": "<PageSection contained=\"true\"><Text>Centered content</Text></PageSection>",
+      "assertions": ["has max-width style", "has margin-inline: auto"]
+    }
+  ]
+}

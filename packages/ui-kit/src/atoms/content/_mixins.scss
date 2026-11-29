@@ -1,0 +1,79 @@
+/// Shared mixins for content components (Text, Heading, etc.)
+/// Extracts common color-scheme, alignment, and a11y patterns.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Color scheme (maps data-color to --color-* tokens)
+// ============================================
+
+@mixin color-scheme($selector) {
+  // Text colors (explicit overrides — "text" is needed by components
+  // whose base is `currentColor` rather than `var(--color-text)`)
+  $text-colors: (text, text-muted, text-inverse);
+
+  @each $scheme in $text-colors {
+    #{$selector}[data-color='#{$scheme}'] {
+      color: var(--color-#{$scheme});
+    }
+  }
+
+  // Brand + status colors
+  @each $scheme in shared.$semantic-colors {
+    #{$selector}[data-color='#{$scheme}'] {
+      color: var(--color-#{$scheme});
+    }
+  }
+}
+
+// ============================================
+// Weight scheme (maps data-weight to font-weight values)
+// ============================================
+
+@mixin weight-scheme($selector) {
+  @each $name, $value in typo.$font-weights {
+    #{$selector}[data-weight='#{$name}'] {
+      font-weight: var(--font-weight-#{$name});
+    }
+  }
+}
+
+// ============================================
+// Alignment (logical properties for RTL support)
+// ============================================
+
+@mixin alignment($selector) {
+  @each $align in (start, center, end, justify) {
+    #{$selector}[data-align='#{$align}'] {
+      text-align: #{$align};
+    }
+  }
+}
+
+// ============================================
+// High Contrast (forced-colors)
+// ============================================
+
+@mixin forced-colors($selector) {
+  @include a11y.forced-colors {
+    #{$selector} {
+      color: CanvasText;
+    }
+  }
+}
+
+// ============================================
+// Increased contrast preference
+// ============================================
+
+@mixin high-contrast($selector) {
+  @include a11y.high-contrast {
+    #{$selector}[data-color='text-muted'] {
+      color: var(--color-text);
+    }
+  }
+}

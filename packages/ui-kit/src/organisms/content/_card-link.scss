@@ -1,0 +1,49 @@
+/// Card pseudo-link overlay + focus ring
+/// @group organisms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Pseudo-link overlay (clickable cards)
+// ============================================
+
+.ui-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-above);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+  // The link itself carries no visible chrome — the card is the affordance.
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Interactive descendants inside a clickable card rise above the overlay
+// anchor so they still receive their own clicks (buttons, tag chips,
+// inline links inside the body slot).
+.ui-card[data-clickable='true']
+  .ui-card-layout
+  :is(
+    a:not(.ui-card-link),
+    button,
+    [role='button'],
+    input,
+    select,
+    textarea,
+    [tabindex]:not([tabindex='-1'])
+  ) {
+  position: relative;
+  z-index: calc(var(--z-above) + 1);
+}
+
+.ui-card-link-label {
+  // Visually-hidden but kept in the a11y tree.
+  @include a11y.visually-hidden;
+}
+
+// Card-wide focus ring: when the stretched link takes keyboard focus, the
+// whole article paints the focus ring — the card *is* the focus indicator.
+// Disabled cards are inert (no focus possible), but guard defensively.
+.ui-card:not([data-disabled='true']):has(.ui-card-link:focus-visible) {
+  @include a11y.focus-ring;
+}

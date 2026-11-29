@@ -1,0 +1,212 @@
+{
+  "kind": "component",
+  "id": "ui.faq-section",
+  "name": "FaqSection",
+  "displayName": "FAQ Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "chevron-down",
+  "bidi": true,
+  "description": "Frequently-asked-questions section composed from the Accordion organism. Renders a centered header (optional eyebrow + heading + subheading) above a measure-constrained stack of native <details> disclosures, one per question.",
+
+  "props": [
+    {
+      "name": "heading",
+      "reactive": true,
+      "label": "Heading",
+      "type": "string | Signal<string>",
+      "default": "Frequently asked questions",
+      "placeholder": "Frequently asked questions",
+      "description": "Section heading text displayed above the questions"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 2,
+      "description": "Heading level for semantic correctness"
+    },
+    {
+      "name": "subheading",
+      "reactive": true,
+      "label": "Subheading",
+      "type": "string | Signal<string>",
+      "placeholder": "Everything you need to know before getting started.",
+      "description": "Section description below the heading"
+    },
+    {
+      "name": "eyebrow",
+      "label": "Eyebrow",
+      "type": "string",
+      "placeholder": "FAQ",
+      "description": "Short uppercase kicker rendered above the heading"
+    },
+    {
+      "name": "items",
+      "reactive": true,
+      "label": "Questions",
+      "type": "FaqItem[] | Signal<FaqItem[]>",
+      "required": true,
+      "placeholder": [
+        {
+          "question": "What do I get out of the box?",
+          "answer": "Accessible, responsive components that follow the design system automatically — no custom CSS required to look consistent."
+        },
+        {
+          "question": "Can I use it without JavaScript?",
+          "answer": "Yes. The questions are native <details> elements, so they expand and collapse even before any JavaScript loads."
+        },
+        {
+          "question": "Does it work on mobile?",
+          "answer": "Every section is intrinsically fluid — layouts reflow to a single column on narrow screens with no breakpoints to configure."
+        },
+        {
+          "question": "How do I get help?",
+          "answer": "Reach out through the contact section, or open an issue in the repository. We usually respond within a day."
+        }
+      ],
+      "description": "Array of question/answer pairs. Questions and answers may be plain strings or reactive accessors.",
+      "itemSchema": {
+        "question": {
+          "type": "string",
+          "required": true,
+          "description": "The question, rendered as the disclosure trigger"
+        },
+        "answer": {
+          "type": "string",
+          "required": true,
+          "description": "The answer, revealed when the item is open"
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Force this question open on first render"
+        }
+      }
+    },
+    {
+      "name": "mode",
+      "label": "Mode",
+      "type": "enum",
+      "enum": ["single", "multi"],
+      "default": "multi",
+      "description": "'single' closes sibling answers when one opens; 'multi' (default) lets answers stay open independently."
+    },
+    {
+      "name": "defaultOpen",
+      "label": "Default open",
+      "editor": { "tab": "settings" },
+      "type": "number | number[]",
+      "description": "Which question index(es) start open (index or array of indices)."
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "xl",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "extras",
+      "displayName": "Extras",
+      "description": "Extra content below the questions, e.g. a \"Still have questions? Contact us\" link."
+    }
+  ],
+
+  "tokens": {
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)",
+    "eyebrow.color": "--color-primary (via .ui-section-eyebrow)",
+    "heading.color": "--color-text (via Heading component)",
+    "subheading.color": "--color-text-muted (via Text component)",
+    "accordion.measure": "--measure-content max-inline-size, centered via margin-inline: auto"
+  },
+
+  "spacing": {
+    "eyebrow-to-heading": "--space-sm (close friends — kicker and heading)",
+    "heading-to-subheading": "--space-sm (close friends — heading and description)",
+    "header-to-accordion": "--space-lg (acquaintances — header block and question list)",
+    "questions-gap": "--space-sm (close friends — items in a list)"
+  },
+
+  "designGuidance": {
+    "surface": "The section itself has no background — it relies on the page surface. Each question is a bordered --color-surface card supplied by the Accordion organism, so the list reads as a contained stack against the page.",
+    "depth": "No shadows. Depth comes from the bordered question cards and the open/closed affordance, not elevation. The header is centered and the accordion is constrained to a readable measure so long FAQ lists stay scannable.",
+    "borders": "No section borders. Question borders (hairline, tinting to primary on hover) come from the Accordion.",
+    "interactivity": "Questions are native <details> disclosures — keyboard and screen-reader correct with no ARIA scaffolding. Choose 'single' mode for a focused reading experience or 'multi' for comparison.",
+    "bestPractices": [
+      "Provide real, useful answers in the items array — never ship an empty FAQ (the placeholder seeds four generic questions so the section is never blank on insert).",
+      "Use 'single' mode for long answers so only one occupies the viewport at a time.",
+      "Keep questions phrased the way a user would ask them — they double as scannable headings.",
+      "Add a contact link in the extras slot for questions the FAQ does not cover.",
+      "Set defaultOpen to the most common question to reduce clicks."
+    ]
+  },
+
+  "constraints": [
+    "Renders a semantic <section> with aria-labelledby linked to the heading",
+    "Composes the Accordion organism — questions are native <details>/<summary>, usable with zero JavaScript",
+    "items should be a non-empty array",
+    "Accordion is constrained to --measure-content and centered for readability",
+    "Layout is intrinsically fluid — no @media/@container breakpoints for stacking",
+    "Entrance animation observes the section root (motion-safe, SSR-safe)",
+    "destroy() disposes the composed Accordion, the heading/subheading atoms, the entrance observer, and empties the section"
+  ],
+
+  "a11y": [
+    "Renders semantic <section> element with aria-labelledby linked to heading",
+    "Questions use native <details>/<summary> — correct expanded/collapsed semantics with no added ARIA",
+    "Heading hierarchy: section heading at headingLevel",
+    "Question triggers are not wrapped in headings (avoids distorting the document outline)"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "faq",
+      "frequently asked questions",
+      "questions",
+      "q&a",
+      "help",
+      "common questions",
+      "faqs"
+    ],
+    "avoid": [
+      "manual list of collapsibles — use FaqSection with an items array",
+      "div-based expanders with aria-expanded — FaqSection uses native <details> via Accordion"
+    ],
+    "patterns": [
+      "Basic FAQ: <FaqSection items=\"faqs\"/>",
+      "Single-open with eyebrow: <FaqSection eyebrow=\"'FAQ'\" heading=\"'Questions'\" mode=\"'single'\" items=\"faqs\"/>",
+      "First question open: <FaqSection items=\"faqs\" defaultOpen=\"0\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-faq",
+      "title": "FAQ section with questions",
+      "pithy": "<FaqSection heading=\"'FAQ'\" items=\"faqs\"/>",
+      "assertions": [
+        "renders <section>",
+        "h2 section heading",
+        "aria-labelledby linked to heading",
+        "one <details> per question"
+      ]
+    }
+  ]
+}

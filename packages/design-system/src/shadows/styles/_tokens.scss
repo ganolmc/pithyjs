@@ -1,0 +1,167 @@
+/// Shadow Tokens
+/// CSS variables for the shadow system
+///
+/// @group shadows
+
+@use 'sass:map';
+@use '../_generated/tokens' as gen;
+
+// Import generated maps
+$shadow-bases: gen.$shadow-bases !default;
+$shadow-ratios: gen.$shadow-ratios !default;
+$shadow-defaults-light: gen.$shadow-defaults-light !default;
+$shadow-defaults-dark: gen.$shadow-defaults-dark !default;
+$shadow-inset-light: gen.$shadow-inset-light !default;
+$shadow-inset-dark: gen.$shadow-inset-dark !default;
+
+// ============================================
+// Base Tokens (Internal/Advanced)
+// ============================================
+
+/// Light mode base values
+/// @access private
+@mixin shadow-base-light {
+  $base: map.get($shadow-bases, light);
+  --shadow-base-color: #{map.get($base, color)};
+  --shadow-base-blur: #{map.get($base, blur)};
+  --shadow-base-offset-y: #{map.get($base, offset-y)};
+  --shadow-base-offset-x: #{map.get($base, offset-x)};
+  --shadow-base-spread: #{map.get($base, spread)};
+  --shadow-base-opacity: #{map.get($base, opacity)};
+}
+
+/// Dark mode base values - light glow effect
+/// @access private
+@mixin shadow-base-dark {
+  $base: map.get($shadow-bases, dark);
+  --shadow-base-color: #{map.get($base, color)};
+  --shadow-base-blur: #{map.get($base, blur)};
+  --shadow-base-offset-y: #{map.get($base, offset-y)};
+  --shadow-base-offset-x: #{map.get($base, offset-x)};
+  --shadow-base-spread: #{map.get($base, spread)};
+  --shadow-base-opacity: #{map.get($base, opacity)};
+}
+
+// ============================================
+// Ratio Tokens (Theme-Level Controls)
+// ============================================
+
+/// Default ratios (elevated preset)
+/// @access private
+@mixin shadow-ratios-default {
+  $ratios: map.get($shadow-ratios, elevated);
+  --shadow-depth-ratio: #{map.get($ratios, depth)};
+  --shadow-softness-ratio: #{map.get($ratios, softness)};
+  --shadow-spread-ratio: #{map.get($ratios, spread)};
+  --shadow-contrast-ratio: #{map.get($ratios, contrast)};
+}
+
+/// Flat preset ratios
+/// @access public
+@mixin shadow-ratios-flat {
+  $ratios: map.get($shadow-ratios, flat);
+  --shadow-depth-ratio: #{map.get($ratios, depth)};
+  --shadow-softness-ratio: #{map.get($ratios, softness)};
+  --shadow-spread-ratio: #{map.get($ratios, spread)};
+  --shadow-contrast-ratio: #{map.get($ratios, contrast)};
+}
+
+/// Soft preset ratios
+/// @access public
+@mixin shadow-ratios-soft {
+  $ratios: map.get($shadow-ratios, soft);
+  --shadow-depth-ratio: #{map.get($ratios, depth)};
+  --shadow-softness-ratio: #{map.get($ratios, softness)};
+  --shadow-spread-ratio: #{map.get($ratios, spread)};
+  --shadow-contrast-ratio: #{map.get($ratios, contrast)};
+}
+
+/// Elevated preset ratios (default)
+/// @access public
+@mixin shadow-ratios-elevated {
+  $ratios: map.get($shadow-ratios, elevated);
+  --shadow-depth-ratio: #{map.get($ratios, depth)};
+  --shadow-softness-ratio: #{map.get($ratios, softness)};
+  --shadow-spread-ratio: #{map.get($ratios, spread)};
+  --shadow-contrast-ratio: #{map.get($ratios, contrast)};
+}
+
+/// Dramatic preset ratios
+/// @access public
+@mixin shadow-ratios-dramatic {
+  $ratios: map.get($shadow-ratios, dramatic);
+  --shadow-depth-ratio: #{map.get($ratios, depth)};
+  --shadow-softness-ratio: #{map.get($ratios, softness)};
+  --shadow-spread-ratio: #{map.get($ratios, spread)};
+  --shadow-contrast-ratio: #{map.get($ratios, contrast)};
+}
+
+// ============================================
+// Elevation Tokens (Public API)
+// ============================================
+
+/// Light mode elevation tokens with elevated preset
+/// These are the PUBLIC API that components should use
+/// @access public
+@mixin shadow-tokens-light {
+  @each $level, $value in $shadow-defaults-light {
+    --shadow-#{$level}: #{$value};
+  }
+
+  // Inset shadows (inner shadows) - from generated tokens
+  @each $level, $value in $shadow-inset-light {
+    --shadow-inset-#{$level}: #{$value};
+  }
+}
+
+/// Dark mode elevation tokens with elevated preset - glow effect
+/// @access public
+@mixin shadow-tokens-dark {
+  @each $level, $value in $shadow-defaults-dark {
+    --shadow-#{$level}: #{$value};
+  }
+
+  // Inset shadows (inner shadows) - from generated tokens
+  @each $level, $value in $shadow-inset-dark {
+    --shadow-inset-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// Combined Mixins
+// ============================================
+
+/// Apply all shadow tokens for light mode
+/// @access public
+@mixin shadow-light {
+  @include shadow-base-light;
+  @include shadow-ratios-default;
+  @include shadow-tokens-light;
+}
+
+/// Apply all shadow tokens for dark mode
+/// @access public
+@mixin shadow-dark {
+  @include shadow-base-dark;
+  @include shadow-ratios-default;
+  @include shadow-tokens-dark;
+}
+
+// ============================================
+// Root Application
+// ============================================
+
+:root {
+  @include shadow-light;
+}
+
+[data-theme='dark'] {
+  @include shadow-dark;
+}
+
+// System preference fallback (when no data-theme is set)
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    @include shadow-dark;
+  }
+}

@@ -1,0 +1,90 @@
+/// SegmentedControl component styles
+/// Single-select pill filter — radiogroup with raised selected option.
+///
+/// @group atoms/actions
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+
+.ui-segmented-control {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: var(--border-width-thin);
+  background-color: var(--color-surface-variant);
+  border-radius: var(--radius-sm);
+}
+
+.ui-segmented-control-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  appearance: none;
+  margin: 0;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  border: 0;
+  border-radius: calc(var(--radius-sm) - var(--border-width-thin));
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--body-letter-spacing);
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-color),
+      box-shadow var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  &:hover:not([data-active='true']) {
+    color: var(--color-text);
+  }
+
+  &[data-active='true'] {
+    color: var(--color-text);
+    background-color: var(--color-surface-bright);
+    box-shadow:
+      0 0 0 var(--border-width-hairline) var(--color-border),
+      var(--shadow-xs);
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.forced-colors {
+    &[data-active='true'] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
+@each $size in shared.$control-sizes {
+  .ui-segmented-control[data-size='#{$size}'] .ui-segmented-control-option {
+    font-size: map.get(shared.$control-font-sizes, $size);
+  }
+}
+
+.ui-segmented-control[data-size='sm'] .ui-segmented-control-option {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+}
+
+.ui-segmented-control[data-size='md'] .ui-segmented-control-option {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+}
+
+.ui-segmented-control[data-size='lg'] .ui-segmented-control-option {
+  padding-block: var(--space-md);
+  padding-inline: var(--space-lg);
+}

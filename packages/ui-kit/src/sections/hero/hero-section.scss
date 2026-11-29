@@ -1,0 +1,260 @@
+/// HeroSection styles
+/// Provides the design layer for centered and split hero layouts.
+/// Friendship spacing: heading↔subheading = Close Friends (sm),
+/// text-block↔CTA = Acquaintances (lg).
+///
+/// @group sections
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../shared/tokens' as shared;
+@use '../../shared/mixins' as shared-mix;
+
+// ============================================
+// Base
+// ============================================
+
+.ui-hero {
+  // Subtle depth — radial glow behind content
+  position: relative;
+  overflow-inline: clip;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    // NOTE: translate is physical but the glow is centered symmetrically — RTL is visually identical.
+    translate: -50% -30%;
+    inline-size: 60%;
+    block-size: 60%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in oklch, var(--color-primary) 8%, transparent) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+}
+
+// ============================================
+// Centered variant
+// ============================================
+
+.ui-hero-content[data-variant='centered'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: var(--z-above);
+}
+
+// Heading → subheading: Close Friends (sm)
+.ui-hero-text-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+// Constrain centered text for readability
+.ui-hero-content[data-variant='centered'] .ui-hero-text-block {
+  max-inline-size: shared.$measure-content;
+}
+
+// Text-block → actions: Acquaintances (lg)
+.ui-hero-content[data-variant='centered']
+  .ui-hero-text-block
+  + .ui-hero-actions {
+  margin-block-start: var(--space-lg);
+}
+
+// Subheading: lighter weight + constrained width for readability
+.ui-hero-text-block .ui-text {
+  max-inline-size: shared.$measure-text;
+  font-weight: var(--font-weight-normal);
+}
+
+// Hero headings: larger, tighter line-height, tight tracking for impact
+.ui-hero .ui-heading {
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-3xl);
+  letter-spacing: var(--heading-letter-spacing);
+}
+
+// Balance centered headings
+.ui-hero-content[data-variant='centered'] .ui-heading {
+  text-wrap: balance;
+}
+
+// ============================================
+// Split variant
+// ============================================
+
+.ui-hero-content[data-variant='split'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xl);
+  position: relative;
+  z-index: var(--z-above);
+
+  // Centre wrapped children whose width is capped by fluid-center-child
+  @include shared-mix.fluid-center-parent;
+}
+
+.ui-hero-text-side {
+  flex: 1 1 shared.$min-column;
+  display: flex;
+  flex-direction: column;
+
+  // Cap width so parent's justify-content: center kicks in when wrapped
+  @include shared-mix.fluid-center-child;
+}
+
+// Heading → subheading: Close Friends (sm)
+.ui-hero-text-side .ui-hero-text-block {
+  gap: var(--space-sm);
+}
+
+// Text-block → actions: Acquaintances (lg)
+.ui-hero-text-side .ui-hero-actions {
+  margin-block-start: var(--space-lg);
+}
+
+.ui-hero-image-side {
+  flex: 1 1 shared.$min-column;
+
+  // Image depth — shadow + radius for lifted appearance
+  .ui-image {
+    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-lg);
+
+    @include a11y.motion-safe {
+      transition: var(--motion-transition-shadow);
+    }
+
+    &:hover {
+      box-shadow: var(--shadow-xl);
+    }
+  }
+}
+
+.ui-hero-image-side:has(> .ui-image-empty) {
+  display: none;
+}
+
+.ui-hero-content[data-variant='split']:not(:has(> .ui-hero-image-side)),
+.ui-hero-content[data-variant='split']:has(
+    > .ui-hero-image-side > .ui-image-empty
+  ) {
+  .ui-hero-text-side {
+    min-inline-size: 0;
+    max-inline-size: shared.$measure-content;
+    text-align: center;
+  }
+
+  .ui-hero-text-block .ui-text {
+    margin-inline: auto;
+    max-inline-size: min(100%, #{shared.$measure-text});
+  }
+
+  .ui-heading {
+    text-wrap: balance;
+  }
+
+  .ui-hero-actions {
+    justify-content: center;
+  }
+}
+
+// ============================================
+// Actions (button pair)
+// ============================================
+
+.ui-hero-actions {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+
+  // Centre buttons only when parent stacks (inherits container from fluid-center-parent)
+  @container (max-width: #{shared.$min-column * 2 + 4rem}) {
+    justify-content: center;
+  }
+}
+
+// ============================================
+// Motion
+// ============================================
+
+@include a11y.motion-safe {
+  .ui-hero {
+    &::before {
+      transition: opacity var(--motion-duration-slow)
+        var(--motion-easing-standard);
+    }
+  }
+
+  // Expressive preset: split hero image slides in from the inline-end side.
+  //
+  // Gated on the enter CLASS, not on `[data-entrance='expressive']`.
+  // `observeEntrance()` adds `.ui-section-enter-expressive` for this preset and
+  // adds nothing at all during a static render (BUG-010), so class-gating makes
+  // the collapsed state inherit that guarantee: no script, no class, no
+  // `opacity: 0`.
+  //
+  // The attribute form could not. `data-entrance` is written to `<html>` by the
+  // client bootstrap and by `setEntranceConfig()`, neither of which knows about
+  // a static render, so the moment anything emits it server-side — which is
+  // half of BACKLOG #49 — these rules would collapse both hero sides in a
+  // zero-script build with no `.ui-section-visible` coming to reveal them.
+  // Nothing caught it at the time — every entrance assertion checked class
+  // names. `packages/ui-kit/tests/sections-entrance-gating.test.ts` does
+  // now: it compiles this stylesheet and fails on any selector that gates
+  // on `[data-entrance]` without also requiring an entrance class, so
+  // reverting these two rules to the attribute form is a red test rather
+  // than a silent regression.
+  .ui-section-enter-expressive .ui-hero-image-side {
+    opacity: 0;
+    translate: var(--motion-distance-big) 0;
+    transition:
+      opacity var(--motion-duration-deliberate) var(--motion-easing-entrance),
+      translate var(--motion-duration-deliberate)
+        var(--motion-easing-emphasized);
+  }
+
+  // `.ui-section-visible` lands on the SAME element as the enter class — both
+  // are applied to the section root by `observeEntrance()` — hence the compound
+  // selector rather than the descendant one the attribute form needed.
+  .ui-section-enter-expressive.ui-section-visible .ui-hero-image-side {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  // Expressive: text side fades up with slight delay
+  .ui-section-enter-expressive .ui-hero-text-side {
+    opacity: 0;
+    translate: 0 var(--motion-distance-medium);
+    transition:
+      opacity var(--motion-duration-deliberate) var(--motion-easing-entrance),
+      translate var(--motion-duration-deliberate) var(--motion-easing-entrance);
+    transition-delay: 100ms;
+  }
+
+  .ui-section-enter-expressive.ui-section-visible .ui-hero-text-side {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-hero::before {
+    display: none;
+  }
+}

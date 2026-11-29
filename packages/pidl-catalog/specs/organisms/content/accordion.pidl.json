@@ -1,0 +1,207 @@
+{
+  "kind": "component",
+  "id": "ui.accordion",
+  "name": "Accordion",
+  "displayName": "Accordion",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "content",
+  "icon": "chevron-down",
+  "bidi": true,
+  "description": "Disclosure list built on native <details>/<summary>. Keyboard and screen-reader correct with zero ARIA scaffolding and a zero-JS baseline. Items are passed as a typed array and/or projected as children. Optional single-open mode closes siblings when one item opens (progressive enhancement).",
+
+  "props": [
+    {
+      "name": "items",
+      "reactive": true,
+      "label": "Items",
+      "type": "AccordionItem[] | Signal<AccordionItem[]>",
+      "placeholder": [
+        {
+          "title": "What is this component?",
+          "content": "A reusable disclosure list. Each row is a native <details> element, so it works with the keyboard and assistive technology out of the box."
+        },
+        {
+          "title": "Do I need JavaScript?",
+          "content": "No. The base markup is fully usable without JavaScript. Single-open behavior is layered on as a progressive enhancement."
+        },
+        {
+          "title": "Can more than one item be open at once?",
+          "content": "Yes, in the default 'multi' mode. Switch to 'single' mode to close sibling items automatically when one opens."
+        },
+        {
+          "title": "How do I set an item open by default?",
+          "content": "Pass a defaultOpen index (or array of indices), or set open: true on an individual item."
+        }
+      ],
+      "description": "Array of disclosure items, each with a title and content. Titles and content may be plain strings or reactive accessors.",
+      "itemSchema": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Trigger label rendered inside the native <summary>"
+        },
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "Panel body revealed when the item is open"
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Force this item open on first render"
+        }
+      }
+    },
+    {
+      "name": "mode",
+      "label": "Mode",
+      "type": "enum",
+      "enum": ["single", "multi"],
+      "default": "multi",
+      "description": "'multi' (default) lets every item open independently — pure native behavior, zero JS. 'single' closes sibling items when one opens via a progressive-enhancement toggle listener; with JS disabled it still degrades to independent multi-open."
+    },
+    {
+      "name": "defaultOpen",
+      "label": "Default open",
+      "editor": { "tab": "settings" },
+      "type": "number | number[]",
+      "description": "Which item index(es) start open. Accepts a single index or an array of indices, applied at build time via the open attribute. In 'single' mode more than one index is clamped to the first."
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Anchor id on the .ui-accordion root, useful for deep-linking."
+    }
+  ],
+
+  "requiredProps": [],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "items",
+      "displayName": "Items",
+      "description": "Projected disclosure content rendered after the array-driven items. Author raw <details> blocks here to mix bespoke rows with the items array; single-open mode manages them too.",
+      "accepts": ["ui.text", "ui.heading", "ui.card"]
+    }
+  ],
+
+  "tokens": {
+    "item.surface": "--color-surface + --border-width-hairline --color-border + --radius-md",
+    "item.border.hover": "color-mix(in oklch, --color-primary 30%, --color-border) on hover / focus-within",
+    "trigger.padding-block": "--space-sm",
+    "trigger.padding-inline": "--space-md",
+    "trigger.font": "--font-size-md + --font-weight-semibold, --color-text",
+    "trigger.hover": "a11y.state-background(hover, --color-primary)",
+    "trigger.focus": "a11y.focus-ring on :focus-visible",
+    "chevron": "rotated border corner (--border-width-thin currentColor), flips 180deg via rotate on [open]",
+    "panel.color": "--color-text-muted",
+    "panel.padding": "--space-md inline + block-end",
+    "gap.items": "--space-sm (Close Friends — items in a list)",
+    "gap.trigger": "--space-sm (title ↔ chevron)",
+    "motion.chevron": "rotate --motion-duration-normal --motion-easing-standard (motion-safe)",
+    "motion.border": "--motion-transition-border (motion-safe)"
+  },
+
+  "spacing": {
+    "items-gap": "--space-sm (Close Friends — items in a list)",
+    "trigger-inline": "--space-md (comfortable tap target inset)",
+    "title-to-chevron": "--space-sm (Close Friends — label and disclosure affordance)",
+    "panel-inset": "--space-md (Friends — the answer is a distinct block under the trigger)"
+  },
+
+  "designGuidance": {
+    "surface": "Each item is a bordered --color-surface card with a hairline and --radius-md. The whole list reads as a stack of peers separated by --space-sm. No shadows — depth comes from the border and the open/closed affordance, not elevation.",
+    "depth": "Flat by design. The only motion is the chevron rotation and a border-color tint on hover/focus-within, both motion-safe wrapped so prefers-reduced-motion zeroes them.",
+    "borders": "Hairline --color-border at rest; on hover or focus-within the border tints toward --color-primary (30% mix) to signal interactivity. Forced-colors mode draws a 1px ButtonText border.",
+    "interactivity": "Interaction is entirely native: <summary> is a real disclosure control with built-in Tab focus, Enter/Space activation, and correct AT semantics. Do NOT add role='button' or aria-expanded — the native elements already expose the right state. The custom chevron replaces the default triangle (list-style: none + ::-webkit-details-marker hidden) purely for visual polish.",
+    "bestPractices": [
+      "Reach for 'single' mode when answers are long and only one should occupy the viewport at a time (classic FAQ); use 'multi' when users compare answers side by side.",
+      "Keep titles short and scannable — they render as the always-visible trigger.",
+      "Set defaultOpen to surface the most common question, but avoid opening several items in 'single' mode (the component clamps to the first).",
+      "For rich answers (lists, links, embedded components) project custom <details> children instead of the plain-text content prop.",
+      "Never wrap the trigger text in a heading for each item — repeated headings distort document outline; the native <summary> already conveys structure."
+    ]
+  },
+
+  "constraints": [
+    "Each item renders a native <details> containing a <summary> (trigger) and a .ui-accordion-panel (content) — accessible and usable with zero JavaScript",
+    "No ARIA attributes are added — native <details>/<summary> semantics are correct on their own",
+    "Single-open mode is a progressive enhancement: a toggle listener on each <details> closes open siblings; without JS the list degrades to independent multi-open",
+    "defaultOpen sets the open attribute at build time; in 'single' mode more than one index is clamped to the first",
+    "All CSS uses logical properties (inline/block) — RTL-safe",
+    "All transitions (chevron rotate, border tint) are wrapped in @include a11y.motion-safe",
+    "Forced-colors mode renders a 1px ButtonText border and ButtonText chevron",
+    "destroy() removes every toggle listener, disposes every reactive text effect, and empties the root"
+  ],
+
+  "a11y": {
+    "landmarks": [
+      "No landmark role — the accordion is a plain grouping of native disclosures. Wrap it in a labeled <section> (see FaqSection) when it needs a region name."
+    ],
+    "keyboard": {
+      "trigger": "Native <summary> receives Tab / Shift+Tab focus and toggles on Enter or Space — no custom key handling.",
+      "singleOpen": "Closing siblings happens on the toggle event, so keyboard-driven opens behave identically to pointer opens."
+    },
+    "focus": {
+      "visible": ":focus-visible on the <summary> paints the design-system focus ring via a11y.focus-ring."
+    },
+    "aria": {
+      "root": "<div class='ui-accordion'>",
+      "note": "Intentionally no aria-expanded / role=button — native <details>/<summary> already expose expanded/collapsed state to assistive technology."
+    },
+    "forcedColors": "forced-colors mode renders a 1px ButtonText border on each item and a ButtonText chevron so state stays visible without color.",
+    "motion": {
+      "reducedMotion": "Chevron rotation and border transition are wrapped in @include a11y.motion-safe — prefers-reduced-motion zeroes them. WCAG 2.3.3 satisfied."
+    }
+  },
+
+  "ai": {
+    "synonyms": [
+      "accordion",
+      "disclosure",
+      "expander",
+      "collapsible",
+      "collapse",
+      "details",
+      "expandable list",
+      "toggle list",
+      "show more"
+    ],
+    "avoid": [
+      "<div> with role='button' + aria-expanded and manual click handlers — use native <details>/<summary> via <Accordion>",
+      "Hand-rolled height animations that trap content from assistive tech — the native disclosure toggles content correctly",
+      "Wrapping each trigger in a heading — distorts the document outline"
+    ],
+    "patterns": [
+      "Basic multi-open: <Accordion items=\"items\"/>",
+      "Single-open FAQ: <Accordion mode=\"'single'\" items=\"faqs\" defaultOpen=\"0\"/>",
+      "First item open: <Accordion items=\"items\" defaultOpen=\"0\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-accordion",
+      "title": "Multi-open disclosure list",
+      "pithy": "<Accordion items=\"items\"/>",
+      "assertions": [
+        "renders a .ui-accordion root",
+        "one <details> per item",
+        "each <details> has a <summary> trigger",
+        "items open independently"
+      ]
+    },
+    {
+      "id": "single-open-accordion",
+      "title": "Single-open accordion",
+      "pithy": "<Accordion mode=\"'single'\" items=\"items\" defaultOpen=\"0\"/>",
+      "assertions": [
+        "first item starts open",
+        "opening one item closes the others"
+      ]
+    }
+  ]
+}

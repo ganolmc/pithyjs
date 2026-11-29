@@ -1,0 +1,443 @@
+/// Component Border Utilities
+/// Pre-built border configurations for common UI components
+/// Apply complete border styling with a single class
+///
+/// These utilities bundle border, radius, shadow, and state styles
+/// into single classes for rapid prototyping and consistent components.
+///
+/// @group borders
+/// @requires {function} border - Provides semantic border CSS var()
+/// @requires {function} border-width - Provides width CSS var() with fallbacks
+/// @requires {function} ring - Provides ring box-shadow
+///
+/// @example scss - Button usage
+///   <button class="u-cb-button">Button with complete border styling</button>
+///
+/// @example scss - Input usage
+///   <input class="u-cb-input">Input with all state styles</input>
+///
+/// @example scss - Card usage
+///   <div class="u-cb-card">Card with border and shadow</div>
+
+@use 'sass:map';
+@use 'tokens' as *;
+
+// ============================================
+// Configuration
+// ============================================
+
+// Common transition for all component borders (uses motion tokens with fallbacks)
+$_cb-transition:
+  var(
+    --motion-transition-border,
+    border-color var(--motion-duration-fast, 150ms)
+      var(--motion-easing-standard, ease)
+  ),
+  var(
+    --motion-transition-shadow,
+    box-shadow var(--motion-duration-normal, 150ms)
+      var(--motion-easing-standard, ease)
+  );
+
+// ============================================
+// Internal Mixins
+// ============================================
+
+/// Table base styles mixin
+/// @access private
+@mixin _cb-table-base {
+  border: border(divider);
+  border-radius: var(--radius-md, 6px);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+
+  th,
+  td {
+    border-bottom: border(divider);
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+/// Chip base styles mixin
+/// @access private
+@mixin _cb-chip-base {
+  border: border-width(hairline) solid var(--color-border);
+  border-radius: var(--radius-pill, 9999px);
+  transition:
+    $_cb-transition,
+    background-color 0.15s ease;
+
+  &:hover {
+    background: var(--color-surface-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: border(focus-ring);
+    outline-offset: 2px;
+  }
+
+  &[aria-selected='true'],
+  &.is-selected {
+    border-color: var(--color-primary);
+    background: var(--color-surface-variant-selected);
+  }
+}
+
+// ============================================
+// Button Component Borders
+// ============================================
+
+/// Button component border bundle
+/// Includes: border, radius, and focus ring on focus
+.u-cb-button {
+  border: border(control);
+  border-radius: var(--radius-md, 6px);
+  transition: $_cb-transition;
+
+  &:hover {
+    border: border(control-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    border: border(control-focus);
+    outline: none;
+    box-shadow: ring();
+  }
+
+  &:active {
+    border: border(control-focus);
+  }
+
+  &:disabled,
+  &[disabled] {
+    border: border(control-disabled);
+    pointer-events: none;
+  }
+}
+
+/// Button with no border (ghost style)
+.u-cb-button-ghost {
+  border: border-width(hairline) solid transparent;
+  border-radius: var(--radius-md, 6px);
+  transition: $_cb-transition;
+
+  &:hover {
+    border: border(control-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: ring();
+  }
+}
+
+// ============================================
+// Input Component Borders
+// ============================================
+
+/// Input component border bundle
+/// Includes: border, radius, focus styling, and validation states
+.u-cb-input {
+  border: border(control);
+  border-radius: var(--radius-md, 6px);
+  transition: $_cb-transition;
+
+  &:hover:not(:disabled):not([disabled]) {
+    border: border(control-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    border: border(control-focus);
+    outline: none;
+    box-shadow: ring();
+  }
+
+  &:disabled,
+  &[disabled] {
+    border: border(control-disabled);
+  }
+
+  &[aria-invalid='true'],
+  &.is-error {
+    border: border(error);
+
+    &:focus,
+    &:focus-visible {
+      --ring-color: var(--color-danger);
+    }
+  }
+
+  &.is-success {
+    border: border(success);
+
+    &:focus,
+    &:focus-visible {
+      --ring-color: var(--color-success);
+    }
+  }
+}
+
+// ============================================
+// Card Component Borders
+// ============================================
+
+/// Card component border bundle
+/// Includes: border, radius, and subtle shadow
+.u-cb-card {
+  border: border(card);
+  border-radius: var(--radius-lg, 8px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+
+  &:hover {
+    box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
+  }
+}
+
+/// Interactive card (clickable)
+.u-cb-card-interactive {
+  border: border(card);
+  border-radius: var(--radius-lg, 8px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  cursor: pointer;
+  transition:
+    $_cb-transition,
+    transform 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
+    transform: translateY(-1px);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: border(focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+/// Flat card (no shadow)
+.u-cb-card-flat {
+  border: border(card);
+  border-radius: var(--radius-lg, 8px);
+}
+
+// ============================================
+// Modal Component Borders
+// ============================================
+
+/// Modal component border bundle
+/// Includes: border, larger radius, and prominent shadow
+.u-cb-modal {
+  border: border(card);
+  border-radius: var(--radius-xl, 12px);
+  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
+}
+
+// ============================================
+// Dropdown Component Borders
+// ============================================
+
+/// Dropdown/menu component border bundle
+/// Includes: border, radius, and elevation shadow
+.u-cb-dropdown {
+  border: border(card);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1));
+}
+
+// ============================================
+// Tab Component Borders
+// ============================================
+
+/// Tab component border bundle
+/// Includes: subtle border with active indicator
+.u-cb-tab {
+  border: none;
+  border-radius: var(--radius-md, 6px) var(--radius-md, 6px) 0 0;
+  transition: $_cb-transition;
+
+  &:hover {
+    background: var(--color-surface-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: border(focus-ring);
+    outline-offset: -2px;
+  }
+
+  &[aria-selected='true'],
+  &.is-active {
+    box-shadow: inset 0 calc(-1 * border-width(thin)) 0 var(--color-primary);
+  }
+}
+
+/// Tab panel container
+.u-cb-tab-panel {
+  border: border(card);
+  border-radius: 0 0 var(--radius-md, 6px) var(--radius-md, 6px);
+  border-top: none;
+}
+
+// ============================================
+// Badge Component Borders
+// ============================================
+
+/// Badge component border bundle
+/// Includes: thin border with full radius (pill shape)
+.u-cb-badge {
+  border: border-width(hairline) solid var(--color-border);
+  border-radius: var(--radius-pill, 9999px);
+}
+
+/// Badge variants
+.u-cb-badge-primary {
+  border: border-width(hairline) solid var(--color-primary);
+}
+
+.u-cb-badge-success {
+  border: border-width(hairline) solid var(--color-success);
+}
+
+.u-cb-badge-warning {
+  border: border-width(hairline) solid var(--color-warning);
+}
+
+.u-cb-badge-danger {
+  border: border-width(hairline) solid var(--color-danger);
+}
+
+.u-cb-badge-info {
+  border: border-width(hairline) solid var(--color-info);
+}
+
+// ============================================
+// Alert Component Borders
+// ============================================
+
+/// Alert component border bundle
+/// Includes: border, radius, and left accent border for state
+.u-cb-alert {
+  border: border(card);
+  border-radius: var(--radius-md, 6px);
+}
+
+/// Alert with error/danger state
+.u-cb-alert-danger {
+  border: border(error);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: inset border-width(thick) 0 0 var(--color-danger);
+}
+
+/// Alert with success state
+.u-cb-alert-success {
+  border: border(success);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: inset border-width(thick) 0 0 var(--color-success);
+}
+
+/// Alert with warning state
+.u-cb-alert-warning {
+  border: border(warning);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: inset border-width(thick) 0 0 var(--color-warning);
+}
+
+/// Alert with info state
+.u-cb-alert-info {
+  border: border(info);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: inset border-width(thick) 0 0 var(--color-info);
+}
+
+// ============================================
+// Table Component Borders
+// ============================================
+
+/// Table component border bundle
+/// Includes: outer border and cell dividers
+.u-cb-table {
+  @include _cb-table-base;
+}
+
+/// Table with striped rows
+.u-cb-table-striped {
+  @include _cb-table-base;
+
+  tbody tr:nth-child(odd) {
+    // A zebra stripe must be a barely-there tint of the surface it sits on, not a
+    // different surface token: `--color-surface-variant` is chroma 0.02 at hue 250,
+    // which reads as a distinctly BLUE band in light mode — far stronger than the
+    // `rgba(0, 0, 0, 0.02)` this replaced.
+    //
+    // `in oklab`, NOT `in oklch`: this tints an opaque surface, and oklch
+    // interpolates hue polarly, dragging every mix toward red. (The `in oklch` on
+    // the input/textarea success LABEL is correct and deliberate — that is a text
+    // colour, not a surface tint.)
+    background: color-mix(in oklab, var(--color-text) 3%, var(--color-surface));
+  }
+}
+
+// ============================================
+// Chip Component Borders
+// ============================================
+
+/// Chip/tag component border bundle
+/// Includes: border, full radius, and interactive states
+.u-cb-chip {
+  @include _cb-chip-base;
+}
+
+/// Chip that can be removed/deleted
+.u-cb-chip-removable {
+  @include _cb-chip-base;
+
+  &:hover {
+    border-color: var(--color-danger);
+  }
+}
+
+// ============================================
+// Tooltip Component Borders
+// ============================================
+
+/// Tooltip component border bundle
+.u-cb-tooltip {
+  border: border-width(hairline) solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
+}
+
+// ============================================
+// Popover Component Borders
+// ============================================
+
+/// Popover component border bundle
+.u-cb-popover {
+  border: border(card);
+  border-radius: var(--radius-lg, 8px);
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1));
+}
+
+// ============================================
+// Avatar Component Borders
+// ============================================
+
+/// Avatar component border bundle
+.u-cb-avatar {
+  border: border-width(medium) solid var(--color-surface);
+  border-radius: var(--radius-pill, 9999px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+}

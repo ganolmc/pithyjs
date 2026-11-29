@@ -1,0 +1,136 @@
+{
+  "kind": "component",
+  "id": "ui.icon",
+  "name": "Icon",
+  "displayName": "Icon",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "shapes",
+  "bidi": true,
+  "description": "Inline icon wrapper with accessible sizing and labelling. Renders children (inline SVG or icon markup) inside a <span> with design-system icon size tokens and proper ARIA attributes. Discriminated union enforces label when not decorative.",
+
+  "props": [
+    {
+      "name": "name",
+      "reactive": true,
+      "label": "Icon name",
+      "editor": { "type": "icon" },
+      "placeholder": "sparkles",
+      "type": "string | Signal<string>",
+      "required": false,
+      "description": "Icon identifier — sets data-icon attribute and resolves SVG from sprite registry. Pass a function (e.g. () => signal()) for reactive icon swapping; the SVG re-mounts only when the resolved name changes."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["xs", "sm", "md", "lg", "xl", "xxl"],
+      "default": "md",
+      "description": "Icon size — maps to --icon-size-* design tokens via u-icon-* utility classes"
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "text",
+        "text-muted",
+        "text-inverse",
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "description": "Icon color — maps to --color-* design tokens. Defaults to undefined (inherits via currentColor)."
+    },
+    {
+      "name": "decorative",
+      "label": "Decorative",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the icon is purely decorative — hides from assistive tech when true"
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Accessible label — required when decorative is false. TypeScript enforces via discriminated union."
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "size": "--icon-size-{size} (via u-icon-{size})",
+    "color": "--color-{color} (via data-color attribute)"
+  },
+
+  "spacing": {
+    "icon-to-label": "--space-xs (lovers — icon and label are inseparable)"
+  },
+
+  "constraints": [
+    "label is required when decorative is false — enforced at TypeScript level via discriminated union",
+    "color defaults to undefined (inherits currentColor) — differs from Text/Heading which default to 'text'",
+    "name sets data-icon attribute and resolves SVG from icon sprite registry via <svg><use href='sprite.svg#name'/></svg> when no children are provided (this is the runtime output; static export rewrites it post-hoc to a document-local <use href='#pithy-icon-name'> and inlines the symbol, so the exported markup differs from what the component emits)",
+    "Children take precedence over registry (explicit inline SVG always wins over sprite resolution); reactive name is ignored when children are present",
+    "Reactive name (function) only re-mounts the SVG when the resolved name actually changes; identical re-runs are a no-op. The effect is disposed on destroy().",
+    "Missing icon names render a placeholder (dashed circle + '?') with data-icon-missing attribute and DEV console warning"
+  ],
+
+  "a11y": [
+    "Semantic icons: role='img' + aria-label from label prop",
+    "Decorative icons: aria-hidden='true' + role='none' — completely hidden from assistive tech",
+    "If decorative=false and label is empty, role='img' is intentionally skipped to avoid broken ARIA state",
+    "DEV warning when semantic icon missing label, or decorative icon has unused label"
+  ],
+
+  "ai": {
+    "synonyms": ["icon", "svg icon", "inline icon", "glyph", "symbol"],
+    "avoid": [
+      "img tag for icons — use <Icon> with inline SVG",
+      "aria-hidden on semantic icons — use decorative prop",
+      "hardcoded icon sizes — use size prop"
+    ],
+    "patterns": [
+      "Semantic icon (inline SVG): <Icon label=\"'Search'\" size=\"'lg'\"><svg>...</svg></Icon>",
+      "Semantic icon (sprite): <Icon label=\"'Search'\" name=\"'search'\" size=\"'lg'\" />",
+      "Decorative icon: <Icon decorative=\"true\" size=\"'sm'\" name=\"'sparkle'\" />",
+      "Colored icon: <Icon label=\"'Warning'\" color=\"'warning'\" name=\"'alert'\" />",
+      "Reactive icon: <Icon decorative=\"true\" name=\"() => revealed() ? 'eye-off' : 'eye'\" />"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "semantic",
+      "title": "Semantic icon with label",
+      "pithy": "<Icon label=\"'Search'\"><svg viewBox=\"0 0 24 24\"><path d=\"M...\"/></svg></Icon>",
+      "assertions": ["role='img'", "aria-label='Search'", "has ui-icon class"]
+    },
+    {
+      "id": "decorative",
+      "title": "Decorative icon",
+      "pithy": "<Icon decorative=\"true\" size=\"'sm'\"><svg viewBox=\"0 0 24 24\"><path d=\"M...\"/></svg></Icon>",
+      "assertions": ["aria-hidden='true'", "role='none'", "has u-icon-sm class"]
+    },
+    {
+      "id": "reactive-name",
+      "title": "Reactive icon driven by a signal",
+      "pithy": "<Icon decorative=\"true\" name=\"() => revealed() ? 'eye-off' : 'eye'\" />",
+      "assertions": [
+        "data-icon swaps when signal changes",
+        "the inline <svg> is replaced \u2014 a sprite <use href> only when a sprite registers both names",
+        "no SVG rebuild when signal fires with same value",
+        "effect disposed on destroy()"
+      ]
+    }
+  ]
+}

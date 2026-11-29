@@ -1,0 +1,116 @@
+{
+  "kind": "component",
+  "id": "ui.form-field",
+  "name": "FormField",
+  "displayName": "Form Field",
+  "version": "0.1.0",
+  "level": "molecule",
+  "domain": "forms",
+  "icon": "form-input",
+  "bidi": true,
+  "description": "Form field molecule — wraps a form atom (Input, Select, Textarea) with a visible label and optional required asterisk indicator. Provides label-to-input association via <label for>.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Field label",
+      "description": "Visible label text displayed above the input"
+    },
+    {
+      "name": "required",
+      "label": "Required",
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the field is required — shows red asterisk indicator after label"
+    },
+    {
+      "name": "inputId",
+      "label": "Input ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit input ID — passed to <label for> and should match child input's id prop. Auto-generated if omitted."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — matches label font to input size via shared control-font-sizes"
+    }
+  ],
+
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "gap.label-to-input": "--space-sm (close friends)",
+    "text.label": "--color-text, --font-weight-medium",
+    "text.required": "--color-danger, --font-weight-bold",
+    "font-size": "shared.$control-font-sizes per size"
+  },
+
+  "spacing": {
+    "internal": {
+      "label-to-input": { "relationship": "close_friends", "token": "sm" },
+      "label-to-asterisk": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Label is required — every form field needs a visible label",
+    "Required asterisk is aria-hidden (label text conveys required status via aria-required on the input)",
+    "Child input must receive the same id via its id prop for label association",
+    "Uses shared $control-font-sizes map for consistent sizing across form atoms"
+  ],
+
+  "a11y": [
+    "Visible <label for='...'> provides accessible name for the input",
+    "Required asterisk has aria-hidden='true' — decorative, input's aria-required conveys state",
+    "Label is clickable — focuses the associated input"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "form field",
+      "field wrapper",
+      "label wrapper",
+      "form group",
+      "field group"
+    ],
+    "avoid": [
+      "Wrapping input without matching id — label association will break",
+      "Using FormField with floatingLabel Input — redundant visible labels"
+    ],
+    "patterns": [
+      "Basic: <FormField label=\"'Email'\"><Input label=\"'Email'\" type=\"'email'\" /></FormField>",
+      "Required: <FormField label=\"'Email'\" required=\"true\"><Input label=\"'Email'\" required=\"true\" /></FormField>",
+      "With helper: <FormField label=\"'Email'\"><Input label=\"'Email'\" helperText=\"'We will never share it'\" /></FormField>",
+      "With error: <FormField label=\"'Email'\"><Input label=\"'Email'\" error=\"hasError\" errorMessage=\"'Invalid'\" /></FormField>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic form field",
+      "pithy": "<FormField label=\"'Email'\"><Input label=\"'Email'\" type=\"'email'\" /></FormField>",
+      "assertions": ["visible label", "label for matches input id"]
+    },
+    {
+      "id": "required",
+      "title": "Required field with asterisk",
+      "pithy": "<FormField label=\"'Email'\" required=\"true\"><Input label=\"'Email'\" required=\"true\" /></FormField>",
+      "assertions": ["asterisk visible", "asterisk aria-hidden"]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No background — transparent wrapper, label inherits text color.",
+    "borders": "No borders — the child input handles its own border styling.",
+    "interactivity": "Label click focuses the associated input. Required asterisk is purely visual.",
+    "bestPractices": "Always pair FormField with Input's label prop (for aria-label fallback). Don't combine with floatingLabel — use one or the other. Pass the same id to both FormField.inputId and Input.id for label association."
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "kind": "component",
+  "id": "ui.slider",
+  "name": "Slider",
+  "displayName": "Slider",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "forms",
+  "icon": "sliders-horizontal",
+  "bidi": true,
+  "description": "Range slider atom built on a native <input type='range'>, so the slider role and keyboard (arrows, Page Up/Down, Home/End) come from the browser. Tokenised custom track and thumb with a filled portion, optional visible label and value readout, a formatter for the readout and aria-valuetext, error/success states, helper/error text and full a11y wiring.",
+
+  "props": [
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit input ID — overrides the auto-generated ID."
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Input name attribute for form submission."
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Volume",
+      "description": "Accessible label — aria-label on the input, or visible <label for> text when showLabel is true. Always required."
+    },
+    {
+      "name": "value",
+      "reactive": true,
+      "label": "Value",
+      "editor": { "type": "number" },
+      "type": "number | Signal<number>",
+      "description": "Current value — static number or signal accessor for a controlled slider. A drag is only overwritten when the accessor's value changes. A numeric string is parsed as a number."
+    },
+    {
+      "name": "min",
+      "label": "Min",
+      "editor": { "type": "number" },
+      "type": "number",
+      "default": 0,
+      "description": "Lowest value."
+    },
+    {
+      "name": "max",
+      "label": "Max",
+      "editor": { "type": "number" },
+      "type": "number",
+      "default": 100,
+      "description": "Highest value."
+    },
+    {
+      "name": "step",
+      "label": "Step",
+      "editor": { "type": "number" },
+      "type": "number",
+      "default": 1,
+      "description": "Step between values."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — drives the thumb size, track thickness and control row height."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "default": "primary",
+      "description": "Semantic color of the filled track and thumb. Error and success override it."
+    },
+    {
+      "name": "showLabel",
+      "label": "Show label",
+      "type": "boolean",
+      "default": false,
+      "description": "Render the label as a visible <label for> before the track instead of aria-label."
+    },
+    {
+      "name": "showValue",
+      "label": "Show value",
+      "type": "boolean",
+      "default": false,
+      "description": "Render a value readout after the track. It is aria-hidden: the input already exposes its value."
+    },
+    {
+      "name": "formatValue",
+      "type": "(value: number) => string",
+      "description": "Formats the readout and sets aria-valuetext. Without it the readout is the plain number and no aria-valuetext is set."
+    },
+    {
+      "name": "disabled",
+      "label": "Disabled",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Disabled state — uses the native disabled attribute."
+    },
+    {
+      "name": "error",
+      "label": "Error",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual error state — sets aria-invalid, danger-colored fill and thumb, shake on transition."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "editor": { "tab": "settings" },
+      "type": "string | Signal<string>",
+      "description": "Error message shown below the slider when error is truthy. Linked via aria-describedby with role='alert'."
+    },
+    {
+      "name": "helperText",
+      "label": "Helper text",
+      "type": "string",
+      "description": "Persistent hint text below the slider. Hidden while an error message is visible."
+    },
+    {
+      "name": "success",
+      "label": "Success",
+      "editor": { "tab": "settings" },
+      "type": "boolean | Signal<boolean>",
+      "default": false,
+      "description": "Visual success state — success-colored fill and thumb. Error takes precedence."
+    },
+    {
+      "name": "onInput",
+      "type": "(value: number, e: Event) => void",
+      "description": "Fires on every move with the current value as a number. Also fires after a form reset that changes the value, with a 'reset' Event."
+    },
+    {
+      "name": "onChange",
+      "type": "(value: number, e: Event) => void",
+      "description": "Fires when the user commits a value (pointer release, key press), and after a form reset that changes the value, with a 'reset' Event."
+    }
+  ],
+
+  "events": ["input", "change"],
+  "slots": [],
+
+  "tokens": {
+    "track.size": "--space-xs (sm/md), calc(--space-xs * 1.5) (lg)",
+    "track.rest": "color-mix(in oklch, --color-border 80%, --color-text) — ≥3:1 against the surface, as Toggle's track border",
+    "track.fill": "--_slider-color up to --_slider-fill (set from JS as a percentage)",
+    "track.radius": "--radius-pill",
+    "thumb.size.sm": "calc(var(--font-size-xs) * 1.25)",
+    "thumb.size.md": "calc(var(--font-size-sm) * 1.25)",
+    "thumb.size.lg": "calc(var(--font-size-body) * 1.25)",
+    "thumb.bg": "--_slider-color → --color-{color}, --color-danger (error), --color-success (success)",
+    "thumb.border": "--border-width-medium solid --color-surface",
+    "thumb.radius": "50%",
+    "thumb.shadow": "--shadow-sm, plus a --space-xs halo at --state-hover-opacity / --state-pressed-opacity",
+    "label.font": "--font-family-mono at --font-size-xs, --color-text-muted",
+    "value.color": "--color-text, tabular numerals",
+    "focus.ring": "a11y.focus-ring values on the thumb under :focus-visible, composed with the halo; --ring-color follows --_slider-color",
+    "disabled.opacity": "--state-disabled-opacity",
+    "hit-target": "input min-block-size 1.5rem (WCAG 2.5.8, 24px)",
+    "shake.animation": "ui-form-shake"
+  },
+
+  "spacing": {
+    "internal": {
+      "label-to-track": { "relationship": "close-friends", "token": "sm" },
+      "track-to-value": { "relationship": "close-friends", "token": "sm" }
+    },
+    "external": {
+      "wrapper-to-helper": { "relationship": "lovers", "token": "xs" },
+      "wrapper-to-error": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Never use raw hex colors — use design system tokens",
+    "Use logical CSS properties only",
+    "All transitions wrapped in @include a11y.motion-safe",
+    "Native <input type='range'> — never a div with role='slider'",
+    "Each engine's track/thumb pseudo-elements in their own rule — a selector list mixing ::-webkit-* and ::-moz-* is dropped by both engines",
+    "The WebKit fill gradient is flipped under :dir(rtl); Gecko uses ::-moz-range-progress",
+    "Forced-colors mode reverts to native rendering (appearance: auto)",
+    "Label prop is required",
+    "Callbacks receive numbers (valueAsNumber), never strings",
+    "A hidden, nameless <output> detects form resets, so each Slider adds one entry to form.elements and form.length (nothing to FormData)",
+    "No validation logic — error/success props are visual only",
+    "readonly, required and loading are not supported: a native range ignores them and aria-required is not allowed on the slider role",
+    "SliderProps extends Omit<FormControlBaseProps, 'readonly' | 'required' | 'loading'>"
+  ],
+
+  "a11y": [
+    "Native <input type='range'> — slider role, arrows / Page Up / Page Down / Home / End from the browser",
+    "aria-label carries the label by default; inside FormField the field's <label for> replaces it",
+    "showLabel renders a visible <label for> instead",
+    "formatValue sets aria-valuetext so the announced value matches the readout",
+    "The value readout is aria-hidden — the input already exposes its value",
+    "aria-invalid='true' when error is truthy",
+    "aria-describedby dynamically updated for helper/error",
+    "Error message has role='alert'",
+    "Focus ring on the thumb under :focus-visible, kept under hover and press; follows color, error and success",
+    "Input box is at least 24px tall (WCAG 2.5.8 target size)",
+    "Forced-colors: native rendering with system colors, and a Highlight outline on the focused input",
+    "Halo transition and error shake respect prefers-reduced-motion"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "range",
+      "range slider",
+      "range input",
+      "fader",
+      "value slider",
+      "track bar"
+    ],
+    "avoid": [
+      "div with role='slider' — use the native input via <Slider>",
+      "raw color values for track / thumb — use the color prop",
+      "string values in onInput — the value is already a number",
+      "Slider without a label prop",
+      "Slider for a choice between a few named options — use SegmentedControl or RadioGroup"
+    ],
+    "patterns": [
+      "Basic: <Slider label=\"'Volume'\" />",
+      "Range and step: <Slider label=\"'Hue'\" min=\"0\" max=\"360\" step=\"1\" value=\"250\" />",
+      "Controlled: <Slider label=\"'Lightness'\" value=\"lightness\" onInput=\"setLightness\" />",
+      "Visible label and readout: <Slider label=\"'L'\" showLabel=\"true\" showValue=\"true\" />",
+      "Color: <Slider label=\"'Danger hue'\" color=\"'danger'\" />",
+      "Disabled: <Slider label=\"'Locked'\" disabled=\"true\" />"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic slider",
+      "pithy": "<Slider label=\"'Volume'\" />",
+      "assertions": [
+        "renders <input type='range'>",
+        "aria-label='Volume'",
+        "min=0 max=100 step=1",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "range",
+      "title": "Custom range and step",
+      "pithy": "<Slider label=\"'Chroma'\" min=\"20\" max=\"220\" step=\"5\" value=\"160\" />",
+      "assertions": ["input.min === '20'", "input.valueAsNumber === 160"]
+    },
+    {
+      "id": "readout",
+      "title": "Visible label and value readout",
+      "pithy": "<Slider label=\"'Hue'\" min=\"0\" max=\"360\" value=\"250\" showLabel=\"true\" showValue=\"true\" />",
+      "assertions": [
+        "<label for> names the input",
+        "readout shows 250",
+        "readout is aria-hidden"
+      ]
+    },
+    {
+      "id": "color",
+      "title": "Semantic color",
+      "pithy": "<Slider label=\"'Danger hue'\" color=\"'danger'\" value=\"25\" />",
+      "assertions": ["data-color='danger' on wrapper"]
+    },
+    {
+      "id": "disabled",
+      "title": "Disabled slider",
+      "pithy": "<Slider label=\"'Locked'\" disabled=\"true\" value=\"40\" />",
+      "assertions": ["input.disabled === true", "data-disabled on wrapper"]
+    },
+    {
+      "id": "helper",
+      "title": "With helper text",
+      "pithy": "<Slider label=\"'Opacity'\" helperText=\"'Applies to the whole layer'\" />",
+      "assertions": ["helper text visible", "aria-describedby set"]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "Unfilled track uses a strengthened border color (border 80% / text) so it holds ≥3:1 against the surface. The filled portion and thumb share --_slider-color, which follows the color prop and is overridden by error/success.",
+    "depth": "Thumb carries --shadow-sm and a --color-surface border so it separates from the filled track. Focus ring sits on the thumb.",
+    "borders": "No border on the track — the thin pill shape reads on its own. Thumb is a circle.",
+    "interactivity": "Hover adds a soft halo around the thumb at --state-hover-opacity; press deepens it to --state-pressed-opacity. Clicking anywhere on the track jumps the thumb. Error shakes on transition.",
+    "bestPractices": "Use Slider for a continuous or finely stepped number where the relative position matters (lightness, volume, opacity). Show the value when the exact number matters, and pass formatValue so the readout and the announced value agree. Use an Input of type number when users need to type an exact value."
+  }
+}

@@ -1,0 +1,104 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+/// All color tokens that should have utilities
+/// Auto-generated from tokens.json
+$color-tokens: (
+  // Surface/background colors
+  "bg",
+  "surface",
+  "surface-variant",
+  "surface-dim",
+  "surface-bright",
+  "overlay",
+  // Text colors
+  "text",
+  "text-muted",
+  "text-inverse",
+  // Brand colors
+  "primary",
+  "secondary",
+  "tertiary",
+  // Colors for content on brand backgrounds
+  "on-primary",
+  "on-secondary",
+  "on-tertiary",
+  "on-surface",
+  "on-surface-variant",
+  // Status/feedback colors
+  "success",
+  "info",
+  "warning",
+  "danger",
+  // Colors for content on status backgrounds
+  "on-success",
+  "on-info",
+  "on-warning",
+  "on-danger",
+  // Border and divider colors
+  "border",
+  "divider",
+  "focus-ring",
+  "on-focus-ring",
+  // Categorical data-visualisation slots — identity encoding only, no semantics. Fixed order; values are SOLVED per theme against its surfaces and brand hue. See src/colors/categorical.ts.
+  "categorical-1",
+  "categorical-2",
+  "categorical-3",
+  "categorical-4",
+  "categorical-5",
+  "categorical-6",
+) !default;
+
+/// Color tokens the .u-text-* utilities are generated for
+/// Categories with "textSafe": false in tokens.json are omitted
+/// NOT a claim that every member meets 4.5:1 as text — most are
+/// backgrounds. It is the list minus the categories that are
+/// solved to a non-text floor and so must not be offered as text.
+$text-color-tokens: (
+  // Surface/background colors
+  "bg",
+  "surface",
+  "surface-variant",
+  "surface-dim",
+  "surface-bright",
+  "overlay",
+  // Text colors
+  "text",
+  "text-muted",
+  "text-inverse",
+  // Brand colors
+  "primary",
+  "secondary",
+  "tertiary",
+  // Colors for content on brand backgrounds
+  "on-primary",
+  "on-secondary",
+  "on-tertiary",
+  "on-surface",
+  "on-surface-variant",
+  // Status/feedback colors
+  "success",
+  "info",
+  "warning",
+  "danger",
+  // Colors for content on status backgrounds
+  "on-success",
+  "on-info",
+  "on-warning",
+  "on-danger",
+  // Border and divider colors
+  "border",
+  "divider",
+  "focus-ring",
+  "on-focus-ring",
+) !default;
+
+/// Interactive state types
+/// Auto-generated from tokens.json
+$state-types: ("hover", "active", "selected", "disabled") !default;
+
+/// Tokens that have state variants
+/// Auto-generated from tokens.json
+$state-variant-tokens: ("primary", "secondary", "tertiary", "success", "info", "warning", "danger", "surface", "surface-variant") !default;

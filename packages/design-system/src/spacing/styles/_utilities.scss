@@ -1,0 +1,473 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.spacing.scss-utilities",
+///   "title": "Spacing SCSS Utilities",
+///   "category": "feature"
+/// }
+
+/// Spacing Utility Classes
+/// Utility classes for applying spacing tokens
+///
+/// These utilities use CSS custom properties from the spacing token system.
+/// Values automatically adapt when switching density presets.
+///
+/// @group spacing
+/// @requires {function} space - Provides spacing CSS var() with fallbacks
+/// @requires {function} space-neg - Provides negative spacing
+/// @requires {function} space-inline - Semantic inline spacing
+/// @requires {function} space-stack - Semantic stack spacing
+///
+/// @example scss - Size-based usage
+///   <div class="u-p-md">Medium padding all around</div>
+///   <div class="u-mt-lg">Large top margin</div>
+///
+/// @example scss - Semantic usage
+///   <div class="u-p-inset">Inset padding</div>
+///   <div class="u-gap-inline">Inline gap for flex/grid</div>
+
+@use 'sass:map';
+@use 'tokens' as *;
+
+// ============================================
+// Configuration
+// ============================================
+
+/// Spacing sizes mapped to space() function calls
+/// @type Map
+/// @access private
+$_spacing-sizes: (
+  0: 0,
+  xs: space(xs),
+  sm: space(sm),
+  md: space(md),
+  lg: space(lg),
+  xl: space(xl),
+);
+
+/// Negative spacing sizes for negative margins
+/// @type Map
+/// @access private
+$_spacing-sizes-neg: (
+  xs: space-neg(xs),
+  sm: space-neg(sm),
+  md: space-neg(md),
+  lg: space-neg(lg),
+);
+
+/// Semantic spacing values
+/// @type Map
+/// @access private
+$_semantic-spacing: (
+  inset: space-inset(),
+  squish: space-squish(),
+  stretch: space-stretch(),
+);
+
+/// Semantic gap values
+/// @type Map
+/// @access private
+$_semantic-gaps: (
+  inline: space-inline(),
+  stack: space-stack(),
+  gutter: space-gutter(),
+);
+
+/// Side configurations for directional utilities
+/// @type Map
+/// @access private
+$_spacing-sides: (
+  t: (
+    padding: padding-top,
+    margin: margin-top,
+  ),
+  r: (
+    padding: padding-right,
+    margin: margin-right,
+  ),
+  b: (
+    padding: padding-bottom,
+    margin: margin-bottom,
+  ),
+  l: (
+    padding: padding-left,
+    margin: margin-left,
+  ),
+);
+
+// ============================================
+// Padding Utilities - All Sides
+// ============================================
+
+/// Padding utilities apply padding to all four sides
+///
+/// Generated classes:
+///   .u-p-0, .u-p-xs, .u-p-sm, .u-p-md, .u-p-lg, .u-p-xl
+///
+/// @example html
+///   <div class="u-p-0">No padding</div>
+///   <div class="u-p-xs">Extra small padding</div>
+///   <div class="u-p-md">Medium padding</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-p-#{$size} {
+    padding: #{$value} !important;
+  }
+}
+
+/// Semantic padding utilities
+///
+/// Generated classes:
+///   .u-p-inset, .u-p-squish, .u-p-stretch
+///
+/// @example html
+///   <div class="u-p-inset">Equal padding (sm)</div>
+///   <div class="u-p-squish">Less vertical, more horizontal (sm lg)</div>
+///   <div class="u-p-stretch">More vertical, less horizontal (md sm)</div>
+
+@each $name, $value in $_semantic-spacing {
+  .u-p-#{$name} {
+    padding: #{$value} !important;
+  }
+}
+
+// ============================================
+// Padding Utilities - Directional
+// ============================================
+
+/// Side-specific padding utilities
+///
+/// Generated classes:
+///   .u-pt-0, .u-pt-xs, .u-pt-sm, .u-pt-md, .u-pt-lg, .u-pt-xl (top)
+///   .u-pr-0, .u-pr-xs, .u-pr-sm, .u-pr-md, .u-pr-lg, .u-pr-xl (right)
+///   .u-pb-0, .u-pb-xs, .u-pb-sm, .u-pb-md, .u-pb-lg, .u-pb-xl (bottom)
+///   .u-pl-0, .u-pl-xs, .u-pl-sm, .u-pl-md, .u-pl-lg, .u-pl-xl (left)
+///
+/// @example html
+///   <div class="u-pt-md">Medium top padding</div>
+///   <div class="u-pb-lg">Large bottom padding</div>
+
+@each $side, $props in $_spacing-sides {
+  @each $size, $value in $_spacing-sizes {
+    .u-p#{$side}-#{$size} {
+      #{map.get($props, padding)}: #{$value} !important;
+    }
+  }
+}
+
+// ============================================
+// Padding Utilities - Axis
+// ============================================
+
+/// Horizontal padding (left + right)
+///
+/// Generated classes:
+///   .u-px-0, .u-px-xs, .u-px-sm, .u-px-md, .u-px-lg, .u-px-xl
+///
+/// @example html
+///   <div class="u-px-md">Medium horizontal padding</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-px-#{$size} {
+    padding-left: #{$value} !important;
+    padding-right: #{$value} !important;
+  }
+}
+
+/// Vertical padding (top + bottom)
+///
+/// Generated classes:
+///   .u-py-0, .u-py-xs, .u-py-sm, .u-py-md, .u-py-lg, .u-py-xl
+///
+/// @example html
+///   <div class="u-py-lg">Large vertical padding</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-py-#{$size} {
+    padding-top: #{$value} !important;
+    padding-bottom: #{$value} !important;
+  }
+}
+
+// ============================================
+// Margin Utilities - All Sides
+// ============================================
+
+/// Margin utilities apply margin to all four sides
+///
+/// Generated classes:
+///   .u-m-0, .u-m-xs, .u-m-sm, .u-m-md, .u-m-lg, .u-m-xl, .u-m-auto
+///
+/// @example html
+///   <div class="u-m-0">No margin</div>
+///   <div class="u-m-auto">Auto margin (centering)</div>
+///   <div class="u-m-md">Medium margin</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-m-#{$size} {
+    margin: #{$value} !important;
+  }
+}
+
+.u-m-auto {
+  margin: auto !important;
+}
+
+// ============================================
+// Margin Utilities - Directional
+// ============================================
+
+/// Side-specific margin utilities
+///
+/// Generated classes:
+///   .u-mt-0, .u-mt-xs, .u-mt-sm, .u-mt-md, .u-mt-lg, .u-mt-xl, .u-mt-auto (top)
+///   .u-mr-0, .u-mr-xs, .u-mr-sm, .u-mr-md, .u-mr-lg, .u-mr-xl, .u-mr-auto (right)
+///   .u-mb-0, .u-mb-xs, .u-mb-sm, .u-mb-md, .u-mb-lg, .u-mb-xl, .u-mb-auto (bottom)
+///   .u-ml-0, .u-ml-xs, .u-ml-sm, .u-ml-md, .u-ml-lg, .u-ml-xl, .u-ml-auto (left)
+///
+/// @example html
+///   <div class="u-mt-lg">Large top margin</div>
+///   <div class="u-mb-sm">Small bottom margin</div>
+///   <div class="u-ml-auto">Push to right</div>
+
+@each $side, $props in $_spacing-sides {
+  @each $size, $value in $_spacing-sizes {
+    .u-m#{$side}-#{$size} {
+      #{map.get($props, margin)}: #{$value} !important;
+    }
+  }
+
+  // Auto margins per side
+  .u-m#{$side}-auto {
+    #{map.get($props, margin)}: auto !important;
+  }
+}
+
+// ============================================
+// Margin Utilities - Axis
+// ============================================
+
+/// Horizontal margin (left + right)
+///
+/// Generated classes:
+///   .u-mx-0, .u-mx-xs, .u-mx-sm, .u-mx-md, .u-mx-lg, .u-mx-xl, .u-mx-auto
+///
+/// @example html
+///   <div class="u-mx-auto">Centered horizontally</div>
+///   <div class="u-mx-lg">Large horizontal margin</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-mx-#{$size} {
+    margin-left: #{$value} !important;
+    margin-right: #{$value} !important;
+  }
+}
+
+.u-mx-auto {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/// Vertical margin (top + bottom)
+///
+/// Generated classes:
+///   .u-my-0, .u-my-xs, .u-my-sm, .u-my-md, .u-my-lg, .u-my-xl, .u-my-auto
+///
+/// @example html
+///   <div class="u-my-xl">Extra large vertical margin</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-my-#{$size} {
+    margin-top: #{$value} !important;
+    margin-bottom: #{$value} !important;
+  }
+}
+
+.u-my-auto {
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+}
+
+// ============================================
+// Negative Margin Utilities
+// ============================================
+
+/// Negative margins for overlap effects
+///
+/// Generated classes:
+///   .u-mt-xs-neg, .u-mt-sm-neg, .u-mt-md-neg, .u-mt-lg-neg (top)
+///   .u-mr-xs-neg, .u-mr-sm-neg, .u-mr-md-neg, .u-mr-lg-neg (right)
+///   .u-mb-xs-neg, .u-mb-sm-neg, .u-mb-md-neg, .u-mb-lg-neg (bottom)
+///   .u-ml-xs-neg, .u-ml-sm-neg, .u-ml-md-neg, .u-ml-lg-neg (left)
+///
+/// @example html
+///   <div class="u-mt-sm-neg">Negative small top margin</div>
+///   <div class="u-ml-md-neg">Negative medium left margin</div>
+
+@each $size, $value in $_spacing-sizes-neg {
+  .u-mt-#{$size}-neg {
+    margin-top: #{$value} !important;
+  }
+
+  .u-mr-#{$size}-neg {
+    margin-right: #{$value} !important;
+  }
+
+  .u-mb-#{$size}-neg {
+    margin-bottom: #{$value} !important;
+  }
+
+  .u-ml-#{$size}-neg {
+    margin-left: #{$value} !important;
+  }
+}
+
+// ============================================
+// Gap Utilities (Flexbox/Grid)
+// ============================================
+
+/// Gap utilities for flex and grid containers
+///
+/// Generated classes:
+///   .u-gap-0, .u-gap-xs, .u-gap-sm, .u-gap-md, .u-gap-lg, .u-gap-xl
+///
+/// @example html
+///   <div class="u-gap-md" style="display: flex;">Flex with medium gap</div>
+///   <div class="u-gap-lg" style="display: grid;">Grid with large gap</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-gap-#{$size} {
+    gap: #{$value} !important;
+  }
+}
+
+/// Semantic gap utilities
+///
+/// Generated classes:
+///   .u-gap-inline, .u-gap-stack, .u-gap-gutter
+///
+/// @example html
+///   <div class="u-gap-inline">Gap for inline elements (sm)</div>
+///   <div class="u-gap-stack">Gap for stacked elements (md)</div>
+///   <div class="u-gap-gutter">Gap for layout gutters (lg)</div>
+
+@each $name, $value in $_semantic-gaps {
+  .u-gap-#{$name} {
+    gap: #{$value} !important;
+  }
+}
+
+// ============================================
+// Row/Column Gap Utilities
+// ============================================
+
+/// Row gap (vertical spacing in grid/flex)
+///
+/// Generated classes:
+///   .u-row-gap-0, .u-row-gap-xs, .u-row-gap-sm, .u-row-gap-md, .u-row-gap-lg, .u-row-gap-xl
+///
+/// @example html
+///   <div class="u-row-gap-sm">Small vertical gap between rows</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-row-gap-#{$size} {
+    row-gap: #{$value} !important;
+  }
+}
+
+/// Column gap (horizontal spacing in grid/flex)
+///
+/// Generated classes:
+///   .u-col-gap-0, .u-col-gap-xs, .u-col-gap-sm, .u-col-gap-md, .u-col-gap-lg, .u-col-gap-xl
+///
+/// @example html
+///   <div class="u-col-gap-md">Medium horizontal gap between columns</div>
+
+@each $size, $value in $_spacing-sizes {
+  .u-col-gap-#{$size} {
+    column-gap: #{$value} !important;
+  }
+}
+
+// ============================================
+// Stack Utilities (Vertical Rhythm)
+// ============================================
+
+/// Apply consistent vertical spacing between direct children
+/// Uses the lobotomized owl selector (> * + *)
+///
+/// Generated classes:
+///   .u-stack-xs, .u-stack-sm, .u-stack-md, .u-stack-lg, .u-stack-xl, .u-stack
+///
+/// @example html
+///   <div class="u-stack-md">
+///     <p>First paragraph</p>
+///     <p>Second paragraph (has margin-top)</p>
+///   </div>
+
+@each $size, $value in $_spacing-sizes {
+  @if $size != 0 {
+    .u-stack-#{$size} > * + * {
+      margin-top: #{$value};
+    }
+  }
+}
+
+// Semantic stack (uses --space-stack)
+.u-stack > * + * {
+  margin-top: space-stack();
+}
+
+// ============================================
+// Inline Utilities (Horizontal Flow)
+// ============================================
+
+/// Apply consistent horizontal spacing between direct children
+///
+/// Generated classes:
+///   .u-inline-xs, .u-inline-sm, .u-inline-md, .u-inline-lg, .u-inline
+///
+/// @example html
+///   <div class="u-inline-sm">
+///     <button>Button 1</button>
+///     <button>Button 2 (has margin-left)</button>
+///   </div>
+
+@each $size, $value in $_spacing-sizes {
+  @if $size != 0 {
+    .u-inline-#{$size} > * + * {
+      margin-left: #{$value};
+    }
+  }
+}
+
+// Semantic inline (uses --space-inline)
+.u-inline > * + * {
+  margin-left: space-inline();
+}
+
+// ============================================
+// Section Utilities
+// ============================================
+
+/// Section spacing for page layout
+///
+/// Generated classes:
+///   .u-section, .u-section-top, .u-section-bottom
+///
+/// @example html
+///   <section class="u-section">Full section padding (xl top & bottom)</section>
+///   <section class="u-section-top">Top section padding only</section>
+///   <section class="u-section-bottom">Bottom section padding only</section>
+
+.u-section {
+  padding-top: space-section();
+  padding-bottom: space-section();
+}
+
+.u-section-top {
+  padding-top: space-section();
+}
+
+.u-section-bottom {
+  padding-bottom: space-section();
+}

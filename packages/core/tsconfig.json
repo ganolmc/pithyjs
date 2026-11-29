@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@pithyjs/core/*": ["./src/*"],
+      "@pithyjs/shared": ["../shared/src"],
+      "@pithyjs/design-system": ["../design-system/src"],
+      "@pithyjs/compiler": ["../compiler/dist"],
+      "@pithyjs/vite-plugin/*": ["../vite/src/*"],
+      "@pithyjs/signal/*": ["../signals/src"]
+    },
+    "types": ["vite/client"],
+    "skipLibCheck": true
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../shared" },
+    { "path": "../compiler" },
+    { "path": "../signals" },
+    { "path": "../design-system" }
+  ]
+}

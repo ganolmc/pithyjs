@@ -1,0 +1,204 @@
+/// CodeBlock component styles
+/// Docs-oriented syntax-highlighted code display.
+/// Supports Shiki dual-theme (github-light / github-dark) via CSS variables.
+/// Dark mode: `[data-theme='dark']` written by @pithyjs/design-system ThemeManager.
+///
+/// @group atoms/content
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+
+// ============================================================
+// Component custom properties
+// ============================================================
+
+.ui-code-block {
+  --_cb-bg: var(--color-surface-variant);
+  --_cb-border: var(--color-border);
+  --_cb-text: var(--color-text);
+  --_cb-text-muted: var(--color-text-muted);
+  --_cb-header-bg: var(--color-surface-dim);
+  --_cb-radius: var(--radius-md);
+  // Indent width for tab-indented source. Not a design token — there is no
+  // tab-size scale in the design system, and this is text-rendering behaviour
+  // like the neighbouring white-space/overflow rather than a typographic
+  // value. Declared once here so both <pre> rules share it and a consumer can
+  // override the indent width without restyling the component.
+  --_cb-tab-size: 2;
+  --_cb-line-highlight-bg: color-mix(
+    in oklch,
+    var(--color-primary) calc(var(--state-hover-opacity) * 150%),
+    transparent
+  );
+}
+
+// ============================================================
+// Root wrapper
+// ============================================================
+
+.ui-code-block {
+  display: block;
+  border-radius: var(--_cb-radius);
+  border: var(--border-width-thin) var(--border-style-solid) var(--_cb-border);
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  background-color: var(--_cb-bg);
+}
+
+// ============================================================
+// Header bar
+// ============================================================
+
+.ui-code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  background-color: var(--_cb-header-bg);
+  border-block-end: var(--border-width-hairline) var(--border-style-solid)
+    var(--_cb-border);
+}
+
+// Font size is set via the Text `size` prop, not here — the utility class
+// Text applies beats this component class, so a font-size here would be dead.
+.ui-code-block-label {
+  font-family: inherit;
+  color: var(--_cb-text-muted);
+  letter-spacing: map.get(typo.$letter-spacings, 'wider');
+}
+
+.ui-code-block-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+// ============================================================
+// Code body
+// ============================================================
+
+.ui-code-block-body {
+  position: relative;
+  overflow-inline: auto;
+}
+
+// Plaintext fallback <pre> (before Shiki loads)
+.ui-code-block-pre {
+  margin: 0;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm);
+  background: transparent;
+  color: var(--_cb-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: map.get(typo.$line-heights, 'relaxed');
+  tab-size: var(--_cb-tab-size);
+  white-space: pre;
+  overflow-inline: auto;
+}
+
+// Shiki-generated <pre> (its markup is moved into the fallback on resolve)
+// Shiki adds .shiki class to the <pre> it emits.
+// We scope under .ui-code-block to avoid leaking styles.
+.ui-code-block pre.shiki {
+  margin: 0;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: map.get(typo.$line-heights, 'relaxed');
+  tab-size: var(--_cb-tab-size);
+  overflow-inline: auto;
+}
+
+// Shiki emits inline --shiki-light and --shiki-dark vars on each token.
+// defaultColor: false means no color is set by default — we control it here.
+
+.ui-code-block pre.shiki,
+.ui-code-block pre.shiki code {
+  // Light mode: use --shiki-light vars
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg, transparent);
+}
+
+.ui-code-block pre.shiki span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style, inherit);
+  font-weight: var(--shiki-light-font-weight, inherit);
+  text-decoration: var(--shiki-light-text-decoration, inherit);
+}
+
+// Dark mode — [data-theme='dark'] is written by @pithyjs/design-system ThemeManager
+[data-theme='dark'] {
+  .ui-code-block pre.shiki,
+  .ui-code-block pre.shiki code {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg, transparent);
+  }
+
+  .ui-code-block pre.shiki span {
+    color: var(--shiki-dark);
+    font-style: var(--shiki-dark-font-style, inherit);
+    font-weight: var(--shiki-dark-font-weight, inherit);
+    text-decoration: var(--shiki-dark-text-decoration, inherit);
+  }
+}
+
+// Automatic dark mode via system preference — mirrors the selector in
+// @pithyjs/design-system/src/colors/_generated/_theme-dark.scss so Shiki tokens
+// activate whenever the OS is dark and no explicit data-theme is set to 'light'.
+// (That selector moved out of `styles/themes/_dark.scss`, which was deleted when
+// the theme blocks became generated from `default-theme.ts`.)
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    .ui-code-block pre.shiki,
+    .ui-code-block pre.shiki code {
+      color: var(--shiki-dark);
+      background-color: var(--shiki-dark-bg, transparent);
+    }
+
+    .ui-code-block pre.shiki span {
+      color: var(--shiki-dark);
+      font-style: var(--shiki-dark-font-style, inherit);
+      font-weight: var(--shiki-dark-font-weight, inherit);
+      text-decoration: var(--shiki-dark-text-decoration, inherit);
+    }
+  }
+}
+
+// ============================================================
+// Line highlighting (data-highlighted attribute set by transformer)
+// ============================================================
+
+.ui-code-block pre .line[data-highlighted] {
+  background-color: var(--_cb-line-highlight-bg);
+  display: block;
+  margin-inline: calc(-1 * var(--space-sm));
+  padding-inline: var(--space-sm);
+}
+
+// ============================================================
+// Transitions
+// ============================================================
+
+.ui-code-block {
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-background);
+  }
+}
+
+// ============================================================
+// Forced-colors (high-contrast mode)
+// ============================================================
+
+@include a11y.forced-colors {
+  .ui-code-block {
+    border: var(--border-width-thin) var(--border-style-solid) ButtonText;
+  }
+
+  .ui-code-block-header {
+    border-block-end-color: ButtonText;
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "items": [
+    {
+      "kind": "gotcha",
+      "rule": "An `html` template sees your module's variables only through the Vite plugin: add `htmlTransformPlugin()` (and `pithyPlugin()` for `.pithy` files) to `vite.config.ts`.",
+      "why": "Without it every name in the template is `undefined`; development logs `will be undefined unless injected by plugin` for each one.",
+      "example": "import { defineConfig } from 'vite';\nimport { htmlTransformPlugin, pithyPlugin, pithyRouter } from '@pithyjs/vite-plugin';\nimport { componentScopes } from '@pithyjs/ui-kit/compiler';\n\nexport default defineConfig({\n  plugins: [pithyPlugin(), htmlTransformPlugin({ componentScopes }), pithyRouter()],\n});",
+      "source": {
+        "file": "packages/core/src/runtime/html.ts",
+        "anchor": "will be undefined unless injected by plugin."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A production build compiles `html` templates ahead of time and leaves the runtime parser out; a template built from a string at runtime needs `await loadJITCompiler()` first.",
+      "source": {
+        "file": "packages/core/src/runtime/bootstrap.ts",
+        "anchor": "If your production app uses runtime `html()` templates,"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Only a PascalCase component tag can self-close; `<div />` or `<span />` is an open tag in HTML and swallows the siblings after it.",
+      "fix": "Write `<div></div>` for an empty element, and `<Badge text=\"'New'\" />` for a component.",
+      "source": {
+        "file": "packages/compiler/src/parse/parseTemplate.ts",
+        "anchor": "const open = /<([A-Z][A-Za-z0-9]*)/g;"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`{{ }}` in an attribute writes text; `[attr]=\"expr\"` writes a typed value.",
+      "why": "Inside `{{ }}`, `false` becomes `\"false\"` and `null` or `undefined` become `\"\"`, so `hidden=\"{{ open() }}\"` always hides: any text turns `hidden` on. A `[attr]` binding removes the attribute for `false`, `null` and `undefined`, except on `aria-*`, `contenteditable`, `draggable` and `spellcheck`, where it writes `\"true\"` or `\"false\"`.",
+      "fix": "Use `[hidden]=\"open()\"`, `[disabled]=\"busy()\"`, `[class.active]=\"on()\"`, `[style.color]=\"tone()\"` for anything that is not plain text.",
+      "source": {
+        "file": "packages/compiler/src/parse/attrInterpolation.ts",
+        "anchor": "writes text, and any text turns ${name} on, even \"false\". Use [${name}]."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`@for` loop variables are signals: `item()`, and the index you name, `i()`; `count()`, `first()`, `last()`, `even()` and `odd()` are also in scope. There is no `$index`.",
+      "why": "The grammar is `(item, i) of list()` or `item of list()`; writing `item.name` reads a property of the accessor function.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\nexport default function Todos() {\n  const todos = signal([{ id: 1, title: 'Ship it' }]);\n  return html`\n    <ul>\n      <li @for=\"(todo, i) of todos()\" track=\"todo.id\">\n        {{ i() + 1 }}/{{ count() }}: {{ todo().title }}\n      </li>\n    </ul>\n  `;\n}",
+      "source": {
+        "file": "packages/core/src/compile/forLoops/loopSignals.ts",
+        "anchor": "countVar = 'count',"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Inside `track`, the loop variable is the raw item (`track=\"todo.id\"`), not the accessor; without `track`, rows are keyed by index.",
+      "why": "Index keys rebuild or reuse the wrong rows when the list is reordered or filtered.",
+      "source": {
+        "file": "packages/core/src/compile/forLoops/loopHelpers.ts",
+        "anchor": "variable is the RAW item, not the accessor the loop body reads."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A row the list keeps is not rebuilt, so a component in it keeps the props it was given.",
+      "why": "Component props are read once. Development warns when a kept row shows a stale value.",
+      "fix": "Pass an accessor (`title=\"() => todo().title\"`) if the component accepts one, or use a `track` value that changes with the item.",
+      "source": {
+        "file": "packages/core/src/compile/binds/staleRowProps.ts",
+        "anchor": "reads this value once, and a list write kept the row."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`@for` cannot share an element with `@if`, `@else` or `@switch`; the other directive is ignored.",
+      "fix": "Put the condition on an element that wraps the loop, or on one inside it.",
+      "source": {
+        "file": "packages/compiler/src/structuralUtils.ts",
+        "anchor": "it cannot share an element with @for."
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`@switch` renders only its `@case` and `@default` children; any other child is dropped, and a `@case` without a `@switch` parent is dropped too, unless it is also an `@if` branch, where the `@if` wins.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\nexport default function Status() {\n  const mode = signal('view');\n  return html`\n    <div @switch=\"mode()\">\n      <p @case=\"'edit'\">Editing</p>\n      <p @default>Viewing</p>\n    </div>\n  `;\n}",
+      "source": {
+        "file": "packages/core/src/compile/bindSwitchCases.ts",
+        "anchor": "@switch renders only its @case/@default children"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "`@bind` takes the name of a writable signal in scope: `@bind=\"email\"`, not `@bind=\"email()\"` or `@bind=\"form.email\"`.",
+      "why": "Anything else, including a `computed()`, logs a warning and leaves the control unbound.",
+      "source": {
+        "file": "packages/core/src/compile/binds/bindDefaultTwoWay.ts",
+        "anchor": "must refer to a writable signal"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A `value` binding rewrites the field on every write, replacing what the user typed.",
+      "why": "An `@input` handler that parses, such as `n.set(Number($event.target.value))`, writes `0` back into a field the user just cleared.",
+      "fix": "For a numeric field the user edits, keep a string signal for the text and parse it where it is used. `@bind` does not help: on `type=\"number\"` it writes `Number(input.value)`, so a cleared field still becomes `0`.",
+      "source": {
+        "file": "packages/core/src/compile/binds/bindBoundAttributes.ts",
+        "anchor": "if (control.value !== text) control.value = text;"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A `style` attribute containing `{{ }}` stays literal, and the compiler warns, when the same tag also has `[style]` or `[style.prop]`, or when it is on a component tag.",
+      "fix": "Move the dynamic part into `[style.prop]`; on a component tag, use only `[style.prop]`.",
+      "source": {
+        "file": "packages/compiler/src/parse/attrInterpolation.ts",
+        "anchor": "is not interpolated beside [style] or [style.prop]: it would replace them."
+      },
+      "why": "A static `style` with no `{{ }}` is fine beside `[style.prop]`: the two compose and `[style.prop]` wins."
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Never build a template from data with `${}` inside `html` or with `html(string)`.",
+      "why": "`{{ }}` inside the data runs as an expression, and HTML entities do not escape it.",
+      "fix": "Put the data in scope and bind it: `{{ user.name }}`.",
+      "source": {
+        "file": "packages/core/src/runtime/html.ts",
+        "anchor": "typeof template === 'string' ? template : String.raw(template);"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "A backtick inside an `<!-- -->` comment in an `html` template ends the template literal.",
+      "why": "The error is reported further down the file, not at the comment.",
+      "source": {
+        "file": "apps/studio-landing/src/components/Faq.ts",
+        "anchor": "never put a backtick in one"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "On a component tag, `data-error`, `data-load`, `data-placeholder`, `data-ref`, `data-bind`, `data-when`, `data-defer` and `data-router-link` are directive names and are not forwarded.",
+      "fix": "Use another `data-*` name, or set it on a plain element inside the component.",
+      "source": {
+        "file": "packages/compiler/src/directives.ts",
+        "anchor": "export const DIRECTIVE_ATTRS: ReadonlySet<string> = new Set(["
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Lazy-load a component with `lazy()` and `@defer`: `@defer=\"visible\"` loads when the element scrolls into view, `@defer=\"when\" @when=\"expr\"` when `expr` turns true.",
+      "why": "`@load` names the `LazyHandle`; children with `slot=\"placeholder\"` and `slot=\"error\"` show while loading and on failure.",
+      "example": "import { html, lazy } from '@pithyjs/core';\n\nconst Chart = lazy(() => import('./Chart'));\n\nexport default function Report() {\n  return html`\n    <section @defer=\"visible\" @load=\"Chart\">\n      <p slot=\"placeholder\">Loading chart…</p>\n      <p slot=\"error\">The chart failed to load.</p>\n    </section>\n  `;\n}",
+      "source": {
+        "file": "packages/core/src/runtime/bindings/applyDefer.ts",
+        "anchor": "const slotPlaceholder = element.querySelector('[slot=\"placeholder\"]');"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Hold a DOM element with `ref()` and `@ref=\"name\"`; read `name.current` after the template renders.",
+      "why": "A ref is not reactive: reading `.current` in an effect does not re-run it, and it is `null` again after the element is destroyed.",
+      "source": {
+        "file": "packages/core/src/compile/binds/bindRefDirectives.ts",
+        "anchor": "disposers.push(() => ref.set(null));"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "`@click=\"save\"` calls `save(event)`; `@click=\"save($event)\"` and `@click=\"() => save(id)\"` also work. `$event` is in scope, and the modifiers are `.prevent`, `.stop`, `.self`, `.once`, `.capture` and `.passive`.",
+      "source": {
+        "file": "packages/core/src/compile/binds/bindEventHandlers.ts",
+        "anchor": "if (mods.prevent) ev.preventDefault();"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "`@if`, `@else-if` and `@else` form one chain only on consecutive sibling elements; any other element in between ends the chain.",
+      "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\n\nexport default function Load() {\n  const state = signal('loading');\n  return html`\n    <p @if=\"state() === 'loading'\">Loading…</p>\n    <p @else-if=\"state() === 'error'\">Something went wrong.</p>\n    <p @else>Done.</p>\n  `;\n}",
+      "source": {
+        "file": "packages/compiler/src/structuralUtils.ts",
+        "anchor": "Collect consecutive @if/@else-if/@else sibling nodes starting at the given index."
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "An `@if` chain rebuilds the shown branch from the template and disposes the old one, so no state inside a branch survives being switched away.",
+      "source": {
+        "file": "packages/core/src/compile/handleConditionalChain.ts",
+        "anchor": "Instead, we rebuild from the AST when needed using pithyTreeToDom."
+      }
+    }
+  ]
+}

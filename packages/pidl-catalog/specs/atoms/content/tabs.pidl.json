@@ -1,0 +1,216 @@
+{
+  "kind": "component",
+  "id": "ui.tabs",
+  "name": "Tabs",
+  "displayName": "Tabs",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "panel-top",
+  "bidi": false,
+  "description": "Accessible tabbed interface implementing the WAI-ARIA tablist pattern. Renders a role=tablist of role=tab buttons over eagerly-mounted role=tabpanel panels toggled via [hidden]. Roving tabindex with arrow-key navigation (Home/End, wrap), horizontal or vertical orientation, and automatic or manual activation.",
+
+  "props": [
+    {
+      "name": "items",
+      "label": "Tabs",
+      "type": "array",
+      "required": true,
+      "placeholder": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "content": "Overview panel content."
+        },
+        {
+          "id": "details",
+          "label": "Details",
+          "content": "Details panel content."
+        }
+      ],
+      "description": "Tabs in display order. Each item is { id, label, content, icon?, disabled? }.",
+      "itemSchema": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "Stable identifier — the selected value and the onChange key. Not used for DOM/ARIA ids (those are index-based), so it may contain any characters."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Tab button label"
+        },
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "Panel content, authored as text in the site builder. The component's TypeScript API additionally accepts a Node or a { el, destroy } ui-kit component."
+        },
+        "icon": {
+          "type": "icon",
+          "required": false,
+          "description": "Optional leading icon name (resolved via the built-in icon fallback)"
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "description": "Skip this tab in keyboard nav and make it non-selectable"
+        }
+      }
+    },
+    {
+      "name": "defaultTab",
+      "label": "Default tab",
+      "type": "string",
+      "required": false,
+      "description": "Id of the initially-selected tab. Falls back to the first enabled tab when omitted or when it names a disabled/unknown tab."
+    },
+    {
+      "name": "orientation",
+      "label": "Orientation",
+      "type": "enum",
+      "enum": ["horizontal", "vertical"],
+      "default": "horizontal",
+      "description": "Layout axis of the tablist. Sets aria-orientation and the arrow-key axis (Left/Right vs Up/Down)."
+    },
+    {
+      "name": "fitted",
+      "label": "Full width",
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "editor": {
+        "visibleWhen": { "prop": "orientation", "equals": "horizontal" }
+      },
+      "description": "Stretch tabs to fill the tablist width in equal shares. Horizontal only — ignored (and dev-warned) for vertical orientation."
+    },
+    {
+      "name": "activation",
+      "label": "Activation",
+      "type": "enum",
+      "enum": ["automatic", "manual"],
+      "default": "automatic",
+      "description": "Whether the selected tab follows keyboard focus. 'automatic' selects on arrow-key focus; 'manual' moves focus only and selects on Enter/Space — preferred when switching tabs is expensive."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Accessible name for the tablist. Recommended so screen-reader users can distinguish multiple tablists on a page."
+    },
+    {
+      "name": "onChange",
+      "label": "On change",
+      "editor": { "tab": "settings" },
+      "type": "(id: string, index: number) => void",
+      "required": false,
+      "description": "Called when the active tab changes (not on the initial render)."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-text-muted (idle tab), --color-text (hover), --color-primary (active tab + indicator), --color-divider (tablist track)",
+    "spacing": "--space-xs (tab gap, icon↔label), --space-md (tablist↔panels), --control-padding-x-sm / --control-padding-y-sm (tab padding)",
+    "radius": "--radius-sm (focus-ring rounding)",
+    "size": "--font-size-sm (tab label)",
+    "border": "--border-width-medium (track shadow + horizontal indicator), --border-width-thick (vertical accent bar)",
+    "motion": "--motion-transition-color (tab color), --motion-duration-normal (indicator slide)"
+  },
+
+  "spacing": {
+    "tab-gap": "--space-xs (close friends — tabs in one list)",
+    "icon-label-gap": "--space-xs (lovers — icon beside its label)",
+    "list-panels-gap": "--space-md (friends — tablist above its panels)"
+  },
+
+  "constraints": [
+    "items is required — an empty list renders an empty tablist",
+    "Panels mount eagerly and toggle [hidden], so per-panel state survives tab switches",
+    "The active panel is focusable (tabindex=0) per APG guidance for panels without a focusable child",
+    "Disabled tabs are skipped by arrow-key navigation and cannot be selected (by keyboard or click)",
+    "String content is inserted as text (textContent), never HTML — avoids injection and stray {{ }} interpolation",
+    "Keyboard model is delegated to createRovingTabindex from @pithyjs/core — arrows honour orientation, Home/End jump, navigation wraps",
+    "Tab labels compose <Text as='span'> — no raw styled spans",
+    "A single accent indicator glides to the active tab: JS measures the tab and sets the indicator transform/size; the glide is enabled only after the first static placement (no slide-in on mount) and is repositioned by a ResizeObserver on layout/viewport changes",
+    "Active state also reads via a pill fill (horizontal: primary tint; vertical: selected-state overlay + accent bar) and heavier label weight",
+    "Horizontal tablists scroll inline on overflow; the indicator lives inside the scroller so its position stays correct. Fitted tabs fill equal shares instead",
+    "Tabs are 44px min touch targets"
+  ],
+
+  "a11y": [
+    "role=tablist with aria-orientation; each tab is role=tab with aria-selected and aria-controls its panel",
+    "Each panel is role=tabpanel, aria-labelledby its tab, and focusable (tabindex=0) only when it has no focusable descendant",
+    "Roving tabindex: exactly one tab is in the Tab sequence (tabindex=0); arrows move focus among the rest",
+    "automatic activation selects on focus; manual activation selects on Enter/Space (focus and selection may diverge)",
+    "Disabled tabs carry aria-disabled=true and are excluded from the roving set",
+    "Forced-colors: active tab uses Highlight; disabled tab uses GrayText",
+    "ariaLabel forwarded to the tablist to name the widget"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "tabs",
+      "tab panel",
+      "tabbed",
+      "tab bar",
+      "tablist",
+      "tabbed interface",
+      "segmented content",
+      "tab navigation"
+    ],
+    "avoid": [
+      "hand-rolling role=tab/tabpanel with manual keydown handlers — <Tabs> delegates the WAI-ARIA keyboard model to createRovingTabindex",
+      "using <Tabs> for sequential steps or primary page navigation — tabs are for switching between peer views of the same context, not a wizard or a site menu"
+    ],
+    "patterns": [
+      "Basic: <Tabs ariaLabel=\"'Settings'\" items=\"tabItems\" />  where tabItems = [{ id, label, content }]",
+      "With icons: items include an icon name, e.g. { id: 'code', label: 'Code', icon: 'copy', content: … }",
+      "Manual activation (expensive panels): <Tabs items=\"tabItems\" activation=\"'manual'\" />",
+      "Vertical: <Tabs items=\"tabItems\" orientation=\"'vertical'\" />",
+      "Component panels: content can be a ui-kit component, e.g. content: CodeBlock({ code })"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Tabs are chromeless — no card or fill. The tablist sits on a thin --color-divider track; panels inherit the surrounding surface.",
+    "depth": "Flat. The only visual weight is the active-tab indicator and the color shift from text-muted to primary.",
+    "borders": "Horizontal tablist track is a --border-width-medium inset shadow; the active indicator (--border-width-medium) slides under the selected tab. Vertical track is a --border-width-medium inline-start border with a --border-width-thick accent bar beside the selected tab.",
+    "interactivity": "Idle tabs are muted; hover lifts to full text color; the selected tab is primary with the indicator. focus-visible shows the design-system focus ring on both tabs and the active panel.",
+    "motion": "The indicator scales in via motion-safe transition; respects prefers-reduced-motion.",
+    "bestPractices": "Use for switching between peer views of the same content (Preview/Code, Description/Reviews). Keep labels short. Prefer automatic activation unless rendering a panel is expensive, then use manual so arrowing through tabs does not thrash. Always provide ariaLabel when more than one tablist appears on a page."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Basic tabs",
+      "pithy": "<Tabs ariaLabel=\"'Account'\" items=\"accountTabs\" />",
+      "assertions": [
+        "renders <div class='ui-tabs'>",
+        "contains [role='tablist']",
+        "first tab has aria-selected='true'",
+        "one [role='tabpanel'] visible, others [hidden]"
+      ]
+    },
+    {
+      "id": "manual",
+      "title": "Manual activation",
+      "pithy": "<Tabs ariaLabel=\"'Docs'\" items=\"docTabs\" activation=\"'manual'\" />",
+      "assertions": [
+        "arrow keys move focus without changing aria-selected",
+        "Enter/Space selects the focused tab"
+      ]
+    },
+    {
+      "id": "vertical",
+      "title": "Vertical orientation",
+      "pithy": "<Tabs ariaLabel=\"'Sections'\" items=\"sectionTabs\" orientation=\"'vertical'\" />",
+      "assertions": [
+        "tablist has aria-orientation='vertical'",
+        "Up/Down arrows navigate",
+        "root has data-orientation='vertical'"
+      ]
+    }
+  ]
+}

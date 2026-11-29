@@ -1,0 +1,70 @@
+{
+  "name": "@pithyjs/codex",
+  "version": "0.1.0-beta.4",
+  "type": "module",
+  "main": "dist/cli.js",
+  "exports": {
+    ".": "./dist/cli.js",
+    "./extraction": "./dist/extraction/index.js",
+    "./reader": "./dist/reader/index.js"
+  },
+  "bin": {
+    "pithy-codex": "dist/cli.js",
+    "pithy-codex-check": "dist/check.js",
+    "pithy-codex-index": "dist/indexer.js",
+    "pithy-codex-extract": "dist/extract-cli.js",
+    "pithy-codex-readme-sync": "dist/readme-sync-cli.js",
+    "pithy-codex-sync": "dist/sync-cli.js",
+    "pithy-codex-validate": "dist/validate-cli.js",
+    "pithy-codex-watch": "dist/watch-cli.js",
+    "pithy-codex-snapshot": "dist/snapshot-cli.js"
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.json && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "sync": "node dist/sync.js --root ../../..",
+    "sync:direct": "node dist/sync.js --root ../../.. --no-llm --direct",
+    "sync:debug": "node dist/sync.js --root ../../.. --debug",
+    "sync:prompts": "node dist/sync.js --root ../../.. --emit-prompts --debug",
+    "sync-pipeline": "node dist/sync-cli.js",
+    "validate": "node dist/validate-cli.js",
+    "watch": "node dist/watch-cli.js",
+    "review": "node dist/review.js --root ../../..",
+    "apply": "node dist/apply.js --root ../../..",
+    "check": "node dist/check.js",
+    "index": "node dist/indexer.js",
+    "extract": "node dist/extract-cli.js --root ../..",
+    "readme-sync": "node dist/readme-sync-cli.js --root ../..",
+    "readme-sync:dry": "node dist/readme-sync-cli.js --root ../.. --dry-run --verbose",
+    "snapshot": "node dist/snapshot-cli.js --root ../..",
+    "gen": "pnpm -w --filter @pithyjs/codex sync && pnpm -w --filter @pithyjs/codex review && pnpm -w --filter @pithyjs/codex apply"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.1",
+    "execa": "^9.6.0",
+    "globby": "^14.1.0",
+    "openai": "^5.12.2",
+    "simple-git": "^3.28.0",
+    "typescript": "^5.8.3",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "description": "AI-powered documentation generation for PithyJS: extracts API metadata from annotated source, syncs READMEs, and detects breaking API changes.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/codex"
+  }
+}

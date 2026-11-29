@@ -1,0 +1,1688 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`borders token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Border color variable references
+$border-colors: (
+  border: var(--color-border),
+  divider: var(--color-divider),
+  focus-ring: var(--color-focus-ring),
+  primary: var(--color-primary),
+  danger: var(--color-danger),
+  success: var(--color-success),
+  warning: var(--color-warning),
+  info: var(--color-info),
+) !default;
+
+// border-width values
+$border-widths: (
+  none: 0px,
+  hairline: 1px,
+  thin: 2px,
+  medium: 3px,
+  thick: 4px,
+) !default;
+
+// border-style values
+$border-styles: (
+  none: none,
+  solid: solid,
+  dashed: dashed,
+  dotted: dotted,
+  double: double,
+) !default;
+
+// Ring width values
+$ring-widths: (
+  none: 0px,
+  sm: 1px,
+  default: 2px,
+  md: 3px,
+  lg: 4px,
+) !default;
+
+// Ring offset values
+$ring-offsets: (
+  none: 0px,
+  sm: 1px,
+  default: 2px,
+  md: 4px,
+) !default;
+
+// Ring color values
+$ring-colors: (
+  primary: var(--color-primary),
+  subtle: var(--color-primary-disabled),
+  error: var(--color-danger),
+  success: var(--color-success),
+  warning: var(--color-warning),
+  info: var(--color-info),
+  invert: var(--color-surface),
+) !default;
+"
+`;
+
+exports[`borders token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// ============================================
+// Types - auto-generated from tokens.json
+// ============================================
+
+/** Border width levels - auto-generated from tokens.json */
+export type BorderWidthLevel = "none" | "hairline" | "thin" | "medium" | "thick";
+
+/** Border style types - auto-generated from tokens.json */
+export type BorderStyleType = "none" | "solid" | "dashed" | "dotted" | "double";
+
+/** Semantic border tokens - auto-generated from tokens.json */
+export type SemanticBorderToken = "divider" | "card" | "control" | "control-hover" | "control-focus" | "control-disabled" | "focus-ring" | "error" | "success" | "warning" | "info";
+
+/** Border presets - auto-generated from tokens.json */
+export type BorderPresetLevel = "minimal" | "subtle" | "standard" | "strong";
+
+/** Ring width levels - auto-generated from tokens.json */
+export type RingWidthLevel = "none" | "sm" | "default" | "md" | "lg";
+
+/** Ring offset levels - auto-generated from tokens.json */
+export type RingOffsetLevel = "none" | "sm" | "default" | "md";
+
+/** Ring color levels - auto-generated from tokens.json */
+export type RingColorLevel = "primary" | "subtle" | "error" | "success" | "warning" | "info" | "invert";
+
+// ============================================
+// Constant arrays derived from tokens.json
+// ============================================
+
+export const BORDER_WIDTH_LEVELS: readonly BorderWidthLevel[] = ["none", "hairline", "thin", "medium", "thick"] as const;
+export const BORDER_STYLE_TYPES: readonly BorderStyleType[] = ["none", "solid", "dashed", "dotted", "double"] as const;
+export const SEMANTIC_BORDER_TOKENS: readonly SemanticBorderToken[] = ["divider", "card", "control", "control-hover", "control-focus", "control-disabled", "focus-ring", "error", "success", "warning", "info"] as const;
+export const BORDER_PRESET_LEVELS: readonly BorderPresetLevel[] = ["minimal", "subtle", "standard", "strong"] as const;
+export const RING_WIDTH_LEVELS: readonly RingWidthLevel[] = ["none", "sm", "default", "md", "lg"] as const;
+export const RING_OFFSET_LEVELS: readonly RingOffsetLevel[] = ["none", "sm", "default", "md"] as const;
+export const RING_COLOR_LEVELS: readonly RingColorLevel[] = ["primary", "subtle", "error", "success", "warning", "info", "invert"] as const;
+
+// ============================================
+// Token values
+// ============================================
+
+export const BORDER_WIDTH_VALUES: Record<BorderWidthLevel, string> = {
+  none: "0px",
+  hairline: "1px",
+  thin: "2px",
+  medium: "3px",
+  thick: "4px",
+};
+
+export const BORDER_STYLE_VALUES: Record<BorderStyleType, string> = {
+  none: "none",
+  solid: "solid",
+  dashed: "dashed",
+  dotted: "dotted",
+  double: "double",
+};
+
+export const RING_WIDTH_VALUES: Record<RingWidthLevel, string> = {
+  none: "0px",
+  sm: "1px",
+  default: "2px",
+  md: "3px",
+  lg: "4px",
+};
+
+export const RING_OFFSET_VALUES: Record<RingOffsetLevel, string> = {
+  none: "0px",
+  sm: "1px",
+  default: "2px",
+  md: "4px",
+};
+
+export const RING_COLOR_VALUES: Record<RingColorLevel, string> = {
+  primary: "var(--color-primary)",
+  subtle: "var(--color-primary-disabled)",
+  error: "var(--color-danger)",
+  success: "var(--color-success)",
+  warning: "var(--color-warning)",
+  info: "var(--color-info)",
+  invert: "var(--color-surface)",
+};
+"
+`;
+
+exports[`colors token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+/// All color tokens that should have utilities
+/// Auto-generated from tokens.json
+$color-tokens: (
+  // Surface/background colors
+  "bg",
+  "surface",
+  "surface-variant",
+  "surface-dim",
+  "surface-bright",
+  "overlay",
+  // Text colors
+  "text",
+  "text-muted",
+  "text-inverse",
+  // Brand colors
+  "primary",
+  "secondary",
+  "tertiary",
+  // Colors for content on brand backgrounds
+  "on-primary",
+  "on-secondary",
+  "on-tertiary",
+  "on-surface",
+  "on-surface-variant",
+  // Status/feedback colors
+  "success",
+  "info",
+  "warning",
+  "danger",
+  // Colors for content on status backgrounds
+  "on-success",
+  "on-info",
+  "on-warning",
+  "on-danger",
+  // Border and divider colors
+  "border",
+  "divider",
+  "focus-ring",
+  "on-focus-ring",
+  // Categorical data-visualisation slots — identity encoding only, no semantics. Fixed order; values are SOLVED per theme against its surfaces and brand hue. See src/colors/categorical.ts.
+  "categorical-1",
+  "categorical-2",
+  "categorical-3",
+  "categorical-4",
+  "categorical-5",
+  "categorical-6",
+) !default;
+
+/// Color tokens the .u-text-* utilities are generated for
+/// Categories with "textSafe": false in tokens.json are omitted
+/// NOT a claim that every member meets 4.5:1 as text — most are
+/// backgrounds. It is the list minus the categories that are
+/// solved to a non-text floor and so must not be offered as text.
+$text-color-tokens: (
+  // Surface/background colors
+  "bg",
+  "surface",
+  "surface-variant",
+  "surface-dim",
+  "surface-bright",
+  "overlay",
+  // Text colors
+  "text",
+  "text-muted",
+  "text-inverse",
+  // Brand colors
+  "primary",
+  "secondary",
+  "tertiary",
+  // Colors for content on brand backgrounds
+  "on-primary",
+  "on-secondary",
+  "on-tertiary",
+  "on-surface",
+  "on-surface-variant",
+  // Status/feedback colors
+  "success",
+  "info",
+  "warning",
+  "danger",
+  // Colors for content on status backgrounds
+  "on-success",
+  "on-info",
+  "on-warning",
+  "on-danger",
+  // Border and divider colors
+  "border",
+  "divider",
+  "focus-ring",
+  "on-focus-ring",
+) !default;
+
+/// Interactive state types
+/// Auto-generated from tokens.json
+$state-types: ("hover", "active", "selected", "disabled") !default;
+
+/// Tokens that have state variants
+/// Auto-generated from tokens.json
+$state-variant-tokens: ("primary", "secondary", "tertiary", "success", "info", "warning", "danger", "surface", "surface-variant") !default;
+"
+`;
+
+exports[`colors token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+/**
+ * All color tokens organized by category
+ * Auto-generated from tokens.json
+ */
+export const COLOR_TOKENS = {
+  surfaces: ["bg", "surface", "surface-variant", "surface-dim", "surface-bright", "overlay"],
+  text: ["text", "text-muted", "text-inverse"],
+  brand: ["primary", "secondary", "tertiary"],
+  onBrand: ["on-primary", "on-secondary", "on-tertiary", "on-surface", "on-surface-variant"],
+  status: ["success", "info", "warning", "danger"],
+  onStatus: ["on-success", "on-info", "on-warning", "on-danger"],
+  borders: ["border", "divider", "focus-ring", "on-focus-ring"],
+  categorical: ["categorical-1", "categorical-2", "categorical-3", "categorical-4", "categorical-5", "categorical-6"],
+} as const;
+
+/**
+ * All valid color tokens (flattened from COLOR_TOKENS)
+ * Auto-generated from tokens.json
+ */
+export const ALL_TOKENS = [
+  ...COLOR_TOKENS.surfaces,
+  ...COLOR_TOKENS.text,
+  ...COLOR_TOKENS.brand,
+  ...COLOR_TOKENS.onBrand,
+  ...COLOR_TOKENS.status,
+  ...COLOR_TOKENS.onStatus,
+  ...COLOR_TOKENS.borders,
+  ...COLOR_TOKENS.categorical,
+] as const;
+
+/**
+ * Semantic color token names (derived from ALL_TOKENS)
+ */
+export type ColorToken = (typeof ALL_TOKENS)[number];
+
+/**
+ * Color tokens the \`.u-text-*\` utilities are generated for.
+ *
+ * Categories with \`"textSafe": false\` in tokens.json are omitted.
+ * NOT a claim that every member meets 4.5:1 as text — most are
+ * backgrounds. It is the list minus the categories solved to a
+ * non-text floor, which must not be offered as text at all.
+ *
+ * The TypeScript twin of \`$text-color-tokens\` in _tokens.scss.
+ * Two emitters, one flag: keep them derived from it, never from
+ * each other.
+ */
+export const TEXT_COLOR_TOKENS = [
+  // Surface/background colors
+  'bg',
+  'surface',
+  'surface-variant',
+  'surface-dim',
+  'surface-bright',
+  'overlay',
+  // Text colors
+  'text',
+  'text-muted',
+  'text-inverse',
+  // Brand colors
+  'primary',
+  'secondary',
+  'tertiary',
+  // Colors for content on brand backgrounds
+  'on-primary',
+  'on-secondary',
+  'on-tertiary',
+  'on-surface',
+  'on-surface-variant',
+  // Status/feedback colors
+  'success',
+  'info',
+  'warning',
+  'danger',
+  // Colors for content on status backgrounds
+  'on-success',
+  'on-info',
+  'on-warning',
+  'on-danger',
+  // Border and divider colors
+  'border',
+  'divider',
+  'focus-ring',
+  'on-focus-ring',
+] as const;
+
+/**
+ * Interactive state variants
+ * Auto-generated from tokens.json
+ */
+export const COLOR_STATES = ["hover", "active", "selected", "disabled"] as const;
+export type ColorState = (typeof COLOR_STATES)[number];
+
+/**
+ * Tokens that have state variants
+ * Auto-generated from tokens.json
+ */
+export const STATE_VARIANT_TOKENS = ["primary", "secondary", "tertiary", "success", "info", "warning", "danger", "surface", "surface-variant"] as const;
+export type StateVariantToken = (typeof STATE_VARIANT_TOKENS)[number];
+
+/**
+ * Required color tokens for a valid theme
+ * Auto-generated from tokens.json
+ */
+export const REQUIRED_TOKENS = ["primary", "secondary", "tertiary", "bg", "surface", "surface-variant", "text", "text-muted", "on-primary", "on-surface"] as const;
+export type RequiredColorToken = (typeof REQUIRED_TOKENS)[number];
+"
+`;
+
+exports[`motion token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Duration tokens (milliseconds)
+$motion-durations-gen: (
+  instant: 0ms,
+  fast: 100ms,
+  normal: 150ms,
+  slow: 350ms,
+  deliberate: 500ms,
+) !default;
+
+// Easing curves
+$motion-easings-gen: (
+  standard: cubic-bezier(0.2, 0, 0, 1),
+  emphasized: cubic-bezier(0.2, 0, 0, 1.2),
+  entrance: cubic-bezier(0.16, 1, 0.3, 1),
+  exit: cubic-bezier(0.4, 0, 1, 1),
+  springy: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1),
+) !default;
+
+// Distance tokens (pixels)
+$motion-distances-gen: (
+  subtle: 4px,
+  medium: 12px,
+  big: 32px,
+) !default;
+
+// Scale ratios
+$motion-scales-gen: (
+  subtle: 0.97,
+  medium: 0.95,
+  big: 0.9,
+) !default;
+
+// Preset intensities
+$motion-presets-gen: (
+  calm: 1.2,
+  smooth: 1,
+  snappy: 0.7,
+  minimal: 0.3,
+  instant: 0,
+) !default;
+
+// Transition shorthand definitions
+$motion-transitions-gen: (
+  color: (
+    property: color,
+    duration: fast,
+    easing: standard,
+  ),
+  background: (
+    property: background-color,
+    duration: fast,
+    easing: standard,
+  ),
+  border: (
+    property: border-color,
+    duration: fast,
+    easing: standard,
+  ),
+  shadow: (
+    property: box-shadow,
+    duration: normal,
+    easing: standard,
+  ),
+  radius: (
+    property: border-radius,
+    duration: fast,
+    easing: standard,
+  ),
+  transform: (
+    property: transform,
+    duration: normal,
+    easing: standard,
+  ),
+  opacity: (
+    property: opacity,
+    duration: fast,
+    easing: standard,
+  ),
+) !default;
+
+// Animation pattern names
+$motion-animations-gen: (
+  fade-in: pithy-fade-in,
+  fade-out: pithy-fade-out,
+  fade-scale-in: pithy-fade-scale-in,
+  slide-up: pithy-slide-up,
+  slide-down: pithy-slide-down,
+  slide-left: pithy-slide-left,
+  slide-right: pithy-slide-right,
+  spin: pithy-spin,
+) !default;
+
+$motion-default-preset: "smooth" !default;
+"
+`;
+
+exports[`motion token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// ============================================
+// Constant arrays (source of truth for types)
+// ============================================
+
+export const DURATION_LEVELS = ["instant", "fast", "normal", "slow", "deliberate"] as const;
+export const EASING_NAMES = ["standard", "emphasized", "entrance", "exit", "springy"] as const;
+export const MAGNITUDE_LEVELS = ["subtle", "medium", "big"] as const;
+export const MOTION_PRESETS = ["calm", "smooth", "snappy", "minimal", "instant"] as const;
+export const TRANSITION_PROPERTIES = ["color", "background", "border", "shadow", "radius", "transform", "opacity"] as const;
+export const ANIMATION_PATTERNS = ["fade-in", "fade-out", "fade-scale-in", "slide-up", "slide-down", "slide-left", "slide-right", "spin"] as const;
+
+// ============================================
+// Derived types
+// ============================================
+
+export type DurationLevel = (typeof DURATION_LEVELS)[number];
+export type EasingName = (typeof EASING_NAMES)[number];
+export type MagnitudeLevel = (typeof MAGNITUDE_LEVELS)[number];
+export type MotionPreset = (typeof MOTION_PRESETS)[number];
+export type TransitionProperty = (typeof TRANSITION_PROPERTIES)[number];
+export type AnimationPattern = (typeof ANIMATION_PATTERNS)[number];
+
+// ============================================
+// Token interfaces
+// ============================================
+
+export type DurationTokens = Record<DurationLevel, number>;
+export type EasingTokens = Record<EasingName, string>;
+export type DistanceTokens = Record<MagnitudeLevel, number>;
+export type ScaleTokens = Record<MagnitudeLevel, number>;
+
+export interface MotionPresetConfig {
+  intensity: number;
+  durations?: Partial<DurationTokens>;
+}
+
+// ============================================
+// Default token values
+// ============================================
+
+export const defaultDurations: DurationTokens = {
+  instant: 0,
+  fast: 100,
+  normal: 150,
+  slow: 350,
+  deliberate: 500,
+};
+
+export const defaultEasings: EasingTokens = {
+  standard: "cubic-bezier(0.2, 0, 0, 1)",
+  emphasized: "cubic-bezier(0.2, 0, 0, 1.2)",
+  entrance: "cubic-bezier(0.16, 1, 0.3, 1)",
+  exit: "cubic-bezier(0.4, 0, 1, 1)",
+  springy: "linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1)",
+};
+
+export const defaultDistances: DistanceTokens = {
+  subtle: 4,
+  medium: 12,
+  big: 32,
+};
+
+export const defaultScales: ScaleTokens = {
+  subtle: 0.97,
+  medium: 0.95,
+  big: 0.9,
+};
+
+export const motionPresets: Record<MotionPreset, MotionPresetConfig> = {
+  calm: {
+    intensity: 1.2,
+  },
+  smooth: {
+    intensity: 1,
+  },
+  snappy: {
+    intensity: 0.7,
+  },
+  minimal: {
+    intensity: 0.3,
+  },
+  instant: {
+    intensity: 0,
+  },
+};
+
+export const DEFAULT_PRESET: MotionPreset = "smooth";
+"
+`;
+
+exports[`radius token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Radius scale configurations
+$radius-scales: (
+  sharp: (
+    base-radius: 0,
+    scale-factor: 1,
+    max-radius: 0,
+    pill: 0,
+  ),
+  subtle: (
+    base-radius: 2,
+    scale-factor: 1.5,
+    max-radius: 12,
+    pill: 9999,
+  ),
+  rounded: (
+    base-radius: 4,
+    scale-factor: 1.5,
+    max-radius: 16,
+    pill: 9999,
+  ),
+  bubble: (
+    base-radius: 8,
+    scale-factor: 1.5,
+    max-radius: 24,
+    pill: 9999,
+  ),
+) !default;
+
+// Computed radius values per preset
+$radius-presets: (
+  sharp: (
+    xs: 0px,
+    sm: 0px,
+    md: 0px,
+    lg: 0px,
+    xl: 0px,
+  ),
+  subtle: (
+    xs: 2px,
+    sm: 3px,
+    md: 5px,
+    lg: 7px,
+    xl: 9999px,
+  ),
+  rounded: (
+    xs: 4px,
+    sm: 6px,
+    md: 9px,
+    lg: 14px,
+    xl: 9999px,
+  ),
+  bubble: (
+    xs: 8px,
+    sm: 12px,
+    md: 18px,
+    lg: 24px,
+    xl: 9999px,
+  ),
+) !default;
+
+// Default radius values (from '\${config.defaultScale}' preset)
+$radius-defaults: (
+  xs: 4px,
+  sm: 6px,
+  md: 9px,
+  lg: 14px,
+  xl: 9999px,
+) !default;
+"
+`;
+
+exports[`radius token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// ============================================
+// Constant arrays (source of truth for types)
+// ============================================
+
+export const RADIUS_LEVELS = ["xs", "sm", "md", "lg", "xl"] as const;
+export const RADIUS_SIZES = ["none", "xs", "sm", "md", "lg", "xl"] as const;
+export const RADIUS_PRESETS = ["sharp", "subtle", "rounded", "bubble"] as const;
+
+// ============================================
+// Derived types
+// ============================================
+
+export type RadiusLevel = (typeof RADIUS_LEVELS)[number];
+export type RadiusSize = (typeof RADIUS_SIZES)[number];
+export type RadiusPreset = (typeof RADIUS_PRESETS)[number];
+
+// ============================================
+// Interfaces
+// ============================================
+
+export interface RadiusScale {
+  baseRadius: number;
+  scaleFactor: number;
+  maxRadius: number;
+  pill: number;
+}
+
+export type RadiusTokens = Record<RadiusLevel, string>;
+
+// ============================================
+// Token values
+// ============================================
+
+export const LEVEL_INDEX: Record<RadiusLevel, number> = {
+  xs: 1,
+  sm: 2,
+  md: 3,
+  lg: 4,
+  xl: 5,
+};
+
+export const radiusPresets: Record<RadiusPreset, RadiusScale> = {
+  sharp: {
+    baseRadius: 0,
+    scaleFactor: 1,
+    maxRadius: 0,
+    pill: 0,
+  },
+  subtle: {
+    baseRadius: 2,
+    scaleFactor: 1.5,
+    maxRadius: 12,
+    pill: 9999,
+  },
+  rounded: {
+    baseRadius: 4,
+    scaleFactor: 1.5,
+    maxRadius: 16,
+    pill: 9999,
+  },
+  bubble: {
+    baseRadius: 8,
+    scaleFactor: 1.5,
+    maxRadius: 24,
+    pill: 9999,
+  },
+};
+
+export const DEFAULT_PRESET: RadiusPreset = "rounded";
+
+export const RADIUS_TOKENS = {
+  xs: "4px",
+  sm: "6px",
+  md: "9px",
+  lg: "14px",
+  xl: "9999px",
+} as const;
+"
+`;
+
+exports[`shadows token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Shadow base values
+$shadow-bases: (
+  light: (
+    color: (0, 0, 0),
+    blur: 4px,
+    offset-y: 2px,
+    offset-x: 0px,
+    spread: 0px,
+    opacity: 0.12,
+  ),
+  dark: (
+    color: (255, 255, 255),
+    blur: 6px,
+    offset-y: 0px,
+    offset-x: 0px,
+    spread: 1px,
+    opacity: 0.12,
+  ),
+) !default;
+
+// Shadow ratio presets
+$shadow-ratios: (
+  flat: (
+    depth: 0.3,
+    softness: 0.4,
+    spread: 0,
+    contrast: 0.5,
+  ),
+  soft: (
+    depth: 0.7,
+    softness: 2,
+    spread: 0.3,
+    contrast: 0.7,
+  ),
+  elevated: (
+    depth: 1,
+    softness: 1,
+    spread: 0,
+    contrast: 1,
+  ),
+  dramatic: (
+    depth: 2,
+    softness: 1.5,
+    spread: 0.1,
+    contrast: 2,
+  ),
+) !default;
+
+// Computed shadow values (light mode, '\${config.defaultPreset}' preset)
+$shadow-defaults-light: (
+  xs: 0px 2px 4px 0px rgba(0, 0, 0, 0.120),
+  sm: 0px 4px 8px 0px rgba(0, 0, 0, 0.144),
+  md: 0px 6px 12px 0px rgba(0, 0, 0, 0.168),
+  lg: 0px 8px 16px 0px rgba(0, 0, 0, 0.192),
+  xl: 0px 10px 20px 0px rgba(0, 0, 0, 0.216),
+) !default;
+
+// Computed shadow values (dark mode, '\${config.defaultPreset}' preset)
+$shadow-defaults-dark: (
+  xs: 0px 0px 6px 0px rgba(255, 255, 255, 0.120),
+  sm: 0px 0px 12px 0px rgba(255, 255, 255, 0.144),
+  md: 0px 0px 18px 0px rgba(255, 255, 255, 0.168),
+  lg: 0px 0px 24px 0px rgba(255, 255, 255, 0.192),
+  xl: 0px 0px 30px 0px rgba(255, 255, 255, 0.216),
+) !default;
+
+// Inset shadow values (light mode)
+$shadow-inset-light: (
+  xs: inset 0px 2px 4px 0px rgba(0, 0, 0, 0.120),
+  sm: inset 0px 4px 8px 0px rgba(0, 0, 0, 0.144),
+  md: inset 0px 6px 12px 0px rgba(0, 0, 0, 0.168),
+  lg: inset 0px 8px 16px 0px rgba(0, 0, 0, 0.192),
+  xl: inset 0px 10px 20px 0px rgba(0, 0, 0, 0.216),
+) !default;
+
+// Inset shadow values (dark mode)
+$shadow-inset-dark: (
+  xs: inset 0px 2px 6px 0px rgba(0, 0, 0, 0.300),
+  sm: inset 0px 4px 12px 0px rgba(0, 0, 0, 0.350),
+  md: inset 0px 6px 18px 0px rgba(0, 0, 0, 0.400),
+  lg: inset 0px 8px 24px 0px rgba(0, 0, 0, 0.450),
+  xl: inset 0px 10px 30px 0px rgba(0, 0, 0, 0.500),
+) !default;
+"
+`;
+
+exports[`shadows token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// ============================================
+// Constant arrays (source of truth for types)
+// ============================================
+
+export const SHADOW_LEVELS = ["xs", "sm", "md", "lg", "xl"] as const;
+export const SHADOW_SIZES = ["none", "xs", "sm", "md", "lg", "xl"] as const;
+export const SHADOW_PRESETS = ["flat", "soft", "elevated", "dramatic"] as const;
+
+// ============================================
+// Derived types
+// ============================================
+
+export type ShadowLevel = (typeof SHADOW_LEVELS)[number];
+export type ShadowSize = (typeof SHADOW_SIZES)[number];
+export type ShadowPreset = (typeof SHADOW_PRESETS)[number];
+
+// ============================================
+// Interfaces
+// ============================================
+
+export interface ShadowRatios {
+  depthRatio: number;
+  softnessRatio: number;
+  spreadRatio: number;
+  contrastRatio: number;
+}
+
+export interface ShadowBase {
+  color: [number, number, number];
+  blur: number;
+  offsetY: number;
+  offsetX: number;
+  spread: number;
+  opacity: number;
+}
+
+export type ShadowTokens = Record<ShadowLevel, string>;
+
+// ============================================
+// Token values
+// ============================================
+
+export const LEVEL_INDEX: Record<ShadowLevel, number> = {
+  xs: 1,
+  sm: 2,
+  md: 3,
+  lg: 4,
+  xl: 5,
+};
+
+export const defaultBase: Record<'light' | 'dark', ShadowBase> = {
+  light: {
+    color: [0, 0, 0],
+    blur: 4,
+    offsetY: 2,
+    offsetX: 0,
+    spread: 0,
+    opacity: 0.12,
+  },
+  dark: {
+    color: [255, 255, 255],
+    blur: 6,
+    offsetY: 0,
+    offsetX: 0,
+    spread: 1,
+    opacity: 0.12,
+  },
+};
+
+export const shadowPresets: Record<ShadowPreset, ShadowRatios> = {
+  flat: {
+    depthRatio: 0.3,
+    softnessRatio: 0.4,
+    spreadRatio: 0,
+    contrastRatio: 0.5,
+  },
+  soft: {
+    depthRatio: 0.7,
+    softnessRatio: 2,
+    spreadRatio: 0.3,
+    contrastRatio: 0.7,
+  },
+  elevated: {
+    depthRatio: 1,
+    softnessRatio: 1,
+    spreadRatio: 0,
+    contrastRatio: 1,
+  },
+  dramatic: {
+    depthRatio: 2,
+    softnessRatio: 1.5,
+    spreadRatio: 0.1,
+    contrastRatio: 2,
+  },
+};
+
+export const DEFAULT_PRESET: ShadowPreset = "elevated";
+
+export const SHADOW_TOKENS_LIGHT = {
+  xs: "0px 2px 4px 0px rgba(0, 0, 0, 0.120)",
+  sm: "0px 4px 8px 0px rgba(0, 0, 0, 0.144)",
+  md: "0px 6px 12px 0px rgba(0, 0, 0, 0.168)",
+  lg: "0px 8px 16px 0px rgba(0, 0, 0, 0.192)",
+  xl: "0px 10px 20px 0px rgba(0, 0, 0, 0.216)",
+} as const;
+
+export const SHADOW_TOKENS_DARK = {
+  xs: "0px 0px 6px 0px rgba(255, 255, 255, 0.120)",
+  sm: "0px 0px 12px 0px rgba(255, 255, 255, 0.144)",
+  md: "0px 0px 18px 0px rgba(255, 255, 255, 0.168)",
+  lg: "0px 0px 24px 0px rgba(255, 255, 255, 0.192)",
+  xl: "0px 0px 30px 0px rgba(255, 255, 255, 0.216)",
+} as const;
+
+export const SHADOW_INSET_LIGHT = {
+  xs: "inset 0px 2px 4px 0px rgba(0, 0, 0, 0.120)",
+  sm: "inset 0px 4px 8px 0px rgba(0, 0, 0, 0.144)",
+  md: "inset 0px 6px 12px 0px rgba(0, 0, 0, 0.168)",
+  lg: "inset 0px 8px 16px 0px rgba(0, 0, 0, 0.192)",
+  xl: "inset 0px 10px 20px 0px rgba(0, 0, 0, 0.216)",
+} as const;
+
+export const SHADOW_INSET_DARK = {
+  xs: "inset 0px 2px 6px 0px rgba(0, 0, 0, 0.300)",
+  sm: "inset 0px 4px 12px 0px rgba(0, 0, 0, 0.350)",
+  md: "inset 0px 6px 18px 0px rgba(0, 0, 0, 0.400)",
+  lg: "inset 0px 8px 24px 0px rgba(0, 0, 0, 0.450)",
+  xl: "inset 0px 10px 30px 0px rgba(0, 0, 0, 0.500)",
+} as const;
+"
+`;
+
+exports[`spacing token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Default spacing values (base rem values)
+$spacing-defaults: (
+  xs: 0.25rem,
+  sm: 0.5rem,
+  md: 1rem,
+  lg: 2rem,
+  xl: 4rem,
+) !default;
+
+// Density ratios
+$density-ratios: (
+  compact: 0.9,
+  comfortable: 1,
+  spacious: 1.25,
+) !default;
+
+// Fluid token components
+$spacing-fluid: (
+  xs: (
+    base: 0.25rem,
+    min: 0.1875rem,
+    max: 0.375rem,
+    fluid: 0.15cqw,
+  ),
+  sm: (
+    base: 0.5rem,
+    min: 0.375rem,
+    max: 0.75rem,
+    fluid: 0.3cqw,
+  ),
+  md: (
+    base: 1rem,
+    min: 0.75rem,
+    max: 1.5rem,
+    fluid: 0.45cqw,
+  ),
+  lg: (
+    base: 2rem,
+    min: 1.5rem,
+    max: 3rem,
+    fluid: 0.6cqw,
+  ),
+  xl: (
+    base: 4rem,
+    min: 3rem,
+    max: 6rem,
+    fluid: 0.75cqw,
+  ),
+) !default;
+
+// Semantic mappings
+$spacing-semantics: (
+  inline: (horizontal: sm, vertical: sm),
+  stack: (horizontal: md, vertical: md),
+  inset: (horizontal: sm, vertical: sm),
+  squish: (horizontal: lg, vertical: sm),
+  stretch: (horizontal: sm, vertical: md),
+  gutter: (horizontal: lg, vertical: lg),
+  section: (horizontal: xl, vertical: xl),
+) !default;
+"
+`;
+
+exports[`spacing token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+/** Spacing levels - auto-generated from tokens.json */
+export const SPACING_LEVELS = ["xs", "sm", "md", "lg", "xl"] as const;
+export type SpacingLevel = (typeof SPACING_LEVELS)[number];
+
+/** Semantic spacing tokens - auto-generated from tokens.json */
+export const SEMANTIC_SPACINGS = ["inline", "stack", "inset", "squish", "stretch", "gutter", "section"] as const;
+export type SemanticSpacing = (typeof SEMANTIC_SPACINGS)[number];
+
+/** Semantic padding tokens - auto-generated from tokens.json */
+export const SEMANTIC_PADDING = ["inset", "squish", "stretch"] as const;
+/** Semantic gap tokens - auto-generated from tokens.json */
+export const SEMANTIC_GAP = ["inline", "stack", "gutter"] as const;
+/** Semantic section tokens - auto-generated from tokens.json */
+export const SEMANTIC_SECTION = ["section"] as const;
+
+/** Spacing sizes for utilities (includes '0') - auto-generated from tokens.json */
+export const SPACING_SIZES = ["0", "xs", "sm", "md", "lg", "xl"] as const;
+export type SpacingSize = (typeof SPACING_SIZES)[number];
+
+import type { SpacingScale, DensityConfig, SemanticSpacingDefinition } from "../types";
+
+export const LEVEL_INDEX = {
+  xs: 1,
+  sm: 2,
+  md: 3,
+  lg: 4,
+  xl: 5,
+} as const;
+
+export const scalePresets: Record<string, SpacingScale> = {
+  geometric: {
+    baseSpace: 0.25,
+    scaleFactor: 2,
+    minClampRatio: 0.75,
+    maxClampRatio: 1.5,
+    fluidFactor: 0.15,
+  },
+  golden: {
+    baseSpace: 0.25,
+    scaleFactor: 1.618,
+    minClampRatio: 0.75,
+    maxClampRatio: 1.5,
+    fluidFactor: 0.15,
+  },
+  moderate: {
+    baseSpace: 0.25,
+    scaleFactor: 1.5,
+    minClampRatio: 0.75,
+    maxClampRatio: 1.5,
+    fluidFactor: 0.15,
+  },
+};
+
+export const densityPresets: Record<string, DensityConfig> = {
+  compact: {
+    ratio: 0.9,
+    description: "Tighter spacing for data-dense UIs",
+  },
+  comfortable: {
+    ratio: 1,
+    description: "Balanced spacing (default)",
+  },
+  spacious: {
+    ratio: 1.25,
+    description: "Generous spacing for marketing pages",
+  },
+};
+
+export const DEFAULT_SCALE = "geometric";
+export const DEFAULT_DENSITY = "comfortable";
+
+export const defaultSemanticConfig: Record<string, SemanticSpacingDefinition> = {
+  inline: { horizontal: "sm", vertical: "sm" },
+  stack: { horizontal: "md", vertical: "md" },
+  inset: { horizontal: "sm", vertical: "sm" },
+  squish: { horizontal: "lg", vertical: "sm" },
+  stretch: { horizontal: "sm", vertical: "md" },
+  gutter: { horizontal: "lg", vertical: "lg" },
+  section: { horizontal: "xl", vertical: "xl" },
+};
+
+export const SPACING_TOKENS = {
+  xs: "0.25rem",
+  sm: "0.5rem",
+  md: "1rem",
+  lg: "2rem",
+  xl: "4rem",
+} as const;
+"
+`;
+
+exports[`typography token generation > _css-variables.scss matches snapshot (if generated) 1`] = `
+"/**
+ * Typography Design Tokens
+ * ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Source: tokens.json
+ * Run: pnpm generate:tokens
+ *
+ * CSS custom properties that define typography values.
+ * These are set by the typography manager at runtime.
+ *
+ * Token Naming Convention:
+ * - Base: --base-{property}
+ * - Font families: --font-family-{role}
+ * - Font sizes: --font-size-{token}
+ * - Line heights: --line-height-{token}
+ * - Letter spacing: --{role}-letter-spacing
+ */
+
+:root {
+  /* ============================================
+     BASE METRICS
+     ============================================ */
+
+  --base-font-size: 16px;
+  --base-line-height: 1.5;
+
+  /* ============================================
+     FONT FAMILIES
+     ============================================ */
+
+  --font-family-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-family-heading: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-family-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+
+  /* ============================================
+     FONT SIZES
+     ============================================ */
+
+  /* Body sizes */
+  --font-size-body: 1rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+
+  /* Headings (fluid by default) */
+  --font-size-h1: 2.5rem;
+  --font-size-h2: 2rem;
+  --font-size-h3: 1.75rem;
+  --font-size-h4: 1.5rem;
+  --font-size-h5: 1.25rem;
+  --font-size-h6: 1.125rem;
+
+  /* ============================================
+     LINE HEIGHTS
+     ============================================ */
+
+  --line-height-body: 1.5;
+
+  /* Size-specific line heights */
+  --line-height-xs: 1.5;
+  --line-height-sm: 1.5;
+  --line-height-lg: 1.5;
+  --line-height-xl: 1.4;
+  --line-height-2xl: 1.35;
+  --line-height-3xl: 1.3;
+  --line-height-4xl: 1.25;
+
+  /* Headings */
+  --line-height-h1: 1.2;
+  --line-height-h2: 1.25;
+  --line-height-h3: 1.3;
+  --line-height-h4: 1.35;
+  --line-height-h5: 1.4;
+  --line-height-h6: 1.45;
+
+  /* ============================================
+     LETTER SPACING
+     ============================================ */
+
+  --body-letter-spacing: 0.02em;
+  --heading-letter-spacing: -0.02em;
+
+  /* ============================================
+     INLINE CODE
+     ============================================ */
+
+  --inline-code-font-size: 0.875em;
+  --inline-code-padding-block: 0.125em;
+  --inline-code-padding-inline: 0.375em;
+  --inline-code-margin-inline: 0.15em;
+
+  /* ============================================
+     TEXT WRAPPING
+     ============================================ */
+
+  --text-wrap-heading: balance;
+  --text-wrap-body: pretty;
+
+  /* ============================================
+     FONT WEIGHTS
+     ============================================ */
+
+  --font-weight-thin: 100;
+  --font-weight-extralight: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+
+  /* ============================================
+     OPENTYPE FEATURES
+     ============================================ */
+
+  /* Global font feature settings */
+  --font-feature-settings: normal;
+
+  /* Heading-specific features (for small caps, etc.) */
+  --heading-font-feature-settings: normal;
+  --heading-font-variant-caps: normal;
+
+  /* Body-specific features */
+  --body-font-feature-settings: normal;
+
+  /* Font variant properties */
+  --font-variant-caps: normal;
+  --font-variant-numeric: normal;
+}
+"
+`;
+
+exports[`typography token generation > _tokens.scss matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Typography-specific spacing scale
+$spacings: (
+  "xs": 0.5rem, // 8px
+  "sm": 0.75rem, // 12px
+  "md": 1.5rem, // 24px
+  "lg": 2rem, // 32px
+  "xl": 3rem, // 48px
+) !default;
+
+$spacing-keys: ("xs", "sm", "md", "lg", "xl") !default;
+
+// Font family tokens
+$font-families: (
+  "body": "body",
+  "heading": "heading",
+  "mono": "mono",
+) !default;
+
+$font-family-keys: ("body", "heading", "mono") !default;
+
+// Font size scale for utilities
+$font-sizes: (
+  "xs": 0.75rem, // 12px
+  "sm": 0.875rem, // 14px
+  "base": 1rem, // 16px
+  "lg": 1.125rem, // 18px
+  "xl": 1.25rem, // 20px
+  "2xl": 1.5rem, // 24px
+  "3xl": 1.875rem, // 30px
+  "4xl": 2.25rem, // 36px
+) !default;
+
+$font-size-keys: ("xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl") !default;
+
+// Inline code/kbd sizing and spacing — em-based so every value scales relative to its parent text (headings, body, prose). Border-radius uses the dedicated --radius-* system.
+$inline-codes: (
+  "font-size": 0.875em, // 87.5% of parent text
+  "padding-block": 0.125em,
+  "padding-inline": 0.375em,
+  "margin-inline": 0.15em, // breathing room around inline code within prose
+) !default;
+
+$inline-code-keys: ("font-size", "padding-block", "padding-inline", "margin-inline") !default;
+
+// Font weight scale
+$font-weights: (
+  "thin": 100,
+  "extralight": 200,
+  "light": 300,
+  "normal": 400,
+  "medium": 500,
+  "semibold": 600,
+  "bold": 700,
+  "extrabold": 800,
+  "black": 900,
+) !default;
+
+$font-weight-keys: ("thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black") !default;
+
+// Line height scale
+$line-heights: (
+  "none": 1,
+  "tight": 1.25,
+  "snug": 1.375,
+  "normal": 1.5,
+  "relaxed": 1.625,
+  "loose": 2,
+) !default;
+
+$line-height-keys: ("none", "tight", "snug", "normal", "relaxed", "loose") !default;
+
+// Letter spacing scale
+$letter-spacings: (
+  "tighter": -0.05em,
+  "tight": -0.025em,
+  "normal": 0,
+  "wide": 0.025em,
+  "wider": 0.05em,
+  "widest": 0.1em,
+) !default;
+
+$letter-spacing-keys: ("tighter", "tight", "normal", "wide", "wider", "widest") !default;
+
+// Text alignment options
+$text-aligns: (
+  "left": left,
+  "center": center,
+  "right": right,
+  "justify": justify,
+) !default;
+
+$text-align-keys: ("left", "center", "right", "justify") !default;
+
+// Text transform options
+$text-transforms: (
+  "uppercase": uppercase,
+  "lowercase": lowercase,
+  "capitalize": capitalize,
+  "normal-case": none,
+) !default;
+
+$text-transform-keys: ("uppercase", "lowercase", "capitalize", "normal-case") !default;
+
+// Text decoration options
+$text-decorations: (
+  "underline": underline,
+  "line-through": line-through,
+  "no-underline": none,
+) !default;
+
+$text-decoration-keys: ("underline", "line-through", "no-underline") !default;
+
+// Text wrapping behavior
+$text-wraps: (
+  "wrap": wrap,
+  "nowrap": nowrap,
+  "balance": balance,
+  "pretty": pretty,
+) !default;
+
+$text-wrap-keys: ("wrap", "nowrap", "balance", "pretty") !default;
+
+// Whitespace handling
+$whitespaces: (
+  "normal": normal,
+  "nowrap": nowrap,
+  "pre": pre,
+  "pre-line": pre-line,
+  "pre-wrap": pre-wrap,
+) !default;
+
+$whitespace-keys: ("normal", "nowrap", "pre", "pre-line", "pre-wrap") !default;
+
+// Vertical alignment options
+$vertical-aligns: (
+  "baseline": baseline,
+  "top": top,
+  "middle": middle,
+  "bottom": bottom,
+  "text-top": text-top,
+  "text-bottom": text-bottom,
+) !default;
+
+$vertical-align-keys: ("baseline", "top", "middle", "bottom", "text-top", "text-bottom") !default;
+
+// Display/hero text sizes
+$display-sizes: (
+  "1": (font-size: clamp(2.5rem, 5vw, 4rem), line-height: 1.1, font-weight: 700, letter-spacing: -0.025em),
+  "2": (font-size: clamp(2rem, 4vw, 3.5rem), line-height: 1.15, font-weight: 700, letter-spacing: -0.02em),
+  "3": (font-size: clamp(1.75rem, 3vw, 3rem), line-height: 1.2, font-weight: 600, letter-spacing: -0.015em),
+  "4": (font-size: clamp(1.5rem, 2.5vw, 2.5rem), line-height: 1.25, font-weight: 600, letter-spacing: -0.01em),
+) !default;
+
+$display-size-keys: ("1", "2", "3", "4") !default;
+
+// Prose container sizes
+$prose-sizes: (
+  "sm": (font-size: 0.875rem, max-width: 60ch),
+  "lg": (font-size: 1.125rem, max-width: 70ch),
+  "xl": (font-size: 1.25rem, max-width: 75ch),
+) !default;
+
+$prose-size-keys: ("sm", "lg", "xl") !default;
+
+// Line clamp values
+$line-clamps: (
+  "1": 1,
+  "2": 2,
+  "3": 3,
+  "4": 4,
+) !default;
+
+$line-clamp-keys: ("1", "2", "3", "4") !default;
+"
+`;
+
+exports[`typography token generation > tokens.ts matches snapshot 1`] = `
+"// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// ============================================
+// Types - auto-generated from tokens.json
+// ============================================
+
+/** Typography-specific spacing scale - auto-generated from tokens.json */
+export type Spacing = "xs" | "sm" | "md" | "lg" | "xl";
+
+/** Font family tokens - auto-generated from tokens.json */
+export type FontFamily = "body" | "heading" | "mono";
+
+/** Font size scale for utilities - auto-generated from tokens.json */
+export type FontSize = "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
+
+/** Inline code/kbd sizing and spacing — em-based so every value scales relative to its parent text (headings, body, prose). Border-radius uses the dedicated --radius-* system. - auto-generated from tokens.json */
+export type InlineCode = "font-size" | "padding-block" | "padding-inline" | "margin-inline";
+
+/** Font weight scale - auto-generated from tokens.json */
+export type FontWeight = "thin" | "extralight" | "light" | "normal" | "medium" | "semibold" | "bold" | "extrabold" | "black";
+
+/** Line height scale - auto-generated from tokens.json */
+export type LineHeight = "none" | "tight" | "snug" | "normal" | "relaxed" | "loose";
+
+/** Letter spacing scale - auto-generated from tokens.json */
+export type LetterSpacing = "tighter" | "tight" | "normal" | "wide" | "wider" | "widest";
+
+/** Text alignment options - auto-generated from tokens.json */
+export type TextAlign = "left" | "center" | "right" | "justify";
+
+/** Text transform options - auto-generated from tokens.json */
+export type TextTransform = "uppercase" | "lowercase" | "capitalize" | "normal-case";
+
+/** Text decoration options - auto-generated from tokens.json */
+export type TextDecoration = "underline" | "line-through" | "no-underline";
+
+/** Text wrapping behavior - auto-generated from tokens.json */
+export type TextWrap = "wrap" | "nowrap" | "balance" | "pretty";
+
+/** Whitespace handling - auto-generated from tokens.json */
+export type Whitespace = "normal" | "nowrap" | "pre" | "pre-line" | "pre-wrap";
+
+/** Vertical alignment options - auto-generated from tokens.json */
+export type VerticalAlign = "baseline" | "top" | "middle" | "bottom" | "text-top" | "text-bottom";
+
+/** Display/hero text sizes - auto-generated from tokens.json */
+export type DisplaySize = "1" | "2" | "3" | "4";
+
+/** Prose container sizes - auto-generated from tokens.json */
+export type ProseSize = "sm" | "lg" | "xl";
+
+/** Line clamp values - auto-generated from tokens.json */
+export type LineClamp = "1" | "2" | "3" | "4";
+
+// ============================================
+// Constant arrays derived from tokens.json
+// ============================================
+
+export const SPACINGS: readonly Spacing[] = ["xs", "sm", "md", "lg", "xl"] as const;
+export const FONT_FAMILIES: readonly FontFamily[] = ["body", "heading", "mono"] as const;
+export const FONT_SIZES: readonly FontSize[] = ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"] as const;
+export const INLINE_CODES: readonly InlineCode[] = ["font-size", "padding-block", "padding-inline", "margin-inline"] as const;
+export const FONT_WEIGHTS: readonly FontWeight[] = ["thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black"] as const;
+export const LINE_HEIGHTS: readonly LineHeight[] = ["none", "tight", "snug", "normal", "relaxed", "loose"] as const;
+export const LETTER_SPACINGS: readonly LetterSpacing[] = ["tighter", "tight", "normal", "wide", "wider", "widest"] as const;
+export const TEXT_ALIGNS: readonly TextAlign[] = ["left", "center", "right", "justify"] as const;
+export const TEXT_TRANSFORMS: readonly TextTransform[] = ["uppercase", "lowercase", "capitalize", "normal-case"] as const;
+export const TEXT_DECORATIONS: readonly TextDecoration[] = ["underline", "line-through", "no-underline"] as const;
+export const TEXT_WRAPS: readonly TextWrap[] = ["wrap", "nowrap", "balance", "pretty"] as const;
+export const WHITESPACES: readonly Whitespace[] = ["normal", "nowrap", "pre", "pre-line", "pre-wrap"] as const;
+export const VERTICAL_ALIGNS: readonly VerticalAlign[] = ["baseline", "top", "middle", "bottom", "text-top", "text-bottom"] as const;
+export const DISPLAY_SIZES: readonly DisplaySize[] = ["1", "2", "3", "4"] as const;
+export const PROSE_SIZES: readonly ProseSize[] = ["sm", "lg", "xl"] as const;
+export const LINE_CLAMPS: readonly LineClamp[] = ["1", "2", "3", "4"] as const;
+
+// ============================================
+// Token values (where applicable)
+// ============================================
+
+export const SPACING_VALUES: Record<Spacing, string> = {
+  "xs": "0.5rem", // 8px
+  "sm": "0.75rem", // 12px
+  "md": "1.5rem", // 24px
+  "lg": "2rem", // 32px
+  "xl": "3rem", // 48px
+};
+
+export interface FontSizeValue {
+  readonly value: string;
+  readonly lineHeight: number;
+}
+
+export const FONT_SIZE_VALUES: Record<FontSize, FontSizeValue> = {
+  "xs": { value: "0.75rem", lineHeight: 1.5 }, // 12px
+  "sm": { value: "0.875rem", lineHeight: 1.5 }, // 14px
+  "base": { value: "1rem", lineHeight: 1.5 }, // 16px
+  "lg": { value: "1.125rem", lineHeight: 1.5 }, // 18px
+  "xl": { value: "1.25rem", lineHeight: 1.4 }, // 20px
+  "2xl": { value: "1.5rem", lineHeight: 1.35 }, // 24px
+  "3xl": { value: "1.875rem", lineHeight: 1.3 }, // 30px
+  "4xl": { value: "2.25rem", lineHeight: 1.25 }, // 36px
+};
+
+export const INLINE_CODE_VALUES: Record<InlineCode, string> = {
+  "font-size": "0.875em", // 87.5% of parent text
+  "padding-block": "0.125em",
+  "padding-inline": "0.375em",
+  "margin-inline": "0.15em", // breathing room around inline code within prose
+};
+
+export const FONT_WEIGHT_VALUES: Record<FontWeight, number> = {
+  "thin": 100,
+  "extralight": 200,
+  "light": 300,
+  "normal": 400,
+  "medium": 500,
+  "semibold": 600,
+  "bold": 700,
+  "extrabold": 800,
+  "black": 900,
+};
+
+export const LINE_HEIGHT_VALUES: Record<LineHeight, number> = {
+  "none": 1,
+  "tight": 1.25,
+  "snug": 1.375,
+  "normal": 1.5,
+  "relaxed": 1.625,
+  "loose": 2,
+};
+
+export const LETTER_SPACING_VALUES: Record<LetterSpacing, string> = {
+  "tighter": "-0.05em",
+  "tight": "-0.025em",
+  "normal": "0",
+  "wide": "0.025em",
+  "wider": "0.05em",
+  "widest": "0.1em",
+};
+
+export const TEXT_ALIGN_VALUES: Record<TextAlign, string> = {
+  "left": "left",
+  "center": "center",
+  "right": "right",
+  "justify": "justify",
+};
+
+export const TEXT_TRANSFORM_VALUES: Record<TextTransform, string> = {
+  "uppercase": "uppercase",
+  "lowercase": "lowercase",
+  "capitalize": "capitalize",
+  "normal-case": "none",
+};
+
+export const TEXT_DECORATION_VALUES: Record<TextDecoration, string> = {
+  "underline": "underline",
+  "line-through": "line-through",
+  "no-underline": "none",
+};
+
+export const TEXT_WRAP_VALUES: Record<TextWrap, string> = {
+  "wrap": "wrap",
+  "nowrap": "nowrap",
+  "balance": "balance",
+  "pretty": "pretty",
+};
+
+export const WHITESPACE_VALUES: Record<Whitespace, string> = {
+  "normal": "normal",
+  "nowrap": "nowrap",
+  "pre": "pre",
+  "pre-line": "pre-line",
+  "pre-wrap": "pre-wrap",
+};
+
+export const VERTICAL_ALIGN_VALUES: Record<VerticalAlign, string> = {
+  "baseline": "baseline",
+  "top": "top",
+  "middle": "middle",
+  "bottom": "bottom",
+  "text-top": "text-top",
+  "text-bottom": "text-bottom",
+};
+
+export interface DisplaySizeValue {
+  readonly fontSize: string;
+  readonly lineHeight: number;
+  readonly fontWeight: number;
+  readonly letterSpacing: string;
+}
+
+export const DISPLAY_SIZE_VALUES: Record<DisplaySize, DisplaySizeValue> = {
+  "1": { fontSize: "clamp(2.5rem, 5vw, 4rem)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.025em" },
+  "2": { fontSize: "clamp(2rem, 4vw, 3.5rem)", lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.02em" },
+  "3": { fontSize: "clamp(1.75rem, 3vw, 3rem)", lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.015em" },
+  "4": { fontSize: "clamp(1.5rem, 2.5vw, 2.5rem)", lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.01em" },
+};
+
+export interface ProseSizeValue {
+  readonly fontSize: string;
+  readonly maxWidth: string;
+}
+
+export const PROSE_SIZE_VALUES: Record<ProseSize, ProseSizeValue> = {
+  "sm": { fontSize: "0.875rem", maxWidth: "60ch" },
+  "lg": { fontSize: "1.125rem", maxWidth: "70ch" },
+  "xl": { fontSize: "1.25rem", maxWidth: "75ch" },
+};
+
+export const LINE_CLAMP_VALUES: Record<LineClamp, number> = {
+  "1": 1,
+  "2": 2,
+  "3": 3,
+  "4": 4,
+};
+
+// ============================================
+// Backward-compatible aliases
+// ============================================
+
+/** @deprecated Use SPACING_VALUES instead */
+export const SPACING_TOKENS = SPACING_VALUES;
+
+/** @deprecated Use FONT_WEIGHT_VALUES instead */
+export const FONT_WEIGHT_TOKENS = FONT_WEIGHT_VALUES;
+"
+`;

@@ -1,0 +1,157 @@
+# @pithyjs/pidl-catalog
+
+## 0.1.0-beta.16
+
+### Minor Changes
+
+- 6e7aed4: Source health gains a `down` status and the timings of an active check, so a page can show reachability probes beside data feeds.
+
+  - `@pithyjs/data-source`: `SourceHealth` takes `status: 'down'` (a reachability check failed) and optional `responseTimeMs` (whole milliseconds) and `checkedAt` (ISO time); the registry forwards both, typed, and still drops any other key. `SOURCE_HEALTH_STATUSES` lists the five statuses. New `createHttpProbeSource({ id, title, url, timeoutMs?, cacheMs?, classify?, classifyFailure? })`: a source with no datasets whose health times a GET (5 s timeout; a result reused for 30 s after it settled, a failure for 10 s) and never throws, `probeHttp` for the uncached check, and `createHealthCache` for a source that caches its own checks (keyed by an endpoint and a fingerprint of the credential, never the secret itself). A spec may now declare no datasets.
+  - `@pithyjs/bindings`: health rows carry `responseTimeMs` and `checkedAt`, and `checkBindings` accepts `down` and both fields.
+  - `@pithyjs/site-config`: the health binding's row shape is documented with the new fields; no schema change.
+  - `@pithyjs/ui-kit`: `SourceStatusList` prints `down` as "Down" in the danger colour, like `silent`, and an optional `responseTimeMs` after the status as e.g. "212 ms", read by screen readers as "Response time 212 milliseconds" (visually-hidden prefix and unit, the visible "ms" aria-hidden). A row with a response time, or an `unknown` row, without `lastEventAt` prints no "never".
+  - `@pithyjs/pidl-catalog`: the `ui.source-status-list` spec adds `down`, `responseTimeMs` and a probes example.
+
+## 0.1.0-beta.15
+
+### Minor Changes
+
+- 8ea4356: `MetricFrame` (and so `StatTile`) no longer prints placeholders that read as values. The footer shows the sample size and the "as of" stamp only when they are given, and only while numbers show (`ready`, `stale`). A frame with neither, or in `loading`, `empty` or `error`, has no footer. It used to print "n = 0" and "no data" (or "loading…"), which read as zero samples. Callers that relied on "n = 0" for an empty frame should state it in `message`. `@pithyjs/pidl-catalog` updates the `ui.metric-frame` and `ui.stat-tile` specs to match.
+
+  A health binding can now feed a frame's `state`: `{ health: [...], map: { meta: 'state' } }` yields `'ready'` once any listed source answered, and otherwise keeps the static prop, so a frame can read as an error until its source health arrives. `state` is the only meta key a health binding takes (`@pithyjs/site-config` validates it, and `@pithyjs/bindings`' resolver and `checkBindings` handle it; the target must accept `'ready'`).
+
+- 8ea4356: `MetricFrame` and `StatTile` take `messages`, a message per state (`{ empty?, error?, stale? }`) used over `message` in that state, so "no data yet" and "could not load" can say different things. A state it does not name falls back to `message`. `@pithyjs/pidl-catalog` adds the prop to the `ui.metric-frame` and `ui.stat-tile` specs.
+
+  A `state` meta binding can name a field: `{ meta: 'state', field: 'rate' }` reads `'empty'` when the record is present but that field is null (such as a rate with nothing started), as well as when the record is null. `@pithyjs/site-config` validates it (`field` is for `state` only), and `@pithyjs/bindings`' resolver and `checkBindings` handle it (a `record` dataset, and a field it declares).
+
+  `@pithyjs/data-source`: the Opseia adapter answers a query filtered to a source it has no rows for with a null record (no data yet) instead of failing. A misspelt source now reads as no data rather than an error.
+
+- 8ea4356: SiteConfig bindings can now feed a prop from a result's meta block, format a field as text, and list sources' health. All three are optional shapes inside the existing `bindings` section, so the schema stays `pithy.site@2`.
+
+  - `@pithyjs/site-config`: `MetaBindingMap` (`{ meta: 'asOf' | 'sampleSize' | 'stale' | 'state' }`), `format: 'percent'` and `template` on `FieldBindingMap`, and `HealthBinding` (`{ health: [{ source, label? }], map: { item, limit? } }`), told apart from a dataset binding by its `health` key. `SiteBindings` now holds `SiteBinding = DataBinding | HealthBinding`; `healthBindingSchema` validates the new binding.
+  - `@pithyjs/bindings`: `collectQueries` returns `{ kind: 'query', … }` and `{ kind: 'health', key, source }` entries, keyed by `bindingHealthKey(source)` for health. `createBindingResolver` takes results of `DataResult | SourceHealth`, derives `state` (`stale`, else `empty`, else `ready`), renders `percent` and `template`, and builds one row per source present. `checkBindings` checks the new shapes and reports `unknown-source` through a new `sources` lookup.
+  - `@pithyjs/pidl-catalog`: the `level` prop of `ui.metric-frame` and `ui.stat-tile` is described as setting the page outline only, not the title's look.
+
+## 0.1.0-beta.14
+
+### Patch Changes
+
+- 5869e86: `Navbar` collapses to its hamburger layout without JavaScript. The script now always sets `data-layout` (`desktop` or `mobile`); where it never ran, such as a zero-JS static export or SSR before hydration, a container query applies the hamburger layout below the `lg` container breakpoint (64rem). With no script the drawer opens through `:target` from link twins of the toggle and close buttons (`.ui-navbar-static`), so following an in-page link closes it, and the rest of the page is inert while it is open.
+
+## 0.1.0-beta.13
+
+### Minor Changes
+
+- ca9313f: Add `SourceStatusList`, one row per telemetry source: a decorative status dot, the name, the status as a printed word (`Live`, `Quiet`, `Silent`, `Unknown`), the last event and the 24h count. It is a plain list; wrap it in a `MetricFrame` for a surface and states. `sources` is reactive and `lastEventAt` accepts a `Date` or an ISO string. Rows are matched by `id`, so on a poll only the rows whose content changed are rebuilt and a live dot keeps its pulse. Below 30rem wide the name has the first line to itself, so a long translated status word cannot hide it. A `sources` value that is not an array renders no rows instead of throwing. `@pithyjs/pidl-catalog` adds the `ui.source-status-list` spec, with a placeholder so the list shows rows when dropped in Studio.
+
+  `MetricFrame`, `StatTile` and `SourceStatusList` are registered at the `molecule` level, not `atom`: each is composed from other ui-kit components.
+
+  The "ago" text in `MetricFrame` and `SourceStatusList` reads a time more than 5 minutes in the future as "in 2h" instead of "just now".
+
+## 0.1.0-beta.12
+
+### Minor Changes
+
+- cd56470: Add `MetricFrame`, the frame for dashboard widgets: a title, the widget, and a footer that always shows the sample size and an "as of" stamp, with loading, empty, stale and error states owned by the frame. `@pithyjs/pidl-catalog` adds the `ui.metric-frame` spec.
+- d549c90: Add `StatTile`, a dashboard KPI tile: a `Stat` with an optional delta badge inside a `MetricFrame`. The delta is reactive and carries a tone (`good`, `bad`, `neutral`) that the caller decides. `@pithyjs/pidl-catalog` adds the `ui.stat-tile` spec.
+
+  `MetricFrame`'s `labelHidden` now hides the title only while the body shows (`ready`, `stale`); in `loading`, `empty` and `error` the title is visible, so the metric stays identifiable.
+
+## 0.1.0-beta.11
+
+### Patch Changes
+
+- 062e7ba: `FilePicker`'s `onSelect` is optional. A picker rendered without one, as a Studio block is, used to throw a `TypeError` when the user picked a file; it now validates and previews the file and calls nothing.
+- 062e7ba: `ALL_PIDL_SPECS` now includes every spec the package ships: `ui.callout`, `ui.prose`, `ui.tabs`, `ui.file-picker`, `ui.alert-dialog` and the six chart specs (`ui.bars`, `ui.donut`, `ui.gauge`, `ui.line`, `ui.line-area`, `ui.stacked-bar`) were in `specs/` but missing from the export.
+
+## 0.1.0-beta.10
+
+### Minor Changes
+
+- 0e398ed: `<Navbar>` has an `end` slot for controls that stay in the bar at every width: they render after the links and before the hamburger, and never move into the mobile menu. Without it, the bar is unchanged.
+
+## 0.1.0-beta.9
+
+### Patch Changes
+
+- 3549d54: `Badge`'s `subtle` and `outline` text now meet WCAG AA at 12px in light and dark mode. The text mixes the accent 25% toward `--color-text`, so it reads at least 4.9:1 on every opaque surface in the default and Gliora themes. The subtle variant had been as low as 3.8:1. `@pithyjs/design-system/colors` now also exports `oklchToRgb`, `getContrastRatioRgb` and the `RGBColor` type.
+
+## 0.1.0-beta.8
+
+### Patch Changes
+
+- 7fdcec1: `Badge`'s `text` now declares `visibleWhen: { prop: "dot", equals: false }`, and `Text`'s `title` and `datetime` declare `visibleWhen` on `as` (`"abbr"` and `"time"`), matching what the components render. Editors driven by the registry hide these fields when they have no effect.
+
+## 0.1.0-beta.7
+
+### Minor Changes
+
+- 02d8d2d: **New `<Slider>` form atom for picking a number from a range.**
+
+  `Slider` is built on a native `<input type="range">`, so the slider role and
+  the keyboard (arrows, Page Up/Down, Home/End) come from the browser. It draws
+  a tokenised track and thumb, fills the track up to the current value, and
+  takes `min`, `max`, `step`, `size` and a semantic `color`. `value` can be a
+  number or a signal: the slider follows the signal, and a drag is overwritten
+  only when the signal's value changes. `onInput` and `onChange` receive the
+  value as a number.
+
+  The label is the input's `aria-label` by default, so the slider can sit inside
+  a `FormField`. Pass `showLabel` for a visible label, `showValue` for a readout
+  after the track, and `formatValue` to format that readout and set
+  `aria-valuetext` to match. Helper text, `error`, `errorMessage` and `success`
+  work as they do on the other form atoms. `readonly`, `required` and `loading`
+  are not accepted, because a native range input supports none of them.
+
+  `@pithyjs/pidl-catalog` adds the `ui.slider` spec, and the registry lists it
+  with a new `sliders-horizontal` catalog glyph.
+
+## 0.1.0-beta.6
+
+### Patch Changes
+
+- cecbe21: `Badge`'s `iconStart` now declares `visibleWhen: { prop: "dot", equals: false }`, matching what the component renders: dot mode ignores the icon. Editors driven by the registry hide the field for a dot badge.
+- 619081b: `Modal` takes `placement: 'end'`, which docks the dialog to the inline-end edge as a full-height drawer that slides in. The default stays `'center'`. The Modal backdrop now dims the page: it was written `rgb(var(--color-overlay-rgb) / 0.55)`, which is invalid against the comma-separated channel token, so every Modal backdrop was transparent.
+
+## 0.1.0-beta.5
+
+### Patch Changes
+
+- ba7d3d9: A PIDL prop can declare `valueKinds`, the JSON kinds its component accepts when they are wider than the editor widget `type`. `REGISTRY_META` carries the field, and `PublicValueKind` is exported from `@pithyjs/ui-kit/registry`.
+
+  `ui.grid` `columns` accepts `number`, `string` and `object`, and `ui.grid-item` `span` accepts `number` and `string`. Both still use a text editor. Before, a validator that read `type: "string"` rejected `columns: 3` and `span: 2`, which are the components' main forms.
+
+- ba7d3d9: `buildGoogleFontsUrl` and `namedFontConfig` are exported from `@pithyjs/design-system` (and `/typography`, `/typography/fonts`), so a static export can link the same Google Fonts stylesheet a named heading or body font loads at runtime.
+
+  The typography guidance now says an unlisted font rejects the whole response, matching the Studio executor.
+
+## 0.1.0-beta.4
+
+### Patch Changes
+
+- 101279b: The mutation vocabulary describes `block.addToSlot`: how to place a block in a parent's named slot, with explicit-id chaining. It also adds composition recipes for buttons that link to a section on the page, testimonials and card grids.
+
+  Hero, CTA, contact, footer, FAQ and features sections now render the children of their named slot live. Before, a child rendered through the registry stayed inside an inert `<template data-slot>`, so it was never visible.
+
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- 4a2d622: **Solid and outline `<Button>`s show a focus ring again.**
+
+  `Button` drew its keyboard focus ring as a `box-shadow` through the
+  `u-focus-ring` utility, and the `solid` and `outline` variants set their own
+  `box-shadow` at the same specificity, later in source, so the ring never
+  appeared on the default variant. The ring is now an `outline` owned by
+  `button.scss`, which no variant shadow can override, and it sits at the design
+  system's `--focus-ring-offset` rather than flush against the button.
+
+  `Button` no longer adds the `u-focus-ring` class. If you restated a ring on a
+  `Button` locally to work around this, remove it, or the control rings twice.
+  To recolour the ring, set `--ring-color`.
+
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- ac3ae99: The shared mutation vocabulary now states that `hasNavigation` reports a `ui.navbar` rather than any navigation block. The field is computed from `PAGE_NAV_COMPONENT`, so a site whose only chrome is a social-links footer reports `false` — and the previous wording sent the model down the `true` branch, where it writes a `summary` note instead of adding a navbar and leaves the new page unreachable.

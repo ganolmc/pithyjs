@@ -1,0 +1,162 @@
+/// ContactSection styles
+/// Two-column layout with contact info and form/content area.
+/// Friendship: heading↔description = Close Friends (sm),
+/// contact items = Close Friends (sm), icon↔value = Lovers (xs).
+///
+/// @group sections
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../shared/tokens' as shared;
+@use '../../shared/mixins' as shared-mix;
+
+// ============================================
+// Layout
+// ============================================
+
+.ui-contact-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xl); // Info ↔ form: Strangers (side-by-side)
+  align-items: start;
+
+  // Centre wrapped children whose width is capped by fluid-center-child
+  @include shared-mix.fluid-center-parent;
+}
+
+// ============================================
+// Info side
+// ============================================
+
+.ui-contact-info {
+  flex: 1 1 shared.$min-column;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // Heading ↔ description: Close Friends
+
+  // Cap width so parent's justify-content: center kicks in when wrapped
+  @include shared-mix.fluid-center-child;
+}
+
+// Heading/description → contact list: Friends (same info column, divider provides visual break)
+// margin creates space above divider, padding creates space below it
+// Collapse the address when there are no contacts — avoids an empty landmark, the divider, and dead space.
+.ui-contact-info address:has(> ul:empty) {
+  display: none;
+}
+
+.ui-contact-info address {
+  margin-block-start: var(--space-md);
+  padding-block-start: var(--space-md);
+  font-style: normal; // Reset <address> default italic
+  position: relative;
+
+  // Gradient divider — same pattern as footer
+  // NOTE: `to right` is physical; CSS logical gradient directions are not yet supported.
+  // The gradient is symmetric so RTL rendering is visually identical.
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: var(--border-width-hairline);
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-border) 20%,
+      var(--color-border) 80%,
+      transparent
+    );
+  }
+}
+
+// Contact item row
+.ui-contact-item {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-xs); // Icon ↔ value: Lovers
+  align-items: center;
+
+  // Centre icon+text only when parent stacks (inherits container from fluid-center-parent)
+  @container (max-width: #{shared.$min-column * 2 + 4rem}) {
+    justify-content: center;
+  }
+
+  // Icon transitions with link color on hover — only when item has a link
+  &:has(a):hover .ui-icon {
+    color: var(--color-primary);
+  }
+
+  @include a11y.motion-safe {
+    .ui-icon {
+      transition: var(--motion-transition-color);
+    }
+  }
+}
+
+// Contact links — use .ui-nav-link class (added in ContactSection.ts).
+// Override base color to text (was the default before consolidation);
+// hover/active remain primary via .ui-nav-link defaults.
+.ui-contact-info .ui-nav-link {
+  --_nav-color: var(--color-text);
+}
+
+.ui-contact-layout:has(> .ui-contact-form:empty) {
+  .ui-contact-info {
+    max-inline-size: shared.$measure-content;
+    text-align: center;
+  }
+
+  .ui-contact-item {
+    justify-content: center;
+  }
+}
+
+// ============================================
+// Form/content side
+// ============================================
+
+.ui-contact-form {
+  // Collapse when the form slot is empty. Otherwise the surface card renders as a
+  // blank ~70px box on the canvas AND on published sites — the section's design
+  // guidance is to never show empty/wireframe states. The `form` slot stays
+  // editable via the studio's Properties slot editor (which drives the block
+  // graph, so the element reappears the moment a form is projected in).
+  &:empty {
+    display: none;
+  }
+
+  flex: 1 1 shared.$min-column-wide;
+  background-color: var(--color-surface-variant, var(--color-surface));
+  border-radius: var(--radius-lg);
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-lg);
+  border: var(--border-width-hairline) solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-shadow), var(--motion-transition-border);
+  }
+
+  &:hover,
+  &:focus-within {
+    box-shadow: var(--shadow-md);
+    border-color: color-mix(
+      in oklch,
+      var(--color-primary) 20%,
+      var(--color-border)
+    );
+  }
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+// Forced colors — link styling handled by .ui-nav-link's own forced-colors block.
+// Icon color override for high contrast:
+@include a11y.forced-colors {
+  .ui-contact-item:has(a):hover .ui-icon {
+    color: LinkText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+}

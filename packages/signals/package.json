@@ -1,0 +1,39 @@
+{
+  "name": "@pithyjs/signals",
+  "version": "0.1.0-beta.2",
+  "description": "Reactive signal system for PithyJS framework",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/signals"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('tsconfig.tsbuildinfo',{force:true})\" && tsc --emitDeclarationOnly && esbuild src/index.ts --bundle --format=esm --target=es2020 --sourcemap --define:__PITHY_TEST__=false --outfile=dist/index.js && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "dev": "tsc --watch --preserveWatchOutput & esbuild src/index.ts --bundle --format=esm --target=es2020 --sourcemap --define:__PITHY_TEST__=false --outfile=dist/index.js --watch=forever",
+    "prepare": "pnpm run build",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1",
+    "fast-check": "^4.10.2",
+    "typescript": "^5.0.0",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

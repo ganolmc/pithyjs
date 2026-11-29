@@ -1,0 +1,89 @@
+/// SearchInput component styles
+/// A thin skin over <Input>: the magnifier in the prefix slot, the shortcut
+/// chip in the suffix slot, and the optional visible label. Everything else —
+/// sizing, border, focus ring, clear button — belongs to `input.scss`.
+///
+/// @group atoms/forms
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-search-input {
+  display: flex;
+  flex-direction: column;
+  // Close friends — a label belongs to the field directly beneath it.
+  gap: var(--space-sm);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ui-search-input-label {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}
+
+// The field is type="search", so WebKit paints its own cancel button and
+// decoration. <Input> already renders a real, keyboard-reachable clear button;
+// two of them side by side is a bug, not a bonus.
+.ui-search-input .ui-input-field {
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    appearance: none;
+  }
+}
+
+// ============================================
+// Leading magnifier
+// ============================================
+//
+// The prefix slot is a full-height, bordered cell by default (that is what
+// makes a currency or unit affix read as attached to the field). A search
+// magnifier is not an affix — it is chrome inside the field — so the fill and
+// the dividing border are removed and the glyph sits flush with the text.
+
+.ui-input:has(.ui-search-input-icon) > .ui-input-prefix {
+  background-color: transparent;
+  border-inline-end: none;
+  padding-inline-end: 0;
+}
+
+.ui-search-input-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  line-height: 1;
+
+  // --_input-icon-size is set per control size by input.scss, so the magnifier
+  // tracks the same scale as the success/error state icon on the other side.
+  svg {
+    inline-size: var(--_input-icon-size);
+    block-size: var(--_input-icon-size);
+  }
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-color);
+  }
+}
+
+.ui-input:focus-within .ui-search-input-icon {
+  color: var(--color-primary);
+}
+
+// ============================================
+// Shortcut chip
+// ============================================
+
+.ui-input:has(.ui-search-input-kbd) > .ui-input-suffix {
+  background-color: transparent;
+  border-inline-start: none;
+}
+
+.ui-search-input-kbd {
+  @include a11y.kbd-chip;
+
+  @include a11y.forced-colors {
+    border: 1px solid ButtonText;
+  }
+}

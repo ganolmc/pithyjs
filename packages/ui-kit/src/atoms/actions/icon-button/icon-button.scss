@@ -1,0 +1,20 @@
+/// IconButton component styles — a standalone circular icon button that shares
+/// the icon-control visual with <IconGroup> options.
+///
+/// @group atoms/actions
+
+@use '../../../shared/tokens' as shared;
+@use '../icon-control' as icon-control;
+
+.ui-icon-button {
+  @include icon-control.icon-control-button;
+}
+
+// Size-based dimensions — maps data-size to --control-min-height-{size}
+// (identical to .ui-icon-group-option sizing).
+@each $size in shared.$control-sizes {
+  .ui-icon-button[data-size='#{$size}'] {
+    inline-size: var(--control-min-height-#{$size});
+    block-size: var(--control-min-height-#{$size});
+  }
+}

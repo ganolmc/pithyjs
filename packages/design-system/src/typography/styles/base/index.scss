@@ -1,0 +1,22 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.typography.scss-base",
+///   "title": "Typography Base Element Styles",
+///   "category": "feature"
+/// }
+
+/**
+ * Typography Base Styles
+ *
+ * Default styles for the HTML elements themselves — the floor the utilities
+ * and components sit on. Import this file to get the base layer on its own.
+ *
+ *   @use '@pithyjs/design-system/typography/styles/base';
+ *
+ * The declared `exports` key needs a real FILE to point at: `exports` has no
+ * directory-index resolution, so mapping the key at the directory left the
+ * subpath unresolvable for every consumer (BUG-013). This index is that file,
+ * matching the sibling `utilities/index.scss`.
+ */
+
+@forward 'elements';

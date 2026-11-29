@@ -1,0 +1,171 @@
+{
+  "kind": "component",
+  "id": "ui.file-picker",
+  "name": "FilePicker",
+  "displayName": "File Picker",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "forms",
+  "icon": "upload",
+  "bidi": true,
+  "description": "Accessible file upload control with a click/drag-and-drop zone. Built on a semantic <label> wrapping a real focusable native <input type='file'> (no role='button'), validates type against `accept` and size against `maxSizeBytes`, shows an optional image preview, and surfaces inline errors via aria-live. No upload logic — the consumer wires `onSelect`.",
+
+  "props": [
+    {
+      "name": "accept",
+      "label": "Accept",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "image/*",
+      "placeholder": "image/*",
+      "description": "Accept filter — forwarded to the input and used for type validation. Supports MIME types ('image/png'), wildcards ('image/*'), and extensions ('.webp'), comma-separated."
+    },
+    {
+      "name": "maxSizeBytes",
+      "label": "Max size (bytes)",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "default": 5242880,
+      "description": "Maximum accepted file size in bytes. Files over the limit are rejected with an inline error (default 5 MB)."
+    },
+    {
+      "name": "showPreview",
+      "label": "Show preview",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": true,
+      "description": "Render an image preview of the selected file. Image files only; ignored for other types."
+    },
+    {
+      "name": "hint",
+      "label": "Hint",
+      "type": "string",
+      "default": "Click or drag a file here",
+      "placeholder": "Click or drag a file here",
+      "description": "Instructional text shown inside the drop zone before a file is selected."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "Accessible label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "Upload file — click or drag and drop",
+      "description": "Accessible name applied to the native input."
+    },
+    {
+      "name": "onSelect",
+      "type": "(file: File) => void | Promise<void>",
+      "required": false,
+      "description": "Called with the selected file once it passes type/size validation. May be async (e.g. an upload); a rejection surfaces an inline 'Upload failed' error, guarded so only the latest selection can set it."
+    }
+  ],
+
+  "events": ["change", "dragover", "dragenter", "dragleave", "drop"],
+  "slots": [],
+
+  "tokens": {
+    "zone.bg": "--color-surface-variant",
+    "zone.bg.hover": "--color-surface-hover",
+    "zone.border": "border-width-thin + border-style-dashed + --color-border",
+    "zone.border.hover": "--color-primary",
+    "zone.radius": "--radius-md",
+    "zone.padding": "--space-md (block) / --space-sm (inline)",
+    "hint.color": "--color-text-muted",
+    "hint.font-size": "--font-size-sm",
+    "error.color": "--color-danger",
+    "error.font-size": "--font-size-sm",
+    "focus.ring": "a11y.focus-ring via :has(.ui-file-picker-input:focus-visible)",
+    "preview.max-block": "calc(--control-min-height-md * 3) — three control-rows tall; scales with the a11y control-size preset"
+  },
+
+  "spacing": {
+    "internal": {
+      "zone-to-error": { "relationship": "lovers", "token": "xs" }
+    }
+  },
+
+  "constraints": [
+    "Never use raw hex colors — use design system tokens",
+    "Use logical CSS properties only",
+    "All transitions wrapped in @include a11y.motion-safe",
+    "Must handle forced-colors mode — ButtonText border on the drop zone",
+    "Drop zone is a <label> (no role='button') wrapping a real focusable <input> — no re-implemented button semantics",
+    "Native <input> is the focusable control — never aria-hidden or inert while focusable",
+    "No upload logic — onSelect is wired by the consumer",
+    "Object-URL previews are revoked on replace and teardown",
+    "Async error is guarded by a selection token so a superseded file cannot clobber the current state"
+  ],
+
+  "a11y": [
+    "Semantic <label> wraps a native <input type='file'> — clicking the zone opens the file dialog natively",
+    "Enter/Space on the focused input opens the dialog natively (no custom key handling)",
+    "Input carries the accessible name via aria-label",
+    "Focus ring on the visible zone via :has(.ui-file-picker-input:focus-visible)",
+    "Inline error uses aria-live='assertive' for immediate announcement",
+    "Forced-colors: solid ButtonText border on the drop zone"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "file upload",
+      "image upload",
+      "drop zone",
+      "dropzone",
+      "file input",
+      "upload field",
+      "attach file",
+      "image picker"
+    ],
+    "avoid": [
+      "div with role='button' for the drop zone — use a <label> wrapping the input",
+      "aria-hidden or inert on the focusable file input",
+      "raw color values — use design tokens",
+      "upload/persistence logic inside the component — wire it via onSelect"
+    ],
+    "patterns": [
+      "Basic: <FilePicker onSelect=\"handleFile\" />",
+      "Restricted type + size: <FilePicker onSelect=\"handleFile\" accept=\"'image/png,.webp'\" maxSizeBytes=\"1048576\" />",
+      "No preview: <FilePicker onSelect=\"handleFile\" showPreview=\"false\" />",
+      "Custom copy: <FilePicker onSelect=\"handleFile\" hint=\"'Click or drag image here'\" ariaLabel=\"'Upload image'\" />"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic file picker",
+      "pithy": "<FilePicker onSelect=\"handleFile\" />",
+      "assertions": [
+        "renders a <label> drop zone wrapping <input type='file'>",
+        "input has no inert/aria-hidden",
+        "no axe violations"
+      ]
+    },
+    {
+      "id": "accept",
+      "title": "Restricted accept filter",
+      "pithy": "<FilePicker onSelect=\"handleFile\" accept=\"'image/png,.webp'\" />",
+      "assertions": [
+        "input accept attribute is 'image/png,.webp'",
+        "non-matching files are rejected with an inline error"
+      ]
+    },
+    {
+      "id": "max-size",
+      "title": "Size limit",
+      "pithy": "<FilePicker onSelect=\"handleFile\" maxSizeBytes=\"4\" />",
+      "assertions": [
+        "a file over the limit is rejected",
+        "error text mentions the maximum size"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "Drop zone sits on --color-surface-variant with a dashed --color-border; hover deepens to --color-surface-hover and the border tints to --color-primary.",
+    "depth": "Flat by design — a dashed outline communicates the drop affordance without elevation. Focus shows the ring on the zone.",
+    "borders": "Dashed thin border signals 'drop here'; only color changes on hover/drag-over. Radius --radius-md.",
+    "interactivity": "Click or keyboard activates the native dialog; dragging a file over highlights the zone (drag-over state); a selected image renders a capped preview inside the zone. Invalid type/size or a failed async onSelect shows an inline aria-live error.",
+    "bestPractices": "Use for a single-file upload field. Constrain with `accept` and `maxSizeBytes`. Keep `showPreview` on for images so users confirm their selection. Wire `onSelect` to your upload/asset flow — the component never persists files itself."
+  }
+}

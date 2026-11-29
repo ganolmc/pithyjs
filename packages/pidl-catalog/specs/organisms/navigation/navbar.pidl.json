@@ -1,0 +1,379 @@
+{
+  "kind": "component",
+  "id": "ui.navbar",
+  "name": "Navbar",
+  "displayName": "Navbar",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "navigation",
+  "icon": "menu",
+  "bidi": true,
+  "description": "Top-of-page navigation with brand, primary links, trailing actions, and a mobile popover menu. Uses semantic <nav> with required aria-label, native Popover API for the mobile menu, and container queries for responsive layout.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": true,
+      "placeholder": "Primary",
+      "description": "Accessible name for the <nav> landmark. Required because a page can contain multiple <nav> elements (header, footer, sidebar) and screen readers need to distinguish them."
+    },
+    {
+      "name": "brand",
+      "label": "Brand",
+      "type": "string",
+      "placeholder": "Your Brand",
+      "description": "Wordmark / brand text shown at the start of the navbar. Rendered beside brandImageSrc if both are provided."
+    },
+    {
+      "name": "brandImageSrc",
+      "label": "Brand image source",
+      "type": "string",
+      "description": "Logo image URL shown at the start of the navbar."
+    },
+    {
+      "name": "brandImageAlt",
+      "label": "Brand image alt",
+      "type": "string",
+      "description": "Alt text for the brand logo image. REQUIRED when brandImageSrc is set."
+    },
+    {
+      "name": "brandHref",
+      "label": "Brand link",
+      "type": "string",
+      "default": "/",
+      "description": "Href for the brand link (usually the home page)."
+    },
+    {
+      "name": "brandTarget",
+      "label": "Open brand link in new tab",
+      "type": "enum",
+      "enum": ["_blank", "_self"],
+      "default": "_self",
+      "description": "Anchor target for the brand link. '_blank' opens it in a new tab with rel='noopener noreferrer'; '_self'/undefined stay in the same tab."
+    },
+    {
+      "name": "items",
+      "label": "Items",
+      "type": "NavbarItem[]",
+      "placeholder": [
+        { "label": "Features", "href": "/features" },
+        { "label": "Pricing", "href": "/pricing" },
+        { "label": "Docs", "href": "/docs" }
+      ],
+      "description": "Primary nav links. Each item is {label, href, exactActive?, prefetch?, target?, disabled?}.",
+      "itemSchema": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Link text"
+        },
+        "href": {
+          "type": "string",
+          "required": true,
+          "description": "Link URL"
+        },
+        "exactActive": {
+          "type": "boolean",
+          "required": false,
+          "description": "Use exact pathname match for active state (default: false = prefix match)"
+        },
+        "prefetch": {
+          "type": "enum",
+          "enum": ["none", "hover", "visible", "intent"],
+          "required": false,
+          "description": "Prefetch strategy when the PithyJS router is available. Ignored for plain-anchor fallback. Default 'none'."
+        },
+        "target": {
+          "type": "enum",
+          "enum": ["_blank", "_self"],
+          "required": false,
+          "description": "Anchor target. '_blank' opens the link in a new tab with rel='noopener noreferrer' and opts it out of SPA router prefetching; '_self'/undefined stay in the same tab."
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "description": "Render as a placeholder link that leads nowhere yet: no href, role='link', aria-disabled='true', never active or router-bound, out of the tab order. The href is kept so the item can be enabled later."
+        }
+      }
+    },
+    {
+      "name": "sticky",
+      "label": "Sticky",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Sticks to the top of the viewport as the page scrolls (position: sticky; inset-block-start: 0)."
+    },
+    {
+      "name": "transparent",
+      "label": "Transparent",
+      "type": "boolean",
+      "default": false,
+      "description": "Transparent background until the user scrolls past the top. Intended for use directly above a hero section."
+    },
+    {
+      "name": "density",
+      "label": "Density",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["comfortable", "compact"],
+      "default": "comfortable",
+      "description": "Vertical density. 'comfortable' is the default marketing navbar; 'compact' suits app/dashboard chrome."
+    },
+    {
+      "name": "skipToContentTarget",
+      "label": "Skip to content target",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "main-content",
+      "description": "Target element id for the skip-to-content link. The element (usually <main>) must exist on the page."
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id on the <nav> element."
+    }
+  ],
+
+  "requiredProps": ["label"],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "brand",
+      "displayName": "Brand",
+      "description": "Brand logo or wordmark at the inline-start. Overrides the brand/brandImageSrc props when projected.",
+      "accepts": ["ui.image", "ui.text"],
+      "max": 1,
+      "media": "logo"
+    },
+    {
+      "name": "actions",
+      "displayName": "Actions",
+      "description": "Trailing action buttons/links at the inline-end (desktop) or bottom of the mobile menu.",
+      "accepts": ["ui.button", "ui.icon-group"]
+    },
+    {
+      "name": "search",
+      "displayName": "Search",
+      "description": "Search input or command palette trigger. Rendered inside the nav menu area.",
+      "accepts": ["ui.input"],
+      "max": 1
+    },
+    {
+      "name": "end",
+      "displayName": "Bar end",
+      "description": "Controls that stay in the bar at every width, before the hamburger, and never move into the mobile menu.",
+      "accepts": ["ui.button", "ui.icon-group"]
+    },
+    {
+      "name": "announcement",
+      "displayName": "Announcement",
+      "description": "Top banner bar above the nav — dismissible alerts, promos, notices.",
+      "max": 1
+    }
+  ],
+
+  "tokens": {
+    "surface.rest": "transparent by default, --color-surface when scrolled or transparent=false",
+    "surface.scrolled": "color-mix(in oklch, var(--color-surface) 80%, transparent) + backdrop-filter: blur(12px) saturate(1.4)",
+    "surface.innerHighlight": "inset 0 1px 0 color-mix(text 6%, transparent) — simulates sealed frosted glass",
+    "border.scrolled": "--border-width-hairline, --color-border (block-end only)",
+    "shadow.scrolled": "--shadow-sm (stacked with the inset 1px highlight)",
+    "condense.comfortable": "min-block-size drops from control-padding-y-md → control-padding-y-sm on scroll; container padding-block matches",
+    "brand.letterSpacing.rest": "-0.01em",
+    "brand.letterSpacing.scrolled": "-0.02em (subtle tighten, motion-safe)",
+    "padding.block.comfortable": "--control-padding-md",
+    "padding.block.compact": "--control-padding-sm",
+    "padding.inline": "--space-md (gutter)",
+    "gap.items": "--space-sm (close friends — nav link list)",
+    "gap.brand-to-items": "--space-lg (acquaintances)",
+    "gap.items-to-actions": "--space-md (friends)",
+    "hamburger.size": "--control-min-touch (touch target ≥44px)",
+    "hamburger.stroke": "2.25 (matches drawer typographic weight)",
+    "link.color": "--color-text",
+    "link.color-hover": "--color-text",
+    "link.color-active": "--color-primary",
+    "brand.mark.default": "primary-colored dot via ::before when no brandImageSrc — sized 0.55em so it scales with the wordmark",
+    "indicator.desktop": "2px primary-colored pill bar positioned absolutely inside .ui-navbar-list; JS publishes --_indicator-x / --_indicator-w on active-item change and CSS transitions translate + inline-size",
+    "indicator.mobile": "3px leading pill bar on the active drawer item (::before on .ui-navbar-link, block-size animates from 0 → 1.5rem)",
+    "drawer.layout": "position: fixed; inset-block: 0 0; inset-inline-end: 0; inline-size: min(88vw, 22rem); leading-edge rounded corners + hairline inline-start border",
+    "drawer.backdrop": "color-mix(--color-text 55%, transparent) + backdrop-filter: blur(14px) saturate(1.2)",
+    "container.maxWidth": "xl container breakpoint (80rem) — nav content caps and centers on wide viewports while the bar background stays full-width",
+    "container.gutter": "--space-lg",
+    "view-transition": "A per-instance view-transition-name (pithy-<menuId>) pins the navbar across route transitions so only the outlet cross-fades; multiple navbars on one page each get a unique name to avoid collision",
+    "motion.chrome": "--motion-duration-normal, --motion-easing-standard",
+    "motion.popover-entrance": "--motion-duration-normal, --motion-easing-entrance",
+    "motion.indicator": "--motion-duration-normal, --motion-easing-entrance (translate + inline-size)",
+    "motion.hover-underline": "scale(0 1 → 1 1) transform-origin: inline-start; --motion-duration-normal, --motion-easing-entrance"
+  },
+
+  "spacing": {
+    "brand-to-items": "--space-lg (acquaintances — the brand is a separate semantic cluster from the nav links)",
+    "item-list-gap": "--space-sm (close friends — nav links are peers)",
+    "items-to-actions": "--space-md (friends — related but distinct clusters)",
+    "hamburger-to-content": "--space-sm (close friends — toggle next to menu trigger)",
+    "drawer-flex-gap": "--space-sm (close friends — drawer flex column gap)",
+    "drawer-header-to-list": "--space-md (friends — brand/close row to nav list, separated by hairline divider)",
+    "drawer-actions-pinned": "margin-block-start: auto (actions/theme-toggle anchored to drawer bottom with hairline top divider)"
+  },
+
+  "designGuidance": {
+    "surface": "Three surface modes: (1) transparent=false, sticky=false → solid --color-surface always; (2) sticky=true, transparent=false → solid surface always, with hairline bottom border + inner 1px highlight + --shadow-sm when scrolled; (3) transparent=true → fully transparent over hero at rest, translucent via tokenized glass.glass-surface(...) mixin once scrolled past the 1px sentinel. The scrolled-state transition is motion-safe. Comfortable density additionally condenses (min-block-size + padding-block drop one tier) on scroll; compact is already condensed and is not altered. Brand wordmark letter-spacing tightens from -0.01em → -0.02em on scroll.",
+    "depth": "No shadow at rest. When scrolled, --shadow-sm and a hairline block-end border appear together — depth signals 'this is elevated above the page now'. Do not stack additional shadows.",
+    "borders": "No borders at rest. On scroll, a single hairline --border-width-hairline in --color-border on the block-end. In forced-colors mode, a 1px ButtonText border is always present for visibility.",
+    "interactivity": "Desktop links use --color-text at rest; hover/focus-visible draws a hairline ::after underline from the leading edge (scale-x transition) and active state is shown by a single 2px primary pill bar that slides between items (JS publishes --_indicator-x / --_indicator-w on aria-current change). Mobile drawer items use --color-text medium weight at rest; active uses --color-primary semibold plus a 3px leading pill bar (::before) that grows from 0 → 1.5rem. The hamburger is a ≥44×44 target, scale(0.96) press feedback, morphs to an X via stroke transforms — all motion-safe. All tap highlights are suppressed (-webkit-tap-highlight-color: transparent) and drawer link contextmenu is preventDefault'd to stop long-press state drift on touch.",
+    "bestPractices": [
+      "One <Navbar> per page as the primary nav landmark. Use distinct label values if you have multiple navs (e.g. 'Primary', 'Utility').",
+      "Place the Navbar as the first visible element, immediately before the <main> element. The skip link's target id must match an element on the page.",
+      "Use transparent=true only when the content directly below is a full-bleed Hero with sufficient contrast behind text — otherwise the unscrolled state is unreadable.",
+      "The nav collapses to a hamburger when primary items no longer fit in a single row (content-aware via ResizeObserver). Cap item count at ~7 top-level links for desktop readability; more belongs in a dropdown/mega-menu (separate component, post-V0.1).",
+      "For brand: pass a logo image (brandImageSrc + brandImageAlt) or a short wordmark (brand) — when only the wordmark is set, Navbar renders a default primary-colored dot mark before it.",
+      "Don't put primary CTAs in the link list — use the actions slot so CTAs stay visually distinct (e.g. a <Button variant='solid'>).",
+      "Prefer density='comfortable' for marketing sites; switch to 'compact' for app/dashboard shells where vertical real-estate is precious."
+    ]
+  },
+
+  "constraints": [
+    "Uses semantic <nav> element with required aria-label",
+    "Link list uses <ul>/<li> semantic markup",
+    "Mobile menu uses native Popover API (popover='auto') — no custom show/hide JS required",
+    "Hamburger toggle uses Invoker Commands (commandfor/command) — no manual click handler for open/close",
+    "Responsive layout is content-aware: a ResizeObserver on the nav + list flips to mobile when items overflow a single row and reverts to desktop when the nav grows past the width that forced the switch. Layout flips are guarded by a `data-layout-transitioning` attribute that suppresses the popover's discrete-display transitions so the switch can't flash items",
+    "Without the script (zero-JS static export, SSR before hydration) `data-layout` is absent and a container query collapses the bar below the `lg` container breakpoint (64rem); the drawer then opens through `:target` from link twins of the toggle and close buttons, so an in-page link closes it, and `interactivity: inert` keeps focus inside it",
+    "All CSS uses logical properties (inline-start/end, block-start/end) — RTL-safe",
+    "Zero raw CSS values — every color/space/font-size/radius/shadow/duration uses a design system token",
+    "Skip link is always the first focusable element inside <nav>",
+    "When brandImageSrc is provided, brandImageAlt must also be set",
+    "Mobile drawer is a CSS-only full-height side-sheet (position: fixed; inset-block: 0 0; inset-inline-end: 0; block-size: 100dvh). The JS anchor-positioning path early-exits on mobile so CSS owns layout",
+    "Desktop popover positioning is direction-aware: RTL uses the toggle's physical-left edge, LTR uses the viewport-right-to-toggle-right distance",
+    "Body scroll is locked (document.body.style.overflow='hidden') while the popover is open on mobile; restored on close and on destroy",
+    "Long-press on a drawer link calls event.preventDefault() to suppress the browser's native contextmenu, preventing in-between popover state on touch-emulation and real iOS",
+    "Inline position styles (desktop only) are cleared after the close transition's `opacity` transitionend (with 600ms fallback) so the popover never flashes top-left mid-animation",
+    "Nav content inside .ui-navbar-container is capped at the `xl` container breakpoint (80rem) and centered with margin-inline: auto on wide viewports; the bar's background stays full-width",
+    "Anchors are tagged with data-router-link + data-prefetch/exact-match attributes so setGlobalRouter → bindExistingRouterLinks binds them even when the router mounts after Navbar",
+    "The navbar sets a per-instance view-transition-name (pithy-<menuId>) so View Transitions pin it across route changes (only the outlet cross-fades), with unique names across multiple concurrent navbars"
+  ],
+
+  "a11y": {
+    "landmarks": [
+      "Semantic <nav> landmark with a required aria-label (WCAG 1.3.1, 2.4.1)",
+      "Skip-to-content link (visually hidden until :focus-visible) is the first focusable element — satisfies WCAG 2.4.1 'Bypass Blocks'. Target id defaults to #main-content and must exist in the page."
+    ],
+    "keyboard": {
+      "toggleActivation": "Enter or Space on the hamburger opens the popover (native Invoker Commands).",
+      "initialFocus": "On keyboard-open (Enter/Space), focus moves to the first focusable item inside the menu. On pointer/touch-open, focus stays on the trigger so no unrequested focus ring appears.",
+      "insideMenu": {
+        "ArrowDown": "Focus next focusable item; wraps from last to first",
+        "ArrowUp": "Focus previous focusable item; wraps from first to last",
+        "Home": "Focus first focusable item",
+        "End": "Focus last focusable item",
+        "Tab": "On mobile (hamburger visible), Tab/Shift+Tab cycles within the popover — focus trap. On desktop, Tab flows naturally through the inline menu.",
+        "Escape": "Closes the popover (native popover-auto); focus returns to the trigger"
+      },
+      "nonShortcuts": "No typeahead or single-character shortcuts — satisfies WCAG 2.1.4 (Character Key Shortcuts) by design."
+    },
+    "focus": {
+      "visible": "All interactive elements use the design-system `focus-ring` mixin; never removed (WCAG 2.4.7).",
+      "notObscured": "When the popover overflows its max-block-size and scrolls internally, a focusin listener scrolls the focused item into view with an 8px breathing margin. Satisfies WCAG 2.4.11 'Focus Not Obscured' (AA).",
+      "restore": "Closing the popover returns focus to the trigger (native popover-auto behavior)."
+    },
+    "aria": {
+      "navLandmark": "aria-label on <nav>",
+      "hamburger": "aria-label swaps between 'Open menu' and 'Close menu'; aria-expanded is synced from the popover's own toggle event (belt-and-suspenders over Invoker Commands)",
+      "controls": "aria-controls pairs with commandfor; no aria-haspopup because the popover is a Disclosure of links (APG Disclosure pattern), not an ARIA menu widget",
+      "activeItem": "Current page is indicated by router-link-active class + aria-current='page' + data-current='page' (mirror for CSS targeting without ARIA selectors)",
+      "decorativeIcon": "Hamburger SVG has aria-hidden='true' + focusable='false' — the button's aria-label provides the accessible name"
+    },
+    "touch": {
+      "targetSize": "Hamburger and nav links use --control-min-touch (≥44×44) — WCAG 2.5.5 (AAA) / 2.5.8 (AA)",
+      "tapDelay": "touch-action: manipulation on the toggle and links kills the legacy ~300ms tap delay without disabling pinch-zoom"
+    },
+    "viewport": {
+      "safeArea": "Popover max-block-size and padding-block-end subtract env(safe-area-inset-bottom) so the last item never sits under the iOS home indicator / Android gesture bar. Requires the app-level <meta name='viewport' content='...,viewport-fit=cover'> for the insets to be non-zero on iOS.",
+      "dynamicViewport": "max-block-size uses 100dvh (with 100vh fallback) so the cap tracks mobile browser chrome showing/hiding.",
+      "reflow": "Container-query-driven responsive layout; no horizontal scroll at 320px (WCAG 1.4.10). Mobile-first — desktop layout is the @container (min-width) branch."
+    },
+    "rtl": {
+      "logicalProperties": "All CSS uses logical properties (inline-start/end, block-start/end). Verified by test.",
+      "positioningMath": "JavaScript popover positioning is direction-aware: RTL uses r.left, LTR uses window.innerWidth - r.right. Resolved from the nearest explicit `dir` attribute, then getComputedStyle.direction."
+    },
+    "motion": {
+      "reducedMotion": "All transitions (chrome, hamburger morph, popover entrance, item stagger) are wrapped in prefers-reduced-motion: no-preference — WCAG 2.3.3.",
+      "bodyScrollLock": "While the mobile popover is open, body overflow is set to 'hidden' so the document can't scroll behind it; restored on close and on destroy. Not a motion concern but prevents disorienting background movement on mobile.",
+      "inertSiblings": "While the mobile popover is open, every direct child of document.body that does not contain the nav is marked `inert` so AT, hit-testing, and tabbing are all blocked behind the menu. Restored on close and on destroy. Belt-and-suspenders alongside body scroll lock."
+    },
+    "forcedColors": "forced-colors mode renders a ButtonText bottom border, uses system link colors, and keeps hamburger borders visible — WCAG 1.4.1 (Use of Color) parity.",
+    "contentAssertions": "Brand logo image requires brandImageAlt (enforced at compile time via discriminated-union prop types)."
+  },
+
+  "ai": {
+    "synonyms": [
+      "navbar",
+      "nav bar",
+      "top nav",
+      "header",
+      "site header",
+      "primary navigation",
+      "main nav",
+      "top navigation",
+      "menu bar",
+      "app bar",
+      "open in new tab",
+      "new tab",
+      "external link"
+    ],
+    "avoid": [
+      "<div class='nav'> — use <Navbar> with a semantic <nav> landmark and required label",
+      "Custom hamburger with JS click handlers — use the native Popover API + Invoker Commands flow Navbar provides",
+      "Viewport media queries for the mobile collapse — Navbar uses container queries on the nav root so it adapts to its own width",
+      "Stuffing CTAs into the items array — they belong in the actions slot so they read as actions, not navigation"
+    ],
+    "patterns": [
+      "Marketing site top bar: <Navbar label=\"'Main'\" brand=\"'Acme'\" items=\"navItems\" sticky=\"true\"/>",
+      "Transparent over hero: <Navbar label=\"'Main'\" brandImageSrc=\"'/logo.svg'\" brandImageAlt=\"'Acme'\" items=\"navItems\" sticky=\"true\" transparent=\"true\"/>",
+      "App dashboard chrome: <Navbar label=\"'App'\" brand=\"'Console'\" items=\"appNav\" density=\"'compact'\" sticky=\"true\"/>",
+      "With trailing CTA (projected children fall through to actions slot): <Navbar label=\"'Main'\" brand=\"'Acme'\" items=\"navItems\"><Button>Sign in</Button></Navbar>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-navbar",
+      "title": "Basic sticky navbar with brand and items",
+      "pithy": "<Navbar label=\"'Main'\" brand=\"'Acme'\" items=\"[{label:'Features',href:'/features'},{label:'Pricing',href:'/pricing'},{label:'Docs',href:'/docs'}]\" sticky=\"true\"/>",
+      "assertions": [
+        "renders <nav aria-label='Main'>",
+        "includes a skip-to-content link as first focusable element",
+        "items render as <a class='ui-nav-link'> inside <ul>/<li>",
+        "hamburger toggle uses commandfor/command",
+        "mobile menu renders with popover='auto'",
+        "data-sticky='true' on the root"
+      ]
+    },
+    {
+      "id": "transparent-hero-navbar",
+      "title": "Transparent navbar over a hero",
+      "pithy": "<Navbar label=\"'Main'\" brandImageSrc=\"'/logo.svg'\" brandImageAlt=\"'Acme'\" items=\"items\" sticky=\"true\" transparent=\"true\"/>",
+      "assertions": [
+        "data-transparent='true' on the root",
+        "brand image has alt attribute",
+        "no background at rest; tinted + backdrop-blur once data-scrolled='true'"
+      ]
+    },
+    {
+      "id": "compact-app-navbar",
+      "title": "Compact navbar for app shells",
+      "pithy": "<Navbar label=\"'App'\" brand=\"'Console'\" items=\"appNav\" density=\"'compact'\" sticky=\"true\"/>",
+      "assertions": [
+        "data-density='compact' reduces vertical padding one tier",
+        "touch targets still ≥44×44"
+      ]
+    }
+  ]
+}

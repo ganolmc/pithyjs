@@ -1,0 +1,148 @@
+{
+  "kind": "component",
+  "id": "ui.segmented-control",
+  "name": "SegmentedControl",
+  "displayName": "Segmented Control",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "actions",
+  "icon": "toggle-left",
+  "bidi": true,
+  "description": "Single-select segmented filter. Renders a role='radiogroup' container with one role='radio' button per item. Supports arrow-key navigation, Home/End jump, and roving tabindex.",
+
+  "props": [
+    {
+      "name": "items",
+      "label": "Items",
+      "type": "array",
+      "required": true,
+      "placeholder": [
+        { "value": "all", "label": "All" },
+        { "value": "active", "label": "Active" },
+        { "value": "archived", "label": "Archived" }
+      ],
+      "description": "Options to choose from in display order. Each item is { value, label }.",
+      "itemSchema": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "Unique value identifier"
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible text"
+        }
+      }
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "type": "string | () => string",
+      "required": true,
+      "description": "Currently selected value. Must be a signal accessor () => string for interactive use — a static string sets the initial state only and will not update after user interaction."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": true,
+      "placeholder": "Filter scope",
+      "description": "Accessible label for the radiogroup — required by WAI-ARIA."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size — drives font-size and padding."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onChange",
+      "description": "Fires with the new value on click or keyboard activation."
+    }
+  ],
+
+  "slots": [],
+
+  "tokens": {
+    "color": "--color-surface-variant (track), --color-surface (selected), --color-text, --color-text-muted",
+    "spacing": "--space-xs/sm/md/lg (size-driven padding)",
+    "radius": "--radius-sm",
+    "shadow": "--shadow-xs (selected lift)",
+    "border": "--border-width-thin (track inset)",
+    "size": "--font-size-{xs|sm|body} (size-driven font-size)",
+    "motion": "--motion-transition-background, --motion-transition-color, --motion-duration-normal, --motion-easing-standard"
+  },
+
+  "spacing": {
+    "options-internal": "--space-xs (lovers — text content inside an option)"
+  },
+
+  "constraints": [
+    "ariaLabel is required — DEV warning when missing",
+    "items length should be ≥ 2 — DEV warning otherwise (single-option radiogroup is a button)",
+    "value must match one of items[].value to render with a checked option — otherwise the first option becomes tabbable but no option is checked",
+    "Keyboard: Left/Up = prev (wrap), Right/Down = next (wrap), Home = first, End = last — focus + activate per radiogroup spec"
+  ],
+
+  "a11y": [
+    "Container role='radiogroup' with required aria-label",
+    "Each option role='radio' with aria-checked reflecting active state",
+    "Roving tabindex: only the active option is in the Tab sequence (tabindex=0)",
+    "Forced-colors: selected option uses Highlight + HighlightText system colors with forced-color-adjust:none"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "segmented",
+      "filter",
+      "toggle",
+      "switch",
+      "tab bar",
+      "pill toggle"
+    ],
+    "avoid": [
+      "div with click handlers — use SegmentedControl for keyboard + ARIA semantics",
+      "checkbox group — segmented is single-select, not multi",
+      "Tabs — these are filters / mode switches, not navigation between content panels"
+    ],
+    "patterns": [
+      "Filter scope: <SegmentedControl items=\"options\" value=\"current\" onChange=\"set\" ariaLabel=\"'Filter scope'\" />",
+      "Sort order: <SegmentedControl items=\"sortOptions\" value=\"sort\" onChange=\"setSort\" ariaLabel=\"'Sort order'\" />",
+      "View density: <SegmentedControl items=\"densities\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'View density'\" size=\"'sm'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Track uses --color-surface-variant; the selected option lifts onto --color-surface with shadow-xs for tactile depth.",
+    "depth": "Selected option only — flat track, raised pill.",
+    "borders": "Hairline track inset via padding (no border) lets the selected pill align with the container edge.",
+    "interactivity": "Hover lightens unselected option text; active option keeps full text contrast. Focus-visible draws the design-system focus ring on whichever option has keyboard focus.",
+    "darkMode": "Adapts via --color-* tokens; no manual overrides needed."
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "All / Sections filter",
+      "pithy": "<SegmentedControl items=\"levelOptions\" value=\"levelFilter\" onChange=\"setLevel\" ariaLabel=\"'Component scope'\" />",
+      "assertions": [
+        "role='radiogroup'",
+        "aria-label='Component scope'",
+        "two role='radio' children"
+      ]
+    },
+    {
+      "id": "small",
+      "title": "Compact density toggle",
+      "pithy": "<SegmentedControl items=\"densityOptions\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'Density'\" size=\"'sm'\" />",
+      "assertions": ["data-size='sm'"]
+    }
+  ]
+}

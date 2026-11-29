@@ -1,0 +1,27 @@
+/// Popover component styles
+/// Anchored overlay: a fixed surface positioned relative to a trigger,
+/// portaled to <body> over a transparent click-catching backdrop.
+///
+/// @group organisms/feedback
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+}
+
+.ui-popover {
+  @include a11y.motion-safe {
+    animation: ui-popover-in var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+@keyframes ui-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-xs)));
+  }
+}

@@ -1,0 +1,53 @@
+/// Shared visual for single icon-only control buttons — the circular icon
+/// "option" used by both <IconGroup> options and the standalone <IconButton>.
+/// Keeping this in one mixin means the two render pixel-identically.
+///
+/// @group atoms/actions
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+/// Circular icon button: muted by default, hover tint, primary "active" state
+/// (driven by `[data-active="true"]`), focus ring, and forced-colors handling.
+@mixin icon-control-button {
+  appearance: none;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  // Pill radius keeps the icon button circular by default, but follows the
+  // design-system radius scale — the `sharp` preset sets `--radius-pill: 0`, so
+  // a square icon button is themeable rather than hard-locked to a circle.
+  // Falls back to a circle (`50%`) when the radius module isn't initialized.
+  border-radius: var(--radius-pill, 50%);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+
+  &:hover:not([data-active='true']) {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--color-text));
+  }
+
+  &[data-active='true'] {
+    color: var(--color-primary);
+    @include a11y.state-background(selected, var(--color-primary));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.forced-colors {
+    &[data-active='true'] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

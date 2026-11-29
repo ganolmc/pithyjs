@@ -1,0 +1,133 @@
+/// Toast notification styles
+/// Non-blocking, stacked notifications pinned to the inline-end/block-end
+/// corner. Portals to <body>; enter/exit motion respects reduced-motion.
+///
+/// @group organisms/feedback
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../shared/tokens' as shared;
+@use '../../shared/feedback-tone' as tone;
+
+.ui-toast-region {
+  position: fixed;
+  inset-block-end: var(--space-lg);
+  inset-inline-end: var(--space-lg);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-inline-size: min(100%, shared.$measure-half);
+
+  // Empty gaps between toasts must not swallow clicks; toasts opt back in.
+  pointer-events: none;
+}
+
+.ui-toast {
+  // Per-tone accent, switched by [data-variant] via the shared foundation.
+  // Toast supports every tone except `tip` (see ToastVariant).
+  @include tone.accents(
+    --_toast-accent,
+    'data-variant',
+    $tones: (success, warning, danger)
+  );
+  --_toast-shift: var(--space-lg);
+
+  pointer-events: auto;
+  display: flex;
+  // Wrapping is what stops a long message being crushed into a column beside
+  // an action that never yields: the body floor below is a minimum, and once it
+  // and the action cannot share a line, the action takes the next one. A short
+  // message never reaches the floor, so `Undo` beside "Page deleted." is
+  // unchanged.
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  color: var(--color-text);
+  background: var(--color-surface-bright);
+  border: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+
+  &:dir(rtl) {
+    --_toast-shift: calc(-1 * var(--space-lg));
+  }
+
+  @include a11y.motion-safe {
+    animation: ui-toast-in var(--motion-duration-normal)
+      var(--motion-easing-entrance);
+    transition:
+      opacity var(--motion-duration-normal) var(--motion-easing-exit),
+      transform var(--motion-duration-normal) var(--motion-easing-exit);
+  }
+
+  &[data-state='leaving'] {
+    opacity: 0;
+    transform: translateX(var(--_toast-shift));
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) var(--border-style-solid) CanvasText;
+  }
+}
+
+.ui-toast-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--space-lg);
+  block-size: var(--space-lg);
+  color: var(--_toast-accent);
+  // Translucent tone tint behind the glyph, via the shared helper.
+  background: tone.alpha(
+    var(--_toast-accent),
+    calc(var(--state-selected-opacity) * 100%)
+  );
+  border-radius: var(--radius-md);
+
+  // Pin the glyph to the chip. <Icon>'s own sizing comes from --icon-size-*,
+  // which is multiplied by the app-overridable --icon-scale-factor, while this
+  // chip stays fixed at --space-lg — so without an explicit size the glyph can
+  // outgrow the chip and get clipped by .ui-icon's overflow.
+  .ui-icon,
+  svg {
+    inline-size: var(--space-md);
+    block-size: var(--space-md);
+  }
+
+  @include a11y.forced-colors {
+    color: CanvasText;
+  }
+}
+
+.ui-toast-body {
+  flex: 1 1 auto;
+  // In `ch` because the constraint is legibility, not layout: an action with
+  // `flex: none` and `white-space: nowrap` never gives ground, so a `0` floor
+  // let the message absorb the whole shortfall — a sentence paired with a
+  // two-word action measured 123px and five ragged lines.
+  min-inline-size: min(100%, 24ch);
+  align-self: center;
+}
+
+.ui-toast-action {
+  flex: none;
+  align-self: center;
+  // Once wrapped it owns the row, so it aligns with the message rather than
+  // sitting under the close button.
+  margin-inline-end: auto;
+}
+
+.ui-toast-close {
+  flex: none;
+  align-self: flex-start;
+}
+
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--_toast-shift));
+  }
+}

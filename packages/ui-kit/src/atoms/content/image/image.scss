@@ -1,0 +1,77 @@
+/// Image component styles
+/// Optimized, accessible image rendering with CLS prevention.
+/// Uses design system tokens -- zero raw values.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Base wrapper — reserves space, prevents CLS
+// ============================================
+
+.ui-image {
+  // Block element by default for layout control
+  display: block;
+  position: relative;
+  // Prevent overflow from rounded corners or aspect ratio
+  overflow: hidden;
+  // Logical max-width: never exceed container
+  max-inline-size: 100%;
+  // Intrinsic sizing: shrink-to-fit by default
+  inline-size: fit-content;
+
+  &[data-sizing='fill'] {
+    inline-size: 100%;
+  }
+}
+
+// ============================================
+// <img> element — fills the container
+// ============================================
+
+.ui-image-img {
+  // Fill the wrapper completely
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+// When aspect ratio is set on the wrapper, img fills it
+.ui-image-aspect-ratio .ui-image-img {
+  // Ensure image fills the entire aspect ratio box
+  object-fit: cover;
+  block-size: 100%;
+}
+
+// ============================================
+// <picture> element — transparent wrapper
+// ============================================
+
+.ui-image-picture {
+  display: contents;
+}
+
+// ============================================
+// High Contrast (forced-colors)
+// ============================================
+
+@include a11y.forced-colors {
+  // In high contrast mode, ensure images remain visible.
+  // Add a thin border so users know an image is present.
+  .ui-image {
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+}
+
+// ============================================
+// Reduced motion — pause CSS animations on images
+// ============================================
+
+@include a11y.motion-reduced {
+  .ui-image-img {
+    // Pause any CSS animations applied to the <img> when reduced motion is requested
+    // Note: this does not stop GIF/APNG playback; it only affects CSS-driven animations
+    animation-play-state: paused;
+  }
+}

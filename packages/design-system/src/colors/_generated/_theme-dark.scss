@@ -1,0 +1,209 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: src/colors/default-theme.ts (DEFAULT_THEME)
+// Run: pnpm generate:tokens
+
+@use './theme-colors' as colors;
+@use '../styles/mixins/colors' as color-mixins;
+
+[data-theme='dark'] {
+  // State delta helpers (for CSS-only state handling)
+  @include color-mixins.state-deltas-dark();
+
+  --color-bg-rgb: #{colors.$color-dark-bg-rgb};
+  --color-bg: #{colors.$color-dark-bg};
+  --color-surface-rgb: #{colors.$color-dark-surface-rgb};
+  --color-surface: #{colors.$color-dark-surface};
+  --color-surface-variant-rgb: #{colors.$color-dark-surface-variant-rgb};
+  --color-surface-variant: #{colors.$color-dark-surface-variant};
+  --color-surface-dim-rgb: #{colors.$color-dark-surface-dim-rgb};
+  --color-surface-dim: #{colors.$color-dark-surface-dim};
+  --color-surface-bright-rgb: #{colors.$color-dark-surface-bright-rgb};
+  --color-surface-bright: #{colors.$color-dark-surface-bright};
+  --color-overlay-rgb: #{colors.$color-dark-overlay-rgb};
+  --color-overlay: #{colors.$color-dark-overlay};
+  --color-text-rgb: #{colors.$color-dark-text-rgb};
+  --color-text: #{colors.$color-dark-text};
+  --color-text-muted-rgb: #{colors.$color-dark-text-muted-rgb};
+  --color-text-muted: #{colors.$color-dark-text-muted};
+  --color-text-inverse-rgb: #{colors.$color-dark-text-inverse-rgb};
+  --color-text-inverse: #{colors.$color-dark-text-inverse};
+  --color-primary-rgb: #{colors.$color-dark-primary-rgb};
+  --color-primary: #{colors.$color-dark-primary};
+  --color-primary-hover: oklch(68% 0.16 250);
+  --color-primary-active: oklch(72% 0.1514 250);
+  --color-primary-disabled: oklch(57.5% 0.08 250);
+  --color-secondary-rgb: #{colors.$color-dark-secondary-rgb};
+  --color-secondary: #{colors.$color-dark-secondary};
+  --color-secondary-hover: oklch(68% 0.14 70);
+  --color-secondary-active: oklch(72% 0.14 70);
+  --color-secondary-disabled: oklch(57.5% 0.07 70);
+  --color-tertiary-rgb: #{colors.$color-dark-tertiary-rgb};
+  --color-tertiary: #{colors.$color-dark-tertiary};
+  --color-tertiary-hover: oklch(68% 0.12 150);
+  --color-tertiary-active: oklch(72% 0.12 150);
+  --color-tertiary-disabled: oklch(57.5% 0.06 150);
+  --color-on-primary-rgb: #{colors.$color-dark-on-primary-rgb};
+  --color-on-primary: #{colors.$color-dark-on-primary};
+  --color-on-secondary-rgb: #{colors.$color-dark-on-secondary-rgb};
+  --color-on-secondary: #{colors.$color-dark-on-secondary};
+  --color-on-tertiary-rgb: #{colors.$color-dark-on-tertiary-rgb};
+  --color-on-tertiary: #{colors.$color-dark-on-tertiary};
+  --color-on-surface-rgb: #{colors.$color-dark-on-surface-rgb};
+  --color-on-surface: #{colors.$color-dark-on-surface};
+  --color-on-surface-variant-rgb: #{colors.$color-dark-on-surface-variant-rgb};
+  --color-on-surface-variant: #{colors.$color-dark-on-surface-variant};
+  --color-success-rgb: #{colors.$color-dark-success-rgb};
+  --color-success: #{colors.$color-dark-success};
+  --color-success-hover: oklch(68% 0.12 145);
+  --color-success-active: oklch(72% 0.12 145);
+  --color-success-disabled: oklch(57.5% 0.06 145);
+  --color-info-rgb: #{colors.$color-dark-info-rgb};
+  --color-info: #{colors.$color-dark-info};
+  --color-info-hover: oklch(68% 0.14 250);
+  --color-info-active: oklch(72% 0.14 250);
+  --color-info-disabled: oklch(57.5% 0.07 250);
+  --color-warning-rgb: #{colors.$color-dark-warning-rgb};
+  --color-warning: #{colors.$color-dark-warning};
+  --color-warning-hover: oklch(68% 0.14 55);
+  --color-warning-active: oklch(72% 0.14 55);
+  --color-warning-disabled: oklch(57.5% 0.07 55);
+  --color-danger-rgb: #{colors.$color-dark-danger-rgb};
+  --color-danger: #{colors.$color-dark-danger};
+  --color-danger-hover: oklch(68% 0.16 25);
+  --color-danger-active: oklch(72% 0.16 25);
+  --color-danger-disabled: oklch(57.5% 0.08 25);
+  --color-on-success-rgb: #{colors.$color-dark-on-success-rgb};
+  --color-on-success: #{colors.$color-dark-on-success};
+  --color-on-info-rgb: #{colors.$color-dark-on-info-rgb};
+  --color-on-info: #{colors.$color-dark-on-info};
+  --color-on-warning-rgb: #{colors.$color-dark-on-warning-rgb};
+  --color-on-warning: #{colors.$color-dark-on-warning};
+  --color-on-danger-rgb: #{colors.$color-dark-on-danger-rgb};
+  --color-on-danger: #{colors.$color-dark-on-danger};
+  --color-border-rgb: #{colors.$color-dark-border-rgb};
+  --color-border: #{colors.$color-dark-border};
+  --color-divider-rgb: #{colors.$color-dark-divider-rgb};
+  --color-divider: #{colors.$color-dark-divider};
+  --color-focus-ring-rgb: #{colors.$color-dark-focus-ring-rgb};
+  --color-focus-ring: #{colors.$color-dark-focus-ring};
+  --color-on-focus-ring-rgb: #{colors.$color-dark-on-focus-ring-rgb};
+  --color-on-focus-ring: #{colors.$color-dark-on-focus-ring};
+  --color-categorical-1-rgb: #{colors.$color-dark-categorical-1-rgb};
+  --color-categorical-1: #{colors.$color-dark-categorical-1};
+  --color-categorical-2-rgb: #{colors.$color-dark-categorical-2-rgb};
+  --color-categorical-2: #{colors.$color-dark-categorical-2};
+  --color-categorical-3-rgb: #{colors.$color-dark-categorical-3-rgb};
+  --color-categorical-3: #{colors.$color-dark-categorical-3};
+  --color-categorical-4-rgb: #{colors.$color-dark-categorical-4-rgb};
+  --color-categorical-4: #{colors.$color-dark-categorical-4};
+  --color-categorical-5-rgb: #{colors.$color-dark-categorical-5-rgb};
+  --color-categorical-5: #{colors.$color-dark-categorical-5};
+  --color-categorical-6-rgb: #{colors.$color-dark-categorical-6-rgb};
+  --color-categorical-6: #{colors.$color-dark-categorical-6};
+
+  // Shadows (fallback values for CSS-only mode, overridden by runtime theme manager)
+  @include color-mixins.shadows-dark();
+}
+
+// Automatic dark mode based on system preference
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    // State delta helpers (for CSS-only state handling)
+    @include color-mixins.state-deltas-dark();
+
+    --color-bg-rgb: #{colors.$color-dark-bg-rgb};
+    --color-bg: #{colors.$color-dark-bg};
+    --color-surface-rgb: #{colors.$color-dark-surface-rgb};
+    --color-surface: #{colors.$color-dark-surface};
+    --color-surface-variant-rgb: #{colors.$color-dark-surface-variant-rgb};
+    --color-surface-variant: #{colors.$color-dark-surface-variant};
+    --color-surface-dim-rgb: #{colors.$color-dark-surface-dim-rgb};
+    --color-surface-dim: #{colors.$color-dark-surface-dim};
+    --color-surface-bright-rgb: #{colors.$color-dark-surface-bright-rgb};
+    --color-surface-bright: #{colors.$color-dark-surface-bright};
+    --color-overlay-rgb: #{colors.$color-dark-overlay-rgb};
+    --color-overlay: #{colors.$color-dark-overlay};
+    --color-text-rgb: #{colors.$color-dark-text-rgb};
+    --color-text: #{colors.$color-dark-text};
+    --color-text-muted-rgb: #{colors.$color-dark-text-muted-rgb};
+    --color-text-muted: #{colors.$color-dark-text-muted};
+    --color-text-inverse-rgb: #{colors.$color-dark-text-inverse-rgb};
+    --color-text-inverse: #{colors.$color-dark-text-inverse};
+    --color-primary-rgb: #{colors.$color-dark-primary-rgb};
+    --color-primary: #{colors.$color-dark-primary};
+    --color-primary-hover: oklch(68% 0.16 250);
+    --color-primary-active: oklch(72% 0.1514 250);
+    --color-primary-disabled: oklch(57.5% 0.08 250);
+    --color-secondary-rgb: #{colors.$color-dark-secondary-rgb};
+    --color-secondary: #{colors.$color-dark-secondary};
+    --color-secondary-hover: oklch(68% 0.14 70);
+    --color-secondary-active: oklch(72% 0.14 70);
+    --color-secondary-disabled: oklch(57.5% 0.07 70);
+    --color-tertiary-rgb: #{colors.$color-dark-tertiary-rgb};
+    --color-tertiary: #{colors.$color-dark-tertiary};
+    --color-tertiary-hover: oklch(68% 0.12 150);
+    --color-tertiary-active: oklch(72% 0.12 150);
+    --color-tertiary-disabled: oklch(57.5% 0.06 150);
+    --color-on-primary-rgb: #{colors.$color-dark-on-primary-rgb};
+    --color-on-primary: #{colors.$color-dark-on-primary};
+    --color-on-secondary-rgb: #{colors.$color-dark-on-secondary-rgb};
+    --color-on-secondary: #{colors.$color-dark-on-secondary};
+    --color-on-tertiary-rgb: #{colors.$color-dark-on-tertiary-rgb};
+    --color-on-tertiary: #{colors.$color-dark-on-tertiary};
+    --color-on-surface-rgb: #{colors.$color-dark-on-surface-rgb};
+    --color-on-surface: #{colors.$color-dark-on-surface};
+    --color-on-surface-variant-rgb: #{colors.$color-dark-on-surface-variant-rgb};
+    --color-on-surface-variant: #{colors.$color-dark-on-surface-variant};
+    --color-success-rgb: #{colors.$color-dark-success-rgb};
+    --color-success: #{colors.$color-dark-success};
+    --color-success-hover: oklch(68% 0.12 145);
+    --color-success-active: oklch(72% 0.12 145);
+    --color-success-disabled: oklch(57.5% 0.06 145);
+    --color-info-rgb: #{colors.$color-dark-info-rgb};
+    --color-info: #{colors.$color-dark-info};
+    --color-info-hover: oklch(68% 0.14 250);
+    --color-info-active: oklch(72% 0.14 250);
+    --color-info-disabled: oklch(57.5% 0.07 250);
+    --color-warning-rgb: #{colors.$color-dark-warning-rgb};
+    --color-warning: #{colors.$color-dark-warning};
+    --color-warning-hover: oklch(68% 0.14 55);
+    --color-warning-active: oklch(72% 0.14 55);
+    --color-warning-disabled: oklch(57.5% 0.07 55);
+    --color-danger-rgb: #{colors.$color-dark-danger-rgb};
+    --color-danger: #{colors.$color-dark-danger};
+    --color-danger-hover: oklch(68% 0.16 25);
+    --color-danger-active: oklch(72% 0.16 25);
+    --color-danger-disabled: oklch(57.5% 0.08 25);
+    --color-on-success-rgb: #{colors.$color-dark-on-success-rgb};
+    --color-on-success: #{colors.$color-dark-on-success};
+    --color-on-info-rgb: #{colors.$color-dark-on-info-rgb};
+    --color-on-info: #{colors.$color-dark-on-info};
+    --color-on-warning-rgb: #{colors.$color-dark-on-warning-rgb};
+    --color-on-warning: #{colors.$color-dark-on-warning};
+    --color-on-danger-rgb: #{colors.$color-dark-on-danger-rgb};
+    --color-on-danger: #{colors.$color-dark-on-danger};
+    --color-border-rgb: #{colors.$color-dark-border-rgb};
+    --color-border: #{colors.$color-dark-border};
+    --color-divider-rgb: #{colors.$color-dark-divider-rgb};
+    --color-divider: #{colors.$color-dark-divider};
+    --color-focus-ring-rgb: #{colors.$color-dark-focus-ring-rgb};
+    --color-focus-ring: #{colors.$color-dark-focus-ring};
+    --color-on-focus-ring-rgb: #{colors.$color-dark-on-focus-ring-rgb};
+    --color-on-focus-ring: #{colors.$color-dark-on-focus-ring};
+    --color-categorical-1-rgb: #{colors.$color-dark-categorical-1-rgb};
+    --color-categorical-1: #{colors.$color-dark-categorical-1};
+    --color-categorical-2-rgb: #{colors.$color-dark-categorical-2-rgb};
+    --color-categorical-2: #{colors.$color-dark-categorical-2};
+    --color-categorical-3-rgb: #{colors.$color-dark-categorical-3-rgb};
+    --color-categorical-3: #{colors.$color-dark-categorical-3};
+    --color-categorical-4-rgb: #{colors.$color-dark-categorical-4-rgb};
+    --color-categorical-4: #{colors.$color-dark-categorical-4};
+    --color-categorical-5-rgb: #{colors.$color-dark-categorical-5-rgb};
+    --color-categorical-5: #{colors.$color-dark-categorical-5};
+    --color-categorical-6-rgb: #{colors.$color-dark-categorical-6-rgb};
+    --color-categorical-6: #{colors.$color-dark-categorical-6};
+
+    // Shadows (fallback values for CSS-only mode, overridden by runtime theme manager)
+    @include color-mixins.shadows-dark();
+  }
+}

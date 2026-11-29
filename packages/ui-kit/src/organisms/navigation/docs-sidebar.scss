@@ -1,0 +1,283 @@
+/// Docs sidebar styles
+///
+/// Nested docs navigation built as WAI-ARIA APG *Disclosure Navigation*: real
+/// `<a href>` links inside real `<ul>` lists, with native `<button
+/// aria-expanded>` disclosures. Everything here is presentation — no style in
+/// this file carries state that the markup does not already carry.
+///
+/// ACTIVE STATE IS NEVER COLOUR ALONE (WCAG 1.4.1). The current link gains a
+/// heavier weight AND a tinted background AND an accent rail; the group
+/// containing it gains a heavier weight as well. Any one of those identifies it
+/// without reference to hue.
+///
+/// COLLAPSED SUBTREES ARE `display: none`, NOT just visually hidden. That is
+/// what takes their links out of the tab order, which is the whole reason this
+/// pattern needs no roving-tabindex machinery. `.ui-docs-sidebar-list` sets
+/// `display: flex`, and an author `display` BEATS the UA `[hidden]` rule — so
+/// the explicit `&[hidden] { display: none }` below is load-bearing, not
+/// defensive. Without it every collapsed group would stay visible and tabbable.
+///
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-docs-sidebar {
+  --_docs-sidebar-accent: var(--color-primary);
+  --_docs-sidebar-rail: var(--color-divider);
+
+  // Width-agnostic: the sidebar fills whatever column the docs layout gives it.
+  // A fixed inline-size here is what turns a phone-width layout into a
+  // one-character-per-line article, so there is none.
+  inline-size: 100%;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
+
+  // The empty state is a real <nav hidden>. This block declares no `display` of
+  // its own, so the UA rule already applies; the explicit rule keeps a future
+  // `display` on `.ui-docs-sidebar` from silently un-hiding it.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-docs-sidebar-title {
+  margin-block: 0 var(--space-sm); // Close Friends — a title and its own list
+  color: var(--color-text);
+}
+
+.ui-docs-sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs); // Lovers — siblings read as one continuous track
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // See the file header: this must beat `display: flex`, or a collapsed group
+  // stays on screen and in the tab order.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-docs-sidebar-sublist {
+  // ONE guide rail for the whole tree, drawn on the OUTERMOST sublist only. The
+  // root list carries none: a spine down the whole component would imply the top
+  // level is itself a group's contents.
+  //
+  // Deeper levels deliberately do NOT draw their own. Letting every level draw
+  // one stacks parallel hairlines marching inboard — at three levels that is
+  // three vertical lines competing for the same glance, and it reads as clutter
+  // rather than as structure. Depth is carried by the link's text indent below.
+  margin-block-start: var(--space-xs); // Lovers — a group and its own children
+
+  // No inline padding: every link at every depth stays flush with the one rail,
+  // which is what lets the active accent sit exactly on it at any depth.
+  padding-inline-start: 0;
+  border-inline-start: var(--border-width-thin) var(--border-style-solid)
+    var(--_docs-sidebar-rail);
+
+  @include a11y.forced-colors {
+    border-inline-start-color: GrayText;
+  }
+
+  // A sublist inside a sublist: indent handled per-link, no second rail.
+  .ui-docs-sidebar-sublist {
+    border-inline-start: none;
+  }
+}
+
+// A section landing page: link and disclosure button side by side, because one
+// control cannot both navigate and expand. The link takes the free space so the
+// button stays a fixed, predictable target at the inline end.
+.ui-docs-sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — a label and its own affordance
+
+  > .ui-docs-sidebar-link {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+}
+
+// COMPOUND SELECTOR (specificity 0,2,0), and it is load-bearing — for exactly
+// the reason `.ui-navbar .ui-navbar-link` uses one. Entries also carry
+// `.ui-nav-link` so they share the kit's link contract, and `nav-link.scss` is
+// `@use`d AFTER this file in `styles/index.scss`. A plain `.ui-docs-sidebar-link`
+// rule ties on specificity and therefore LOSES the cascade, leaving every entry
+// underlined and primary-coloured — verified in a browser, not assumed.
+//
+// The `--_nav-*` custom properties are set as well, so `.ui-nav-link`'s own
+// hover/active/focus-visible rules resolve to this component's palette instead
+// of pulling entries back to the link blue.
+.ui-docs-sidebar .ui-docs-sidebar-link {
+  --_nav-color: currentcolor;
+  --_nav-color-hover: var(--color-text);
+  --_nav-color-active: var(--color-text);
+
+  display: flex;
+  align-items: center;
+
+  // WCAG 2.5.5: a full-height target at every container width, not only where
+  // the label happens to wrap to two lines.
+  min-block-size: var(--control-min-touch);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+
+  // Depth by TEXT INDENT rather than by a rail per level. `data-depth` is set
+  // by the component (0 = root). Each step adds one --space-md; levels past 3
+  // stop indenting rather than marching off the edge of a narrow sidebar.
+  &[data-depth='2'] {
+    padding-inline-start: calc(var(--space-sm) + var(--space-md));
+  }
+
+  &[data-depth='3'],
+  &[data-depth='4'],
+  &[data-depth='5'] {
+    padding-inline-start: calc(var(--space-sm) + (2 * var(--space-md)));
+  }
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: break-word;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background);
+  }
+
+  &:hover {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--_docs-sidebar-accent));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  // Current page. Three independent signals — weight, tint, rail — so the state
+  // survives a monochrome rendering and any colour-vision deficiency.
+  &[aria-current='page'] {
+    position: relative;
+    color: var(--_docs-sidebar-accent);
+    font-weight: var(--font-weight-semibold);
+    @include a11y.state-background(selected, var(--_docs-sidebar-accent));
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--space-xs);
+      // Sits exactly ON the rail. Offset by the RAIL'S OWN WIDTH, not by the
+      // old inline padding: measured against the previous rule the accent
+      // landed ~2px inboard of the grey hairline — the width of the border it
+      // was supposed to cover — so the two lines read as misaligned.
+      inset-inline-start: calc(-1 * var(--border-width-thin));
+      inline-size: var(--border-width-medium);
+      border-radius: var(--radius-pill);
+      background-color: var(--_docs-sidebar-accent);
+    }
+  }
+
+  // Forced colours discards author backgrounds and box-shadows outright, taking
+  // the tint, the accent rail AND the focus ring with them (a11y.focus-ring
+  // draws its indicator as a box-shadow over `outline: none`, and forced-colors
+  // does not reinstate the suppressed outline — WCAG 2.4.7).
+  @include a11y.forced-colors {
+    &[aria-current='page'] {
+      color: Highlight;
+
+      &::before {
+        background-color: Highlight;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+}
+
+.ui-docs-sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs); // Lovers — a label and its own chevron
+  inline-size: 100%;
+  min-block-size: var(--control-min-touch); // WCAG 2.5.5
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  appearance: none;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background);
+  }
+
+  &:hover {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--_docs-sidebar-accent));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  // The group containing the current page. Weight, not colour alone — and it is
+  // supplementary anyway: `aria-current` on the link is the authoritative state,
+  // this only saves a reader from hunting once the list is long.
+  &[data-active-within='true'] {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @include a11y.forced-colors {
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+}
+
+// Icon-only variant, used beside a section landing link. It has no text, so it
+// carries its own aria-label — and it needs an explicit square target, since
+// there is no label to give it width.
+.ui-docs-sidebar-toggle-icon {
+  flex: 0 0 auto;
+  justify-content: center;
+  inline-size: auto;
+  min-inline-size: var(--control-min-touch); // WCAG 2.5.5
+  padding-inline: var(--space-xs);
+}
+
+.ui-docs-sidebar-toggle-label {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+// Chevron rotation is 180deg — a half turn, with no horizontal component — so
+// it is identical in LTR and RTL. A 90deg "points at the content" rotation
+// would have to be mirrored per writing mode; this does not.
+.ui-docs-sidebar-chevron {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-transform);
+  }
+
+  [aria-expanded='true'] > & {
+    transform: rotate(180deg);
+  }
+}

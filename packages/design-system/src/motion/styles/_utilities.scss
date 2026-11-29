@@ -1,0 +1,247 @@
+/// Motion Utility Classes
+/// Utility classes for applying motion tokens
+///
+/// @group motion
+
+@use 'sass:map';
+
+// Import tokens (which imports generated values)
+@use 'tokens' as t;
+
+// ============================================
+// Animation Configurations
+// Maps animation patterns to their default duration and easing
+// ============================================
+
+$_animation-configs: (
+  fade-in: (
+    duration: normal,
+    easing: entrance,
+  ),
+  fade-out: (
+    duration: normal,
+    easing: exit,
+  ),
+  fade-scale-in: (
+    duration: slow,
+    easing: emphasized,
+  ),
+  slide-up: (
+    duration: normal,
+    easing: entrance,
+  ),
+  slide-down: (
+    duration: normal,
+    easing: entrance,
+  ),
+  slide-left: (
+    duration: normal,
+    easing: entrance,
+  ),
+  slide-right: (
+    duration: normal,
+    easing: entrance,
+  ),
+  spin: (
+    duration: deliberate,
+    mode: continuous,
+  ),
+) !default;
+
+// Delay levels (subset of durations that make sense for delays)
+$_delay-levels: (none, fast, normal, slow) !default;
+
+// ============================================
+// Duration Utilities
+// Override transition duration
+// ============================================
+//
+// @example html - Override duration
+//   <button class="u-motion-fast">Fast transition</button>
+//   <button class="u-motion-slow">Slow transition</button>
+//
+// @example html - Combine with easing
+//   <div class="u-motion-slow u-ease-emphasized">Slow emphasized</div>
+
+@each $level in map.keys(t.$motion-durations) {
+  /// Override transition duration to #{$level}
+  .u-motion-#{$level} {
+    transition-duration: var(--motion-duration-#{$level}) !important;
+  }
+}
+
+// ============================================
+// Easing Utilities
+// Override transition timing function
+// ============================================
+//
+// @example html - Override easing
+//   <button class="u-ease-springy">Springy button</button>
+//   <div class="u-ease-entrance">Entrance easing</div>
+//
+// @example html - Combine with duration
+//   <div class="u-motion-normal u-ease-emphasized">Normal + emphasized</div>
+
+@each $name in map.keys(t.$motion-easings) {
+  /// Override easing to #{$name}
+  .u-ease-#{$name} {
+    transition-timing-function: var(--motion-easing-#{$name}) !important;
+  }
+}
+
+// ============================================
+// Animation Utilities
+// Apply predefined animations
+// ============================================
+//
+// @example html - Fade animations
+//   <div class="u-animate-fade-in">Fading in content</div>
+//   <div class="u-animate-fade-out">Fading out content</div>
+//
+// @example html - Modal/toast entrance
+//   <div class="u-animate-fade-scale-in">Modal content</div>
+//
+// @example html - Slide animations (dropdowns, drawers)
+//   <ul class="u-animate-slide-down">Dropdown menu</ul>
+//   <aside class="u-animate-slide-right">Drawer from left</aside>
+//   <aside class="u-animate-slide-left">Drawer from right</aside>
+
+@each $pattern, $keyframe in t.$motion-animations {
+  $config: map.get($_animation-configs, $pattern);
+  $duration: map.get($config, duration);
+  $mode: map.get($config, mode);
+
+  /// Apply #{$pattern} animation
+  .u-animate-#{$pattern} {
+    @if $mode == continuous {
+      // Continuous animations (spin, pulse, etc.) use linear easing and infinite iteration
+      animation: var(--motion-animation-#{$pattern})
+        var(--motion-duration-#{$duration})
+        linear
+        infinite;
+    } @else {
+      $easing: map.get($config, easing);
+      animation: var(--motion-animation-#{$pattern})
+        var(--motion-duration-#{$duration})
+        var(--motion-easing-#{$easing})
+        both;
+    }
+  }
+}
+
+// ============================================
+// Transition Wiring Utilities
+// Wire up CSS transitions for specific properties
+// ============================================
+//
+// @example html - Single property transition
+//   <button class="u-transition-background">Background only</button>
+//   <div class="u-transition-transform">Transform only</div>
+//
+// @example html - Interactive elements (buttons, cards)
+//   <button class="u-transition-interactive">Hover me</button>
+//
+// @example html - All properties
+//   <div class="u-transition-all">All properties animate</div>
+
+@each $name in map.keys(t.$motion-transitions) {
+  /// Wire up #{$name} transition
+  .u-transition-#{$name} {
+    transition: var(--motion-transition-#{$name});
+  }
+}
+
+/// Wire up interactive transitions (background, border, shadow)
+/// Best for buttons, cards, and interactive elements
+/// @example html
+///   <button class="u-transition-interactive">Hover me</button>
+.u-transition-interactive {
+  transition:
+    var(--motion-transition-background), var(--motion-transition-border),
+    var(--motion-transition-shadow);
+}
+
+/// Wire up all common properties
+/// @example html
+///   <div class="u-transition-all">Everything animates</div>
+.u-transition-all {
+  transition:
+    var(--motion-transition-color), var(--motion-transition-background),
+    var(--motion-transition-border), var(--motion-transition-shadow),
+    var(--motion-transition-transform), var(--motion-transition-opacity);
+}
+
+/// Remove all transitions
+/// @example html
+///   <button class="u-transition-none">No transitions</button>
+.u-transition-none {
+  transition: none !important;
+}
+
+// ============================================
+// Animation Control Utilities
+// Control animation playback state
+// ============================================
+//
+// @example html - Pause on hover
+//   <div class="u-animate-fade-in hover:u-animation-paused">Pauses on hover</div>
+//
+// @example html - Conditional pause
+//   <div class="u-animate-slide-up" :class="{ 'u-animation-paused': isPaused }">
+//     Controlled animation
+//   </div>
+
+/// Pause animations
+.u-animation-paused {
+  animation-play-state: paused !important;
+}
+
+/// Resume animations
+.u-animation-running {
+  animation-play-state: running !important;
+}
+
+/// Remove animation completely
+.u-animation-none {
+  animation: none !important;
+}
+
+// ============================================
+// Reduced Motion Override
+// The motion tokens already zero-out durations, but explicitly removing
+// animations ensures no visual artefacts (e.g. fill-mode snapshots)
+// for users who prefer reduced motion.
+// ============================================
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='u-animate-'] {
+    animation: none !important;
+  }
+}
+
+// ============================================
+// Delay Utilities
+// Add delay before animation/transition starts
+// ============================================
+//
+// @example html - Staggered entrance
+//   <li class="u-animate-fade-in u-delay-none">First item</li>
+//   <li class="u-animate-fade-in u-delay-fast">Second item</li>
+//   <li class="u-animate-fade-in u-delay-normal">Third item</li>
+//   <li class="u-animate-fade-in u-delay-slow">Fourth item</li>
+//
+// @example html - Delayed transition
+//   <div class="u-transition-opacity u-delay-fast">Delayed opacity</div>
+
+@each $level in $_delay-levels {
+  /// Delay of #{$level}
+  .u-delay-#{$level} {
+    @if $level == none {
+      animation-delay: 0ms;
+      transition-delay: 0ms;
+    } @else {
+      animation-delay: var(--motion-duration-#{$level});
+      transition-delay: var(--motion-duration-#{$level});
+    }
+  }
+}

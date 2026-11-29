@@ -1,0 +1,62 @@
+{
+  "name": "@pithyjs/vite-plugin",
+  "version": "0.2.0-beta.29",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/vitePlugins"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./router": {
+      "types": "./dist/routerPlugin/plugin.d.ts",
+      "import": "./dist/routerPlugin/plugin.js"
+    },
+    "./build": {
+      "types": "./dist/buildPlugin/plugin.d.ts",
+      "import": "./dist/buildPlugin/plugin.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.build.json && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@babel/core": "^7.27.4",
+    "@babel/parser": "^7.27.5",
+    "@babel/traverse": "^7.27.4",
+    "@babel/types": "^7.27.3",
+    "@pithyjs/compiler": "workspace:*",
+    "@pithyjs/design-system": "workspace:*",
+    "@pithyjs/router": "workspace:*",
+    "@pithyjs/shared": "workspace:*",
+    "fast-glob": "^3.3.0",
+    "parse5": "^7.3.0"
+  },
+  "devDependencies": {
+    "@types/babel__core": "^7.20.5",
+    "@types/babel__traverse": "^7.28.0",
+    "happy-dom": "^15.11.7",
+    "vite": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "vite": "^4.0.0 || ^5.0.0 || ^6.0.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

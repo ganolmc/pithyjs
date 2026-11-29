@@ -1,0 +1,96 @@
+{
+  "name": "@pithyjs/ui-kit",
+  "version": "1.0.0-beta.34",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/ui-kit"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler.d.ts",
+      "import": "./dist/compiler.js"
+    },
+    "./registry": {
+      "types": "./dist/registry/index.d.ts",
+      "import": "./dist/registry/index.js"
+    },
+    "./registry/components": {
+      "types": "./dist/registry/components.d.ts",
+      "import": "./dist/registry/components.js"
+    },
+    "./registry/docs": {
+      "types": "./dist/registry/docs.d.ts",
+      "import": "./dist/registry/docs.js"
+    },
+    "./registry/renderer": {
+      "types": "./dist/registry/renderer.d.ts",
+      "import": "./dist/registry/renderer.js"
+    },
+    "./registry/pidl-extract": {
+      "types": "./dist/registry/pidl-extract.d.ts",
+      "import": "./dist/registry/pidl-extract.js"
+    },
+    "./icons": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.js"
+    },
+    "./icons/catalog": {
+      "types": "./dist/icons/catalog.d.ts",
+      "import": "./dist/icons/catalog.js"
+    },
+    "./styles": "./dist/styles/index.scss",
+    "./shared/tokens": "./dist/shared/_tokens.scss",
+    "./shared/feedback-tone": "./dist/shared/_feedback-tone.scss"
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.json && node scripts/copy-scss.mjs && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "test": "vitest",
+    "sync-registry": "tsx scripts/sync-registry.ts"
+  },
+  "dependencies": {
+    "@pithyjs/core": "workspace:*",
+    "@pithyjs/design-system": "workspace:*",
+    "@pithyjs/router": "workspace:*",
+    "@pithyjs/shared": "workspace:*",
+    "@pithyjs/signals": "workspace:*",
+    "shiki": "^4.3.1"
+  },
+  "devDependencies": {
+    "@pithyjs/compiler": "workspace:*",
+    "@pithyjs/ssr": "workspace:*",
+    "@pithyjs/vite-plugin": "workspace:*",
+    "esbuild": "^0.28.1",
+    "fast-check": "^4.10.2",
+    "happy-dom": "^20.0.3",
+    "jsdom": "^29.0.1",
+    "parse5": "^7.3.0",
+    "sass": "^1.97.3",
+    "typescript": "^5.0.0",
+    "vitest": "catalog:",
+    "vitest-axe": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@pithyjs/vite-plugin": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@pithyjs/vite-plugin": {
+      "optional": true
+    }
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

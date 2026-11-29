@@ -1,0 +1,1098 @@
+/// Shared chart chrome: the figure shell, the state placeholder, the status
+/// live region, and the one place a mark's `data-color` becomes a token.
+///
+/// Circle-specific rules live in `donut.scss` / `gauge.scss`; a bar or axis
+/// chart added later reuses everything here unchanged.
+///
+/// @group atoms/data
+
+@use 'sass:map';
+@use 'sass:math';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../../shared/tokens' as shared;
+
+// ============================================
+// Layout constants
+// ============================================
+
+/// Maximum inline extent per size step.
+///
+/// SCSS constants rather than CSS custom properties, following the
+/// `shared/_tokens.scss` precedent ($min-column, $control-btn-sizes): these are
+/// layout constraints the design system has no token family for, and baking
+/// them at build time keeps them out of the runtime custom-property surface.
+///
+/// A chart is intrinsically fluid — it fills its column and these only cap it —
+/// so there are no VIEWPORT breakpoints anywhere in this layer. The label steps
+/// below are `@container` queries, which is a different thing: they respond to
+/// the chart's own width, not the window's.
+$chart-max-sizes: (
+  sm: 8rem,
+  md: 12rem,
+  lg: 18rem,
+) !default;
+
+/// Smallest inline extent a chart may be drawn at.
+///
+/// Below this a donut is not a chart any more: the ring is thinner than its own
+/// stroke and the centre label cannot fit inside it at any legible size. The cap
+/// above stops a chart growing; without a floor it shrank to whatever its
+/// container gave it — measured tracking 1:1 down to 72px, at which point the
+/// label was wider than the ring.
+///
+/// Reaching this means the layout is wrong, so the chart stops shrinking and
+/// lets the container overflow rather than degrading silently where nobody
+/// notices.
+$chart-min-size: 6rem !default;
+
+/// Centre-label size as a share of the drawing's inline extent, in `cqi`.
+///
+/// The drawing is SVG and scales with its viewBox; the label is HTML and does
+/// not. Two earlier attempts got the AXIS wrong before the mechanism was:
+///
+///   1. Absolute `@container` rungs (11rem / 8rem). Tuned against `md`'s 12rem
+///      cap, so applied to three sizes they fired on a schedule unrelated to
+///      risk — and `@container` adds no specificity, so they lost to the
+///      `[data-size]` steps anyway at every size but `md`.
+///   2. Rungs as fractions of each size's own cap. That fixed the schedule's
+///      SHAPE and kept its axis wrong: the cap is not what the label has to fit
+///      inside. `lg` then stepped down with 132px of clearance while `md` at
+///      the same width kept a bigger label over a smaller ring — asking for the
+///      larger size produced smaller text.
+///
+/// The constraint is neither: a label of N pixels must fit a hole of M pixels,
+/// and M is a fixed fraction of the drawing. So the label is simply sized AS a
+/// fraction of the drawing, and the ratio it has to satisfy holds at every
+/// width by construction. No rungs, no per-size schedule, no cascade to lose.
+///
+/// `cqi` is 1% of the query container's inline size — `.ui-chart`, or
+/// `.ui-chart-graphic` once a key moves the container down onto it. Either way
+/// it is the drawing's own width, which is the number that matters.
+///
+/// THE VALUE IS THE TIGHTEST SIZE STEP'S OWN RATIO, and that is what makes one
+/// coefficient enough for all three. The type scale is deliberately not
+/// proportional to the size caps — `sm` is 16px in an 8rem cap (12.5%), `lg` is
+/// 24px in 18rem (8.3%) — so a coefficient taken from `md` left `sm` pinned at
+/// the floor, two steps below its own ceiling, at every width including full
+/// size. Taking the largest of the three ratios means every size reaches its
+/// ceiling exactly at its cap and falls away proportionally below it, and
+/// because `clamp` is monotonic in its ceiling, `lg >= md >= sm` still holds at
+/// every width.
+///
+/// The 12.5% mirrors `--font-size-body` over the `sm` cap. If the type scale
+/// moves, this under- rather than over-shoots: the clamp can never exceed the
+/// real ceiling, so the failure mode is a slightly small label, not an
+/// overflowing one.
+$chart-label-cqi: 12.5cqi !default;
+
+/// Container width below which a label's caption is dropped.
+///
+/// ABSOLUTE, unlike the label above, because this is not a scaling decision but
+/// a discrete one: a caption is words, and words stop being readable below a
+/// width that has nothing to do with how big the chart was asked to be. The
+/// gauge is the case that proves it — in Gliora its caption is a sentence
+/// ("Concentrated: 6 in 10 atoms come from conversations"), which overflows a
+/// 96px card at ANY font size. A per-size threshold put `sm`'s rung at 5.33rem,
+/// below the 6rem floor every chart stops at, so `sm` never dropped its caption
+/// at all: measured at 96px, a `sm` gauge caption was 103px wide over a 96px
+/// drawing.
+///
+/// This equals the `sm` cap, so an `sm` chart is at or below it at every width
+/// and never carries a caption. That is deliberate and is the behaviour `sm`
+/// has always had: `sm` is the stat-tile size, where the number alone is the
+/// point and the data table still names it for a screen reader.
+$chart-caption-drop: 8rem !default;
+
+/// Smallest inline extent the key may be squeezed to before it wraps under
+/// the drawing instead of sitting beside it.
+///
+/// A flex-basis, not a breakpoint: the key stacks when the row genuinely
+/// cannot hold both, whatever the viewport is doing.
+$chart-legend-min: 10rem !default;
+
+/// Width at which a key below the drawing goes from one entry per row to two.
+///
+/// A CONTAINER query, on the chart's own width. `auto-fit` would be the
+/// intrinsic way to choose the count and cannot be used here: `subgrid` needs
+/// the parent's track list to BE the entry's columns, and `auto-fit` can only
+/// repeat a track list whose size is definite. Structural alignment is worth
+/// more than an intrinsic column count — misalignment is a defect a reader
+/// sees, a breakpoint is a number a maintainer reads.
+$chart-legend-two-up: 26rem !default;
+
+/// Side of a legend swatch. Small enough to read as a key rather than a
+/// block of colour, large enough to judge a hue at.
+$chart-legend-swatch-size: 0.625rem !default;
+
+/// Widest the value readout grows before a series name ellipsises.
+$chart-inspect-max: 16rem !default;
+
+/// Dash of the readout's guide line, in viewBox user units.
+$chart-inspect-dash: 3 3 !default;
+
+/// Stroke width an emphasised donut arc grows to, in viewBox user units.
+///
+/// Mirrors `DONUT_STROKE_WIDTH` (19) from chart/geometry/constants.ts, the same way
+/// $gauge-baseline-ratio below mirrors the gauge's geometry. The ring's outer
+/// edge sits at 62 + 19/2 = 71.5 of a 150 viewBox, so there are 3.5 user units
+/// of headroom before the growth clips; this spends 1.5 of them.
+$donut-stroke-emphasis: 23 !default;
+
+/// Opacity the skeleton placeholder pulses down to while loading.
+/// Mirrors `$spinner-reduced-opacity` in shared/_tokens.scss.
+$chart-skeleton-dim-opacity: 0.45 !default;
+
+/// The gauge's arc baseline as a share of its viewBox height (58 of 76).
+/// Positions the centre label so it sits on the arc's baseline at every size.
+$gauge-baseline-ratio: math.div(58, 76) !default;
+
+/// How many slots the categorical palette holds.
+/// Mirrors `CATEGORICAL_SLOT_COUNT` in @pithyjs/design-system/colors — the two
+/// are held in step by `chart/colors.ts`, which derives its names from the
+/// design-system export.
+$categorical-slot-count: 6 !default;
+
+// ============================================
+// Mark colours
+// ============================================
+
+/// Map a mark's `data-color` token name onto a colour property.
+///
+/// One mixin over the whole palette, taking the property, because the alternative
+/// was two near-identical copies of the same two loops differing in one word.
+///
+/// Emitted per SELECTOR rather than once for `[data-color]` in general so a
+/// stroked mark and a filled one can take the same token names onto different
+/// properties without the two rules fighting.
+///
+/// @param {String} $selector - e.g. '.ui-donut-segment'
+/// @param {String} $property - the colour property, e.g. `stroke`
+@mixin mark-colors($selector, $property) {
+  @each $scheme in shared.$semantic-colors {
+    #{$selector}[data-color='#{$scheme}'] {
+      #{$property}: var(--color-#{$scheme});
+    }
+  }
+
+  @for $i from 1 through $categorical-slot-count {
+    #{$selector}[data-color='categorical-#{$i}'] {
+      #{$property}: var(--color-categorical-#{$i});
+    }
+  }
+}
+
+/// {@link mark-colors} onto `stroke` — an arc, a line, a rule.
+/// @param {String} $selector - e.g. '.ui-donut-segment'
+@mixin stroke-colors($selector) {
+  @include mark-colors($selector, stroke);
+}
+
+/// {@link mark-colors} onto `background-color` — a legend swatch, a bar.
+/// @param {String} $selector - e.g. '.ui-chart-legend-swatch'
+@mixin background-colors($selector) {
+  @include mark-colors($selector, background-color);
+}
+
+/// A centre label that cannot outgrow the drawing it sits in.
+///
+/// `clamp(floor, #{$chart-label-cqi}, ceiling)` — the ceiling is the size
+/// step's INTENT, the fluid middle keeps the label proportional to the drawing
+/// at every width below it, and the floor keeps it legible at the 6rem floor
+/// where charts stop shrinking. One declaration replaces six `@container`
+/// blocks per component and the cascade fight they were in: a size step and its
+/// correction are now the same declaration, so neither can lose to the other.
+///
+/// The floor and ceiling are `rem` tokens, which is what keeps this honest
+/// under text-only zoom: at 200% the floor overtakes the `cqi` term and the
+/// label scales with the user's setting rather than staying pinned to the
+/// container (WCAG 1.4.4).
+///
+/// @param {String} $ceiling - the largest this label may be, e.g. var(--font-size-lg)
+@mixin fluid-label($ceiling) {
+  font-size: clamp(var(--font-size-sm), #{$chart-label-cqi}, #{$ceiling});
+}
+
+/// Drop a label's caption once the drawing is too narrow to carry words.
+///
+/// The caption is the redundant half — the number carries the information, the
+/// caption only names it, and the data table names it too, so nothing is lost
+/// for a screen reader. Unlike the label this does NOT vary by size step: see
+/// {@link $chart-caption-drop}.
+///
+/// @param {String} $caption - label caption, e.g. '.ui-donut-caption'
+@mixin caption-drop($caption) {
+  @container ui-chart (max-width: #{$chart-caption-drop}) {
+    #{$caption} {
+      display: none;
+    }
+  }
+}
+
+// ============================================
+// Figure shell
+// ============================================
+
+.ui-chart {
+  // Neutral defaults every chart may override.
+  --_chart-aspect: 1;
+  --_chart-placeholder-radius: var(--radius-md);
+  // Series past the last categorical slot arrive with no data-color at all.
+  --_chart-mark-color: var(--color-text-muted);
+
+  // <figure> carries a UA margin — a reset, not a design decision.
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  // No `gap` here on purpose: the status region is always present (see
+  // chart/state.ts — a live region that is display:none does not announce),
+  // and a flex gap would reserve space beside it even while it is empty. The
+  // spacing lives on the region itself, conditioned on it having content.
+  // Intrinsically fluid: fill the column, capped per size step below and
+  // floored at $chart-min-size.
+  --_chart-cap: #{map.get($chart-max-sizes, md)};
+
+  inline-size: 100%;
+  max-inline-size: var(--_chart-cap);
+  min-inline-size: $chart-min-size;
+
+  // The label steps read the DRAWING's width, not the viewport's. The name
+  // matters because that drawing is this element only until a key joins it —
+  // see the [data-legend] block below, which hands both the cap and the
+  // container down to .ui-chart-graphic.
+  container: ui-chart / inline-size;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@each $size, $cap in $chart-max-sizes {
+  .ui-chart[data-size='#{$size}'] {
+    --_chart-cap: #{$cap};
+  }
+}
+
+// ============================================
+// Drawing + key
+// ============================================
+
+.ui-chart-body {
+  // A size container of its own, because it is the only element that is an
+  // ancestor of BOTH the drawing and the key.
+  //
+  // The `ui-chart` container is the drawing's width — it moves down onto
+  // `.ui-chart-graphic` the moment a key exists, and `.ui-chart[data-legend]`
+  // revokes it from the figure. The key is the graphic's SIBLING, so a
+  // `@container ui-chart` query written for the key matched nothing at all:
+  // measured at 900px, the two-up rule never fired, `grid-column` stayed
+  // `1 / -1` and one entry per row stretched a 794px name track. Dead CSS that
+  // compiled, linted and read correctly.
+  //
+  // Its own name rather than `ui-chart`: nearest-ancestor resolution would
+  // have made this work by accident, and a reader would have to derive which
+  // of two same-named containers each query lands on.
+  container: ui-chart-body / inline-size;
+
+  // THE FLOOR THAT CONTAINMENT MAKES NECESSARY.
+  //
+  // `container-type: inline-size` is inline-axis SIZE CONTAINMENT: this element
+  // stops contributing its contents to any intrinsic width calculation above
+  // it. `.ui-chart` already lives with that — it is why it carries the same
+  // floor — but `.ui-chart[data-legend]` zeroes the figure's floor when the cap
+  // moves down onto the drawing, so with a key there was nothing left to stop
+  // the collapse. Measured, the container as the sole variable:
+  //
+  //   inline-block / grid `auto` track / flex `0 0 auto`
+  //     container-type: inline-size  ->  figure 0.0px
+  //     container-type: normal       ->  figure 182.1px
+  //
+  // A chart rendered at zero width in any shrink-to-fit context, which regressed
+  // the merged <Donut> and <Gauge> too — `[data-legend]` is all it took.
+  //
+  // 96px rather than something larger on purpose: it is exactly what a chart
+  // WITHOUT a key resolves to in the same context, so the two agree, and a
+  // bigger floor would fight the narrow columns the chart is meant to survive.
+  min-inline-size: $chart-min-size;
+
+  display: flex;
+  inline-size: 100%;
+  // Intrinsically fluid: the key sits beside the drawing while the row can
+  // hold both and wraps under it when it cannot. No breakpoint decides this.
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  // Drawing ↔ key: Acquaintances. Two different kinds of thing, read in turn.
+  gap: var(--space-lg);
+}
+
+// With a key, the figure is no longer the drawing — it is the drawing plus the
+// key. Capping the pair at the drawing's size would take the space out of the
+// ring, and reading the label steps off the pair would report a width the ring
+// never had. So the cap and the size container both move down onto the
+// graphic, and the figure itself goes width-agnostic.
+.ui-chart[data-legend] {
+  max-inline-size: none;
+  min-inline-size: 0;
+  container-type: normal;
+}
+
+.ui-chart[data-legend] .ui-chart-graphic {
+  container: ui-chart / inline-size;
+  max-inline-size: var(--_chart-cap);
+  min-inline-size: $chart-min-size;
+}
+
+.ui-chart[data-legend='bottom'] .ui-chart-body {
+  flex-direction: column;
+  // Stacked, the key reads as a caption of the drawing: Friends.
+  gap: var(--space-md);
+  // The wrap above exists for the `end` placement, where the key sits BESIDE
+  // the drawing and has to drop under it when the row cannot hold both. Once
+  // the direction is already column it has nothing left to do — and it is not
+  // inert: a column-wrap container wraps into COLUMNS, which made this one
+  // stretch the key to 169px where its rows measured 72. The key's grid then
+  // spread its two auto rows to fill that, so every entry sat in an 81px band
+  // with the text centred in a sea of nothing. The symptom looked like a
+  // spacing bug in the legend; the cause was a wrap on the wrong axis.
+  flex-wrap: nowrap;
+}
+
+// The key's shared `flex: 1 1 $chart-legend-min` basis is an INLINE one, sized
+// for a key sitting beside a drawing. Turn the body into a column and the flex
+// axis turns with it, so that same basis becomes a BLOCK size: a two-row key
+// reserves the full 10rem of height whatever it actually contains, leaving a
+// band of dead space under every bottom-placed key. In a column the key should
+// be exactly as tall as its rows and no taller.
+//
+// This lives here rather than per component because the placement, not the
+// chart, is what makes the basis wrong — it is as true of `<Donut
+// legend="bottom">` as of `<StackedBar>`.
+// PLACEMENT DECIDES LAYOUT, and it decides it here rather than in each chart.
+//
+// Beside the drawing a key is a narrow column: one entry per line, the name
+// absorbing slack so the values line up down the right. Under the drawing the
+// same entries read as a line that wraps — but as a wrapping FLEX line they
+// came out ragged, because each entry was only as wide as its own text, so
+// "Stale 130 · 15%" and "Aging 260 · 30.1%" started at different places on
+// consecutive rows and nothing lined up with anything.
+//
+// A grid fixes the alignment for free: equal tracks mean entry two of row one
+// sits above entry two of row two, and the shared name/value rule then lines
+// the numbers up inside each track. `auto-fit` keeps it intrinsically fluid —
+// the column count follows the width, with no breakpoint deciding.
+//
+// `<StackedBar>` carried this as three `.ui-stacked-bar .ui-chart-legend*`
+// overrides. It is not specific to that chart; it is specific to being BELOW
+// something, which is a placement, so every chart gets it from one rule.
+.ui-chart[data-legend='bottom'] .ui-chart-legend {
+  flex: 0 0 auto;
+}
+
+// Two entries per row once there is room, by declaring the four tracks TWICE.
+// The entries still subgrid onto them, so column one's quantities align with
+// column one's and column two's with column two's.
+@container ui-chart-body (min-width: #{$chart-legend-two-up}) {
+  .ui-chart[data-legend='bottom'] .ui-chart-legend {
+    grid-template-columns: repeat(2, auto minmax(0, 1fr) auto auto);
+    // Entry ↔ entry across a line: Friends — more air than within an entry.
+    column-gap: var(--space-md);
+  }
+
+  .ui-chart[data-legend='bottom'] .ui-chart-legend-item {
+    grid-column: span 4;
+  }
+}
+
+// THE KEY IS ONE GRID, AND EVERY ENTRY IS A `subgrid` OF IT.
+//
+// Four tracks — swatch, name, quantity, share — declared once on the list. Each
+// entry maps its own four children onto those SAME tracks, so every swatch
+// shares a column with every other swatch and every quantity with every other
+// quantity. Alignment stops being something the layout achieves and becomes
+// something it cannot avoid.
+//
+// Three earlier attempts each corrected a symptom and left the cause:
+//   - a wrapping flex line, where each entry was only as wide as its own text,
+//     so entry two of one row began 30px from where entry two of the next did;
+//   - entry-sized grid tracks, which aligned the entries and left their
+//     contents free — measured 18px of spread between "430" and "130";
+//   - `min-inline-size` in `ch` on each field, which aligns only while the
+//     content is narrower than the guess, and stops the moment it is not.
+//
+// None of them could be right, because all three asked separate boxes to agree
+// about a width none of them could see. A shared track is the width.
+.ui-chart-legend {
+  // <ul> reset — not a design decision.
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  display: grid;
+  // swatch | name (takes the slack) | quantity | share
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  // Row ↔ row within one key: Lovers.
+  row-gap: var(--space-xs);
+  // Grows into whatever the drawing leaves; wraps below it past this basis.
+  // Still flex, not grid: this is how the KEY sits in `.ui-chart-body`, which
+  // is a flex row. The grid above governs the key's own contents.
+  flex: 1 1 $chart-legend-min;
+  // Without this a long category name sets the basis and the key never wraps.
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+}
+
+.ui-chart-legend-item {
+  // <li> reset, and it is load-bearing rather than defensive.
+  //
+  // The design-system base layer ships `li { margin-bottom: 0.5em }` with an
+  // `li:last-child { margin-bottom: 0 }` exception — sensible for prose, wrong
+  // for a grid. It gave every entry but the last 7px of block margin, so each
+  // grid ROW measured 7px taller than its content, and the last entry in a row
+  // (having no margin) stretched to fill that surplus while its neighbours did
+  // not. Its swatch, name and value then sat 3.5px BELOW the entry beside it.
+  //
+  // Reported three times as "the legend is not aligned", and missed twice
+  // because every measurement I took was of horizontal alignment, which was
+  // correct. The `<ul>` above carries a reset; the `<li>` never did.
+  margin-block: 0;
+
+  // Spans the whole track list and inherits it, which is what puts this entry's
+  // fields in the same columns as every other entry's.
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  // Swatch ↔ name: Lovers. A swatch means nothing apart from its name.
+  column-gap: var(--space-xs);
+  // Block padding only: inline padding would inset this entry's tracks from the
+  // shared ones and reintroduce exactly the drift this structure removes.
+  padding-block: var(--space-xs);
+  border-radius: var(--radius-sm);
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-background);
+  }
+}
+
+// Hover emphasis, set by the component on the row and its arc together. It
+// restates what is already on screen, so losing it costs a reader nothing.
+.ui-chart-legend-item[data-emphasis] {
+  background-color: var(--color-surface-variant);
+}
+
+.ui-chart-legend-swatch {
+  // A hidden series' hollow swatch must stay the size of a filled one.
+  box-sizing: border-box;
+  inline-size: $chart-legend-swatch-size;
+  block-size: $chart-legend-swatch-size;
+  border-radius: var(--radius-xs);
+  // Series past the last categorical slot arrive with no data-color at all.
+  background-color: var(--_chart-mark-color);
+  border-color: var(--_chart-mark-color);
+}
+
+@include background-colors('.ui-chart-legend-swatch');
+@include mark-colors('.ui-chart-legend-swatch', border-color);
+
+.ui-chart-legend-name {
+  // NO `min-inline-size` here, and no `flex`. Both are left over from the flex
+  // row this used to be: the `minmax(0, 1fr)` track now absorbs the slack, and
+  // a floor of 3rem made the name wider than its own track rather than letting
+  // it truncate. Measured at a 120px chart — above the 6rem floor, so inside
+  // the supported range — the name spanned 30-78px while the value started at
+  // 65.4px, overprinting it as "Engi.430".
+  //
+  // The flex layout dropped the value onto a second line instead; the subgrid
+  // has no second line to drop to, so the escape is the ellipsis the name
+  // already carries.
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A key whose rows show and hide their series (`<Line>`). The row is the hit
+// area; the name is the `<button>` a keyboard reaches.
+.ui-chart-legend[data-toggle] .ui-chart-legend-item {
+  cursor: pointer;
+
+  &:hover {
+    @include a11y.state-background(hover, var(--color-text));
+  }
+}
+
+.ui-chart-legend-toggle {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
+  border-radius: var(--radius-xs);
+
+  @include a11y.focus-ring-visible;
+}
+
+// Hidden: a hollow swatch and a struck-through name. The colour stays, so the
+// row still says which line it would bring back.
+.ui-chart-legend-item[data-off] {
+  .ui-chart-legend-swatch {
+    background-color: transparent;
+    // Width and style only: the colour comes from the slot rule.
+    border-style: solid;
+    border-width: var(--border-width-medium);
+  }
+
+  .ui-chart-legend-name {
+    text-decoration: line-through;
+  }
+}
+
+// WITHOUT `subgrid`, fall back to the flex row this replaced.
+//
+// Subgrid is Baseline (Chrome 117, Safari 16, Firefox 71) and this repo
+// declares no support target, so this is robustness rather than a live break.
+// It is here because the failure mode is not "alignment degrades": an entry
+// whose `grid-template-columns: subgrid` is dropped keeps `display: grid` with
+// ONE column, so its four fields stack vertically — a four-entry key becomes
+// sixteen rows, 27px each becoming 67px. A flex row loses the shared columns
+// and stays a key.
+@supports not (grid-template-columns: subgrid) {
+  .ui-chart-legend {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ui-chart-legend-item {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-xs);
+  }
+
+  .ui-chart-legend-name {
+    flex: 1 1 auto;
+  }
+}
+
+.ui-chart-legend-value,
+.ui-chart-legend-share {
+  font-family: var(--font-family-mono);
+  // The track is as wide as the widest entry's field; tabular figures make the
+  // digits inside it line up too, rather than merely the field's edge.
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  white-space: nowrap;
+  text-align: end;
+}
+
+.ui-chart-legend-share {
+  // Quantity ↔ its share: Lovers. Closer to each other than either is to the
+  // name, so the pair reads as one reading rather than as two columns.
+  margin-inline-start: var(--space-xs);
+  color: var(--color-text-muted);
+}
+
+.ui-chart-graphic {
+  // Anchors the absolutely positioned centre label over the drawing.
+  position: relative;
+  inline-size: 100%;
+
+  > svg {
+    display: block;
+    inline-size: 100%;
+    // The viewBox owns the ratio; the box only ever sets the inline extent.
+    block-size: auto;
+  }
+}
+
+// ============================================
+// Category axis — shared by the point charts
+// ============================================
+// The plot above it is SVG, because a polyline IS a path. The labels are DOM,
+// for the three reasons `<Bars>` gives and none of which is about bars: SVG
+// `<text>` has no `text-overflow: ellipsis`, no `font-variant-numeric:
+// tabular-nums`, and scales with the viewBox transform rather than with the
+// reader's own font setting (WCAG 1.4.4).
+//
+// This lives in the shared partial rather than in either component because the
+// row is IDENTICAL for `<LineArea>` and `<Line>` — it is a property of having a
+// category axis, not of having a fill. `chart/axis.ts` builds it.
+
+.ui-chart-axis {
+  display: grid;
+  // The tracks are IMPLICIT: every label carries an explicit `grid-column`, and
+  // this is what sizes the columns those placements bring into existence. The
+  // alternative — `grid-template-columns: repeat(var(--_axis-cols), 1fr)` —
+  // puts the count in a custom property, and a `repeat()` whose count comes
+  // from `var()` is a substitution no test in this repo could see fail.
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  inline-size: 100%;
+  // ZERO, and load-bearing rather than a default left alone. A gap eats into
+  // every track equally, so the grid line a label straddles stops being the
+  // fraction of the width its point sits at — and the labels drift away from
+  // the plot above them, by more at the ends than in the middle. The labels
+  // carry their own inline padding instead, which insets the TEXT without
+  // moving the track it is centred in.
+  column-gap: 0;
+  // Plot ↔ its axis: Lovers. The row is part of the drawing, not a caption of
+  // it, and any more air reads as a second element below the chart.
+  margin-block-start: var(--space-xs);
+}
+
+.ui-chart-axis-label {
+  // `chart/axis.ts` writes the two numbers; WHICH property they drive is a
+  // layout decision and stays here. Same split `<Bars>` makes with
+  // `--_bar-fill`. The fallback keeps a label placed if the script ever fails
+  // to set one, rather than collapsing the row.
+  grid-column: var(--_axis-col, 1) / span var(--_axis-span, 1);
+  // Explicit, because auto-placement with explicit columns and no row is free
+  // to push a label onto a second row and turn the axis into a staircase.
+  grid-row: 1;
+  // Half a Lovers gap either side. The smallest gutter that keeps two adjacent
+  // labels from abutting, and it does not move the track's centre.
+  padding-inline: calc(var(--space-xs) / 2);
+  font-family: var(--font-family-mono);
+  // Driven from the chart root so one declaration per size step reaches the
+  // axis and the caption together — the `--_bars-type-size` pattern. The
+  // fallback is the value every point chart uses at `sm` and `md`.
+  font-size: var(--_chart-axis-type-size, var(--font-size-xs));
+  // A date or a week number must not jitter as its digits change.
+  font-variant-numeric: tabular-nums;
+  // The design source spaces the axis at .04em; `wide` is the token nearest it
+  // and is what the section templates already reach for.
+  letter-spacing: map.get(typo.$letter-spacings, 'wide');
+  color: var(--color-text-muted);
+  // The reason these labels are DOM at all — see the note above. NOTHING
+  // outside this box may clip it: `text-overflow` paints its ellipsis at the
+  // box's own end edge, so an ancestor `overflow: hidden` would remove the cue
+  // along with the characters and leave a silently wrong category name. That is
+  // why neither `.ui-chart-axis` nor `.ui-chart-graphic` clips.
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Aligned to the OUTER edge, not centred: a label centred on x=0 would hang
+// half of itself off the plot. This is the design's `text-anchor="start"` /
+// `"end"`, in DOM.
+.ui-chart-axis-label[data-anchor='start'] {
+  text-align: start;
+}
+
+.ui-chart-axis-label[data-anchor='middle'],
+.ui-chart-axis-label[data-anchor='center'] {
+  text-align: center;
+}
+
+// The last label is plain `text-align: end`, and the reasoning behind that is
+// worth recording because the obvious argument against it is WRONG.
+//
+// The worry was the ellipsis: `text-overflow` paints at the INLINE-END edge of
+// the line box, so `text-align: end` looked like it would push the overflow off
+// the START edge and truncate an over-long category in silence — the failure
+// `<Bars>` documents for its value column. This shipped for an hour as
+// `direction: rtl; text-align: start`, which puts the text against the right
+// edge with the ellipsis on the left.
+//
+// Measured in Chromium, at three device-pixel ratios, both forms show a cue and
+// the SIMPLER one keeps the better characters:
+//
+//   text-align: end            "Week 55 (…"   <- the identifying head
+//   direction: rtl + start     "…visional)"   <- the interchangeable tail
+//
+// When an `end`-aligned box overflows, the engine anchors the text at the start
+// edge and ellipsises at the end, so the anchor only gives way in the one case
+// where it has nothing left to anchor. Four categories all reading
+// "Week 5N (provisional)" are told apart by their opening, never their close,
+// so the rtl form was paying a bidi hack to keep the half that identifies
+// nothing. Pinned in `chart-css.test.ts`.
+.ui-chart-axis-label[data-anchor='end'] {
+  text-align: end;
+}
+
+// ============================================
+// Value axis — shared by the point charts
+// ============================================
+// A column at the plot's inline start. `chart/axis.ts` places each label on
+// its tick; the graphic becomes a two-column grid only when the axis is on.
+
+// A point chart's graphic: [value axis | plot] over [ | category axis]. The
+// readout layer shares the plot's cell and paints over it.
+.ui-chart-graphic[data-plot] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+
+  > * {
+    grid-column: 2;
+  }
+
+  > svg,
+  > .ui-chart-inspect {
+    grid-row: 1;
+  }
+
+  > .ui-chart-value-axis {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  // An author `display` beats the UA `[hidden]` rule, and a leaf import has no
+  // design-system reset. Same guard as `.ui-bars-rows`.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-chart-graphic[data-value-axis] {
+  // Axis ↔ plot: Lovers, like the category row under it.
+  column-gap: var(--space-xs);
+}
+
+.ui-chart-value-axis {
+  position: relative;
+  font-family: var(--font-family-mono);
+  font-size: var(--_chart-axis-type-size, var(--font-size-xs));
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  text-align: end;
+  white-space: nowrap;
+}
+
+// Sizes the column. Labels are absolutely placed and take no width.
+.ui-chart-value-axis-sizer {
+  display: block;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.ui-chart-value-axis-label {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: var(--_tick-at, 0%);
+  // Centred on its rule; the two end labels sit inside the plot instead of
+  // hanging past it.
+  translate: 0 50%;
+  line-height: 1;
+
+  &[data-align='start'] {
+    translate: 0 0;
+  }
+
+  &[data-align='end'] {
+    translate: 0 100%;
+  }
+}
+
+// ============================================
+// Value readout — shared by the point charts
+// ============================================
+// `chart/inspector.ts`. The layer is the keyboard's slider and passes the
+// pointer through to the plot; the card follows the guide line.
+
+.ui-chart-inspect {
+  position: relative;
+  // The drawing runs left to right whatever the page direction.
+  direction: ltr;
+  pointer-events: none;
+  border-radius: var(--radius-sm);
+
+  @include a11y.focus-ring-visible;
+}
+
+// A long title or formatted value wraps inside the cap rather than paint
+// past it; the slider's `aria-valuetext` keeps the reading whole.
+@mixin inspect-wraps {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ui-chart-inspect-card {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--_inspect-x, 0);
+  z-index: var(--z-raised);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  // Swatch ↔ name: Lovers.
+  column-gap: var(--space-xs);
+  row-gap: var(--space-xs);
+  align-items: center;
+  // Its own width wherever it sits: near the layer's end an absolute box
+  // would otherwise shrink to the room left.
+  inline-size: max-content;
+  // No wider than the plot, border included; the name column gives way and
+  // truncates.
+  box-sizing: border-box;
+  max-inline-size: min(#{$chart-inspect-max}, 100%);
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  white-space: nowrap;
+  unicode-bidi: isolate;
+
+  &[data-side='end'] {
+    translate: var(--space-sm) 0;
+  }
+
+  &[data-side='start'] {
+    translate: calc(-100% - var(--space-sm)) 0;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-chart-inspect-title {
+  grid-column: 1 / -1;
+  @include inspect-wraps;
+  color: var(--color-text-muted);
+}
+
+.ui-chart-inspect-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.ui-chart-inspect-swatch {
+  grid-column: 1;
+  box-sizing: border-box;
+  inline-size: $chart-legend-swatch-size;
+  block-size: $chart-legend-swatch-size;
+  border-radius: var(--radius-xs);
+  background-color: var(--_chart-mark-color);
+}
+
+@include background-colors('.ui-chart-inspect-swatch');
+
+.ui-chart-inspect-name {
+  grid-column: 2;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.ui-chart-inspect-value {
+  grid-column: 3;
+  @include inspect-wraps;
+  // With the column gap, name ↔ value is Close Friends.
+  margin-inline-start: var(--space-xs);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+// A one-series row has only its value.
+.ui-chart-inspect-row:not(:has(.ui-chart-inspect-name))
+  .ui-chart-inspect-value {
+  grid-column: 1 / -1;
+  text-align: start;
+}
+
+.ui-chart-inspect-guide {
+  stroke: var(--color-text-muted);
+  // User units, like the grid rules' width (set in `inspector.ts`).
+  stroke-dasharray: #{$chart-inspect-dash};
+  pointer-events: none;
+}
+
+// ============================================
+// Plot grid rules — shared by the point charts
+// ============================================
+
+.ui-chart-grid-line {
+  stroke: var(--color-border);
+}
+
+// ============================================
+// Non-ready placeholder
+// ============================================
+// Stands IN the drawing's place rather than beside it: a `::before` on the body
+// is the body's first flex item, and `.ui-chart-graphic` is `hidden` in these
+// states (chart/state.ts), so the skeleton lands in the same slot, at the same
+// cap, in the same flex row the drawing occupied. A `::before` on the figure
+// instead put the skeleton ABOVE the key, which is a different layout from the
+// one it is meant to reserve.
+//
+// Measured, which is how this was found: a 200px column with four segments
+// resolved from a 225px-tall loading state to a 410px-tall ready state, shoving
+// everything below it down 185px — precisely what the placeholder exists to
+// prevent. The key's own reservation is the skeleton rows further down.
+//
+// What remains after both is 33px, and it moves the OTHER way: the status line
+// is present during loading and removed on resolve, so a refreshing chart
+// SHRINKS by the height of its own "Loading chart…" message. That is the
+// message doing its job, not a reservation failing to do its own.
+
+.ui-chart:not([data-status='ready']) .ui-chart-body::before {
+  content: '';
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: var(--_chart-aspect);
+  // The same cap and floor the drawing takes, wherever the cap currently lives.
+  max-inline-size: var(--_chart-cap);
+  min-inline-size: $chart-min-size;
+  border-radius: var(--_chart-placeholder-radius);
+  background-color: var(--color-surface-variant);
+}
+
+.ui-chart[data-status='loading'] .ui-chart-body::before {
+  @include a11y.motion-safe {
+    animation: ui-chart-pulse var(--motion-duration-slow)
+      var(--motion-easing-standard) infinite alternate;
+  }
+}
+
+// The key keeps its BOX in every non-ready state and loses its CONTENT.
+//
+// Hiding it outright was the first attempt and caused the shift above; leaving
+// it readable would caption a skeleton with the last poll's categories, which
+// is worse than showing nothing. Blanking the text to bars does both jobs: the
+// rows still measure, and they state nothing.
+//
+// `visibility: hidden`, not `color: transparent`. Transparent text is invisible
+// and still THERE — selectable with the mouse and findable with Ctrl+F, so a
+// loading chart went on quietly answering questions about the last poll's
+// categories. `visibility` takes it out of selection and find-in-page while
+// keeping the box, which is the half that has to stay; the bar is drawn by a
+// child, because a hidden element's own background is hidden with it.
+//
+// On a FIRST load there are no rows yet, so there is nothing to reserve and the
+// arrival of data does grow the chart — measured at +138px for four segments in
+// a 200px column, +184px for five. That is not fixable from here: the key's
+// height is a function of data the component has not been given. What this does
+// fix is every refresh over existing data, where the row count is already
+// known — and that is the common case for a polling dashboard, which is the
+// only case a chart is in repeatedly.
+.ui-chart:not([data-status='ready']) .ui-chart-legend-swatch,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-name,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-value,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-share {
+  position: relative;
+  visibility: hidden;
+}
+
+.ui-chart:not([data-status='ready']) .ui-chart-legend-swatch::before,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-name::before,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-value::before,
+.ui-chart:not([data-status='ready']) .ui-chart-legend-share::before {
+  content: '';
+  // Children of a `visibility: hidden` element may opt back in; the text does
+  // not, because text is not a child.
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-surface-variant);
+  border-radius: var(--radius-xs);
+}
+
+@keyframes ui-chart-pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: $chart-skeleton-dim-opacity;
+  }
+}
+
+// ============================================
+// Status live region
+// ============================================
+
+.ui-chart-status {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  text-wrap: balance;
+
+  // Graphic ↔ status message: Close Friends — one reads as a caption of the
+  // other. Applied only when there IS a message, so the empty live region the
+  // chart always carries takes up no room.
+  &:not(:empty) {
+    margin-block-start: var(--space-sm);
+  }
+}
+
+.ui-chart-status[data-status='error'] {
+  color: var(--color-danger);
+}
+
+// ============================================
+// Accessible data table
+// ============================================
+// `.u-sr-only` does the hiding (design-system utility). This only keeps the
+// table from inheriting anything that would make it announce oddly.
+
+.ui-chart-table {
+  border-collapse: collapse;
+}
+
+// ============================================
+// Forced colours
+// ============================================
+// `forced-color-adjust: none` on the drawing is deliberate and is the one place
+// this kit asks for it. In a chart the colour IS the data: letting forced
+// colours flatten six categorical slots to one system colour would not increase
+// contrast, it would delete the encoding. The accessible table remains the
+// authoritative representation either way, and the outline below keeps the
+// figure's bounds visible against a forced background.
+
+@include a11y.forced-colors {
+  .ui-chart-graphic > svg {
+    forced-color-adjust: none;
+  }
+
+  // Same reasoning as the drawing: flattening the swatches to one system
+  // colour would not raise contrast, it would delete the key.
+  .ui-chart-legend-swatch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .ui-chart-legend-name,
+  .ui-chart-legend-value,
+  .ui-chart-legend-share {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .ui-chart-status,
+  .ui-chart-axis-label,
+  .ui-chart-value-axis {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  // The rules are chrome, not data — unlike a mark, they carry no encoding, so
+  // they take the system colour rather than opting out of substitution.
+  .ui-chart-grid-line,
+  .ui-chart-inspect-guide {
+    stroke: CanvasText;
+  }
+
+  // The card takes system colours like any text box; only its swatches,
+  // which carry the series' colour, opt out.
+  .ui-chart-inspect-swatch {
+    forced-color-adjust: none;
+  }
+
+  .ui-chart:not([data-status='ready']) .ui-chart-body::before {
+    background-color: Canvas;
+    border: 1px solid CanvasText;
+  }
+}

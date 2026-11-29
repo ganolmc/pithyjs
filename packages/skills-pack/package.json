@@ -1,0 +1,31 @@
+{
+  "name": "@pithyjs/skills-pack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generates the public PithyJS agent skills (SKILL.md files) from Codex data and curated knowledge, and packs them into a byte-stable zip.",
+  "type": "module",
+  "exports": {
+    "./generate": {
+      "types": "./dist/generate.d.ts",
+      "import": "./dist/generate.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.json && node dist/cli.js zip && node ../../scripts/check-dist.mjs --stamp $$",
+    "generate": "tsc -p tsconfig.json && node dist/cli.js generate",
+    "check": "tsc -p tsconfig.json && node dist/cli.js check",
+    "eval": "node eval/run-eval.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@pithyjs/codex": "workspace:*",
+    "@pithyjs/signals": "workspace:*",
+    "@pithyjs/ui-kit": "workspace:*",
+    "@pithyjs/vite-plugin": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "^5.8.3",
+    "vitest": "catalog:"
+  },
+  "license": "MIT"
+}

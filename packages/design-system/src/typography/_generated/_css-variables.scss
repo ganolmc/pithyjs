@@ -1,0 +1,133 @@
+/**
+ * Typography Design Tokens
+ * ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Source: tokens.json
+ * Run: pnpm generate:tokens
+ *
+ * CSS custom properties that define typography values.
+ * These are set by the typography manager at runtime.
+ *
+ * Token Naming Convention:
+ * - Base: --base-{property}
+ * - Font families: --font-family-{role}
+ * - Font sizes: --font-size-{token}
+ * - Line heights: --line-height-{token}
+ * - Letter spacing: --{role}-letter-spacing
+ */
+
+:root {
+  /* ============================================
+     BASE METRICS
+     ============================================ */
+
+  --base-font-size: 16px;
+  --base-line-height: 1.5;
+
+  /* ============================================
+     FONT FAMILIES
+     ============================================ */
+
+  --font-family-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-family-heading: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-family-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+
+  /* ============================================
+     FONT SIZES
+     ============================================ */
+
+  /* Body sizes */
+  --font-size-body: 1rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+
+  /* Headings (fluid by default) */
+  --font-size-h1: 2.5rem;
+  --font-size-h2: 2rem;
+  --font-size-h3: 1.75rem;
+  --font-size-h4: 1.5rem;
+  --font-size-h5: 1.25rem;
+  --font-size-h6: 1.125rem;
+
+  /* ============================================
+     LINE HEIGHTS
+     ============================================ */
+
+  --line-height-body: 1.5;
+
+  /* Size-specific line heights */
+  --line-height-xs: 1.5;
+  --line-height-sm: 1.5;
+  --line-height-lg: 1.5;
+  --line-height-xl: 1.4;
+  --line-height-2xl: 1.35;
+  --line-height-3xl: 1.3;
+  --line-height-4xl: 1.25;
+
+  /* Headings */
+  --line-height-h1: 1.2;
+  --line-height-h2: 1.25;
+  --line-height-h3: 1.3;
+  --line-height-h4: 1.35;
+  --line-height-h5: 1.4;
+  --line-height-h6: 1.45;
+
+  /* ============================================
+     LETTER SPACING
+     ============================================ */
+
+  --body-letter-spacing: 0.02em;
+  --heading-letter-spacing: -0.02em;
+
+  /* ============================================
+     INLINE CODE
+     ============================================ */
+
+  --inline-code-font-size: 0.875em;
+  --inline-code-padding-block: 0.125em;
+  --inline-code-padding-inline: 0.375em;
+  --inline-code-margin-inline: 0.15em;
+
+  /* ============================================
+     TEXT WRAPPING
+     ============================================ */
+
+  --text-wrap-heading: balance;
+  --text-wrap-body: pretty;
+
+  /* ============================================
+     FONT WEIGHTS
+     ============================================ */
+
+  --font-weight-thin: 100;
+  --font-weight-extralight: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+
+  /* ============================================
+     OPENTYPE FEATURES
+     ============================================ */
+
+  /* Global font feature settings */
+  --font-feature-settings: normal;
+
+  /* Heading-specific features (for small caps, etc.) */
+  --heading-font-feature-settings: normal;
+  --heading-font-variant-caps: normal;
+
+  /* Body-specific features */
+  --body-font-feature-settings: normal;
+
+  /* Font variant properties */
+  --font-variant-caps: normal;
+  --font-variant-numeric: normal;
+}

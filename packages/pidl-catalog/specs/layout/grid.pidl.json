@@ -1,0 +1,167 @@
+{
+  "kind": "component",
+  "id": "ui.grid",
+  "name": "Grid",
+  "displayName": "Grid",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "layout",
+  "icon": "layout-grid",
+  "bidi": true,
+  "description": "CSS grid layout atom with simple column counts, responsive breakpoints via container queries, and intrinsic auto-fit/fill patterns. Mobile-first: defaults to 1 column.",
+
+  "props": [
+    {
+      "name": "columns",
+      "label": "Columns",
+      "editor": { "tab": "layout", "type": "string" },
+      "type": "number | ResponsiveColumns | 'auto-fit' | 'auto-fill'",
+      "valueKinds": ["number", "string", "object"],
+      "default": 1,
+      "description": "Column configuration — number (1-12), responsive object ({ base, sm, md, lg, xl }), or intrinsic auto-fit/auto-fill"
+    },
+    {
+      "name": "rows",
+      "label": "Rows",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Number of rows (1-6, optional)"
+    },
+    {
+      "name": "gap",
+      "label": "Gap",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "md",
+      "description": "Gap between children — maps to u-gap-* utilities"
+    },
+    {
+      "name": "rowGap",
+      "label": "Row gap",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "description": "Override gap for rows only — maps to u-row-gap-*"
+    },
+    {
+      "name": "colGap",
+      "label": "Column gap",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "description": "Override gap for columns only — maps to u-col-gap-*"
+    },
+    {
+      "name": "align",
+      "label": "Align",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "center", "end", "stretch", "baseline"],
+      "description": "Cross-axis alignment — maps to u-items-* utilities"
+    },
+    {
+      "name": "justify",
+      "label": "Justify",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "end", "center", "between", "around", "evenly"],
+      "description": "Main-axis justification — maps to u-justify-* utilities"
+    },
+    {
+      "name": "minColumnWidth",
+      "label": "Min column width",
+      "editor": { "tab": "layout" },
+      "type": "string",
+      "description": "CSS value for auto-fit/fill min column width, e.g. '250px', '15rem'"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["div", "section", "article", "aside", "ul", "ol"],
+      "default": "div",
+      "description": "HTML tag to render"
+    }
+  ],
+
+  "events": [],
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "gap": "--space-{gap} (via u-gap-*)",
+    "columns": "u-grid-cols-{n} (1-12)",
+    "auto-min": "--grid-auto-min (CSS custom property for auto-fit/fill)"
+  },
+
+  "spacing": {
+    "between-cells": "--space-{gap} (friendship model — choose gap based on cell relationship)",
+    "card-grid": "--space-md (friends — cards in a grid)"
+  },
+
+  "constraints": [
+    "Columns clamped to 1-12 range",
+    "Rows clamped to 1-6 range",
+    "minColumnWidth applies to auto-fit/auto-fill and fluid numeric columns (columns ≥ 2 in auto-fit mode); it is ignored when rows/explicit placement force fixed tracks — fr units are not valid inside minmax()",
+    "Responsive columns use container queries — wrap in a container-type context for proper behavior",
+    "Use logical properties only (handled automatically via utility classes)"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML via as prop",
+    "Grid is presentational — no ARIA grid role needed for layout grids",
+    "Use <ul>/<ol> with as prop for list-based grids"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "grid layout",
+      "columns",
+      "card grid",
+      "responsive grid",
+      "css grid"
+    ],
+    "avoid": [
+      "manual grid-template-columns — use columns prop",
+      "media queries for responsive columns — use responsive object with container queries",
+      "float-based layouts — use <Grid>"
+    ],
+    "patterns": [
+      "Simple 3-column grid: <Grid columns=\"3\" gap=\"'lg'\"><div>A</div><div>B</div><div>C</div></Grid>",
+      "Responsive grid: <Grid columns=\"{ base: 1, sm: 2, lg: 3 }\" gap=\"'md'\">...</Grid>",
+      "Auto-fit cards: <Grid columns=\"'auto-fit'\" minColumnWidth=\"'250px'\" gap=\"'md'\">...</Grid>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "simple-grid",
+      "title": "Simple 3-column grid",
+      "pithy": "<Grid columns=\"3\" gap=\"'lg'\"><div>A</div><div>B</div><div>C</div></Grid>",
+      "assertions": [
+        "renders u-grid class",
+        "has u-grid-cols-3",
+        "has u-gap-lg"
+      ]
+    },
+    {
+      "id": "responsive-grid",
+      "title": "Responsive columns",
+      "pithy": "<Grid columns=\"{ base: 1, sm: 2, lg: 3 }\"><div>A</div><div>B</div><div>C</div></Grid>",
+      "assertions": [
+        "renders container wrapper",
+        "inner grid has responsive classes"
+      ]
+    },
+    {
+      "id": "auto-fit",
+      "title": "Auto-fit with min width",
+      "pithy": "<Grid columns=\"'auto-fit'\" minColumnWidth=\"'250px'\"><div>Card</div><div>Card</div></Grid>",
+      "assertions": [
+        "has u-grid-auto-fit class",
+        "--grid-auto-min set to 250px"
+      ]
+    }
+  ]
+}

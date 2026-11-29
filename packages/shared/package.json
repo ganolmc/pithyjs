@@ -1,0 +1,51 @@
+{
+  "name": "@pithyjs/shared",
+  "version": "0.1.0-beta.4",
+  "description": "Shared runtime utilities for PithyJS framework",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/shared"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "//typesVersions": "The repo (and any consumer on moduleResolution:'node') resolves types the node10 way, which ignores `exports` entirely — a subpath then only resolves if a matching directory exists at the package root. Every apps/*/tsconfig.json overrides `paths` with a bare `@pithyjs/shared` mapping and no `/*` wildcard, so map subpaths here once instead of in each app.",
+  "typesVersions": {
+    "*": {
+      "sprite": [
+        "./dist/sprite/index.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./sprite": {
+      "types": "./dist/sprite/index.d.ts",
+      "import": "./dist/sprite/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "prepare": "pnpm run build",
+    "dev": "tsc --watch",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.0.11",
+    "typescript": "^5.0.0",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

@@ -1,0 +1,307 @@
+/// Table of contents styles
+///
+/// A docs sidebar listing the headings of the current page. The entry the
+/// reader is at is marked `aria-current="location"` by the component, and this
+/// file is what makes that state visible.
+///
+/// ACTIVE STATE IS NEVER COLOUR ALONE (WCAG 1.4.1): the current entry gains a
+/// heavier weight AND a solid accent indicator on the track. Either signal
+/// alone identifies the entry.
+///
+/// RAIL CONSTRUCTION. The muted track is a single hairline border on the LIST,
+/// not one border per link. Per-link borders were the earlier approach and they
+/// render as a dashed, broken line, because the `gap` between flex items opens a
+/// hole in the rail at every entry boundary — the taller the list, the more it
+/// reads as tick marks rather than a track. Drawing it once on the list gives an
+/// unbroken hairline; entry spacing then comes from link padding, which does not
+/// interrupt it.
+///
+/// The active indicator is an overlay (`::before`) sitting ON the track rather
+/// than a change to the track's own width, so activation never shifts the text.
+/// The weight change does still reflow the entry's own line boxes; that is
+/// accepted, because the weight is the non-colour half of the WCAG 1.4.1 signal
+/// and the list is narrow enough that the reflow stays inside one item.
+///
+/// @group organisms/navigation
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+@use '../../shared/tokens' as shared;
+
+// SINGLE SOURCE OF TRUTH for the desktop/mobile switch. Both this and
+// TOC_DISCLOSURE_BREAKPOINT in TableOfContents.ts derive from
+// design-system/layout/tokens.json — this via the generated
+// $container-breakpoints map, that via the generated CONTAINER_BREAKPOINTS
+// object. Neither side hard-codes a width, so the two cannot drift.
+$_rail-breakpoint: map.get(layout.$container-breakpoints, lg);
+
+.ui-toc {
+  --_toc-accent: var(--color-primary);
+  --_toc-rail: var(--color-divider);
+
+  // NARROW FIRST. Below `lg` this is a full-width collapsed disclosure sitting
+  // above the article — NOT a rail. A fixed-width rail at phone widths steals
+  // the article's inline space; in a non-wrapping row it crushed the text to a
+  // single character per line. Nothing here constrains inline-size, so the ToC
+  // spans whatever column it is given.
+  inline-size: 100%;
+
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
+
+  // The empty state is rendered as a real <nav hidden>. This block sets no
+  // `display` of its own, so the UA `[hidden] { display: none }` rule already
+  // applies; the explicit rule is here so that adding a `display` to `.ui-toc`
+  // later cannot silently un-hide the empty state.
+  &[hidden] {
+    display: none;
+  }
+
+  // WIDE: the persistent sticky rail.
+  //
+  // Docs sidebars follow the reader. Sticky is harmless when the ToC has no
+  // taller scrolling ancestor — it degrades to normal flow — and the max block
+  // size keeps a long list scrolling inside itself rather than running off the
+  // viewport. `overscroll-behavior` stops that inner scroll chaining to the page.
+  //
+  // Offsets clear any sticky app header: --app-header-offset is published by a
+  // sticky <Navbar> (see shared/headerOffset.ts), and the 0px fallback means a
+  // layout without one needs no special casing.
+  //
+  // See TOC_DISCLOSURE_BREAKPOINT for why this is a media and not a container
+  // query. Keep the value in sync with that constant.
+  @media (min-width: $_rail-breakpoint) {
+    position: sticky;
+    inset-block-start: calc(var(--app-header-offset, 0px) + var(--space-lg));
+    max-block-size: calc(
+      100dvh - var(--app-header-offset, 0px) - (2 * var(--space-lg))
+    );
+    max-inline-size: shared.$measure-half;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.ui-toc-summary {
+  // The narrow-viewport control. `list-style: none` plus the ::-webkit- rule
+  // removes the UA disclosure triangle so the chevron below can be positioned
+  // on the inline-end where the tap target is; Safari still needs the prefixed
+  // pseudo-element even though the standard property covers everything else.
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm); // Close Friends — label and its affordance
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm);
+  border: var(--border-width-thin) var(--border-style-solid)
+    var(--color-divider);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  // Chevron, rotated when open. A pseudo-element rather than an icon component
+  // because <summary> content is the accessible name — an inline SVG would be
+  // announced as part of it.
+  &::after {
+    content: '';
+    inline-size: var(--space-sm);
+    block-size: var(--space-sm);
+    border-inline-end: var(--border-width-medium) var(--border-style-solid)
+      currentcolor;
+    border-block-end: var(--border-width-medium) var(--border-style-solid)
+      currentcolor;
+    transform: rotate(45deg);
+    // Optically centres the glyph against the label's cap height.
+    translate: 0 -25%;
+
+    @include a11y.motion-safe {
+      transition: var(--motion-transition-transform);
+    }
+  }
+
+  &:hover {
+    @include a11y.state-background(hover, var(--color-primary));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.forced-colors {
+    border-color: ButtonText;
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+}
+
+.ui-toc-disclosure[open] > .ui-toc-summary {
+  margin-block-end: var(--space-sm); // Close Friends — control and its list
+
+  &::after {
+    transform: rotate(-135deg);
+    translate: 0 25%;
+  }
+}
+
+// WIDE: no disclosure control at all — the list is permanently visible, and the
+// component forces `open` so the UA cannot hide it.
+@media (min-width: $_rail-breakpoint) {
+  .ui-toc-summary {
+    display: none;
+  }
+
+  .ui-toc-disclosure[open] > .ui-toc-summary {
+    margin-block-end: 0;
+  }
+}
+
+.ui-toc-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // ONE track for the whole component, drawn on the outermost list only.
+  // `.ui-toc-sublist` also carries `.ui-toc-list`, so nested levels would each
+  // draw their own hairline — the earlier version did exactly that and produced
+  // a second, third… rail marching inboard, each one chopped into disconnected
+  // stubs because a sublist spans only its own group. One track reads as a
+  // single spine; depth is carried by the text indent instead.
+  &:not(.ui-toc-sublist) {
+    border-inline-start: var(--border-width-thin) var(--border-style-solid)
+      var(--_toc-rail);
+
+    @include a11y.forced-colors {
+      border-inline-start-color: GrayText;
+    }
+  }
+}
+
+.ui-toc-sublist {
+  // No inline padding: every link at every depth must stay flush with the one
+  // track so the active indicator can sit on it. Indentation is applied to the
+  // link's text below, not to the list box.
+  padding-inline-start: 0;
+}
+
+.ui-toc-link {
+  // `position: relative` anchors the indicator overlay below.
+  position: relative;
+  display: block;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+
+  // Depth via text indent, so the link box stays flush with the single track.
+  // `data-level` is the heading's own level, set by the component; starting at
+  // h2 keeps the common "h2 + h3" page flat against the rail. Levels beyond h4
+  // stop indenting rather than marching off the edge of a narrow sidebar.
+  &[data-level='3'] {
+    padding-inline-start: calc(var(--space-sm) + var(--space-md));
+  }
+
+  &[data-level='4'],
+  &[data-level='5'],
+  &[data-level='6'] {
+    padding-inline-start: calc(var(--space-sm) + (2 * var(--space-md)));
+  }
+  border-start-end-radius: var(--radius-xs);
+  border-end-end-radius: var(--radius-xs);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: break-word;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background),
+      var(--motion-transition-opacity);
+  }
+
+  // The indicator, drawn ON the list's hairline rather than replacing it, so
+  // the track keeps its width and the text never shifts. Present but
+  // transparent at rest, so activation is an opacity/colour change on an
+  // already-laid-out box — no reflow of the rail.
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    // Pulled outward by the track's own width so it covers the hairline
+    // exactly, at whatever nesting depth this link sits.
+    inset-inline-start: calc(-1 * var(--border-width-thin));
+    inline-size: var(--border-width-medium);
+    border-radius: var(--radius-pill);
+    background-color: var(--_toc-accent);
+    opacity: 0;
+
+    @include a11y.motion-safe {
+      transition: var(--motion-transition-opacity);
+    }
+  }
+
+  &:hover {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--_toc-accent));
+
+    &::before {
+      opacity: var(--state-hover-opacity);
+    }
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  // Current entry: weight + accent rail. Two independent signals, so the state
+  // survives both a monochrome rendering and a colour-vision deficiency.
+  &[aria-current='location'] {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  // Forced colours drops every author colour, so the accent rail and the
+  // hover tint both vanish. Redraw the state with system colours — and restore
+  // the focus indicator, which a11y.focus-ring draws as a box-shadow over
+  // `outline: none` (forced-colors discards box-shadow without reinstating the
+  // suppressed outline, leaving a focused link with no indicator at all).
+  @include a11y.forced-colors {
+    // Forced colours substitutes its own palette for author backgrounds, so the
+    // indicator is redrawn with a system colour. Opacity is NOT reused to hide
+    // it here — partial opacity on a system colour is unreliable across forced
+    // palettes — so the resting state is collapsed to zero width instead.
+    &::before {
+      inline-size: 0;
+      background-color: Highlight;
+      opacity: 1;
+    }
+
+    &:hover::before,
+    &[aria-current='location']::before {
+      inline-size: var(--border-width-medium);
+    }
+
+    &[aria-current='location'] {
+      color: Highlight;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+}

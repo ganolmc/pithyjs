@@ -1,0 +1,162 @@
+/// Accordion organism styles
+/// Disclosure list built on native <details>/<summary>. Zero-JS baseline,
+/// custom chevron marker, motion-safe open/close affordance.
+/// Friendship: items in a list = Close Friends (sm); trigger padding uses
+/// control rhythm; panel copy sits under the trigger with Friends (md) inset.
+///
+/// @group organisms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Root + list
+// ============================================
+
+.ui-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // Items in a list: Close Friends
+
+  // Let ::details-content animate to/from its natural (auto) height.
+  // Keyword interpolation inherits, so declaring it once here covers every item.
+  interpolate-size: allow-keywords;
+}
+
+.ui-accordion-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+// Collapse the projected-content slot when empty so it adds no stray gap.
+.ui-accordion > [data-slot]:empty {
+  display: none;
+}
+
+// ============================================
+// Item (native <details>)
+// ============================================
+
+.ui-accordion-item {
+  border: var(--border-width-hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow: hidden;
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-border);
+
+    // Smooth open/close: grow/shrink the revealed content instead of snapping.
+    // `content-visibility` is discrete, so `allow-discrete` keeps it visible for
+    // the duration of the closing animation. Browsers without ::details-content
+    // simply fall back to the native instant toggle.
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--motion-duration-normal) var(--motion-easing-standard),
+        content-visibility var(--motion-duration-normal)
+          var(--motion-easing-standard) allow-discrete;
+    }
+
+    &[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  &:hover,
+  &:focus-within {
+    border-color: color-mix(
+      in oklch,
+      var(--color-primary) 30%,
+      var(--color-border)
+    );
+  }
+}
+
+// ============================================
+// Trigger (native <summary>)
+// ============================================
+
+.ui-accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm); // Title ↔ chevron
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  cursor: pointer;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+
+  // Strip the native disclosure triangle — a custom chevron renders instead.
+  list-style: none;
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-background);
+  }
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    @include a11y.state-background(hover, var(--color-primary));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+}
+
+.ui-accordion-title {
+  min-inline-size: 0; // allow the label to shrink/wrap beside the chevron
+}
+
+// Custom chevron — a rotated corner that flips when the item opens.
+.ui-accordion-trigger::after {
+  content: '';
+  flex: none;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-inline-end: var(--border-width-thin) solid currentColor;
+  border-block-end: var(--border-width-thin) solid currentColor;
+  rotate: 45deg;
+
+  @include a11y.motion-safe {
+    transition: rotate var(--motion-duration-normal)
+      var(--motion-easing-standard);
+  }
+}
+
+.ui-accordion-item[open] .ui-accordion-trigger::after {
+  rotate: -135deg;
+}
+
+// ============================================
+// Panel (revealed content)
+// ============================================
+
+.ui-accordion-panel {
+  // Breathing room between the trigger and the copy: Close Friends (sm).
+  padding-block-start: var(--space-sm);
+  padding-block-end: var(--space-md);
+  padding-inline: var(--space-md);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-body);
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-accordion-item {
+    border: var(--border-width-thin) solid ButtonText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+
+  .ui-accordion-trigger::after {
+    border-color: ButtonText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+}

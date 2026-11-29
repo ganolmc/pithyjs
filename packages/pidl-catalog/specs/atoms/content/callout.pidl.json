@@ -1,0 +1,179 @@
+{
+  "kind": "component",
+  "id": "ui.callout",
+  "name": "Callout",
+  "displayName": "Callout",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "info",
+  "bidi": true,
+  "description": "Static, tone-driven admonition/callout container for docs pages. Renders a role=note region with a decorative leading tone icon, a visually-hidden tone label (so tone is never conveyed by color alone), an optional bold title, and the body content. Tone (info | tip | warning | danger) drives the accent bar, tinted surface, and default icon.",
+
+  "props": [
+    {
+      "name": "content",
+      "label": "Content",
+      "type": "string",
+      "required": true,
+      "placeholder": "This behaviour is experimental and may change.",
+      "description": "The callout body, authored as text in the site builder. The component's TypeScript API additionally accepts a Node or a { el, destroy } ui-kit component. Strings are inserted as text (never HTML) — avoids injection and stray {{ }} interpolation."
+    },
+    {
+      "name": "tone",
+      "label": "Tone",
+      "type": "enum",
+      "enum": ["info", "tip", "warning", "danger"],
+      "default": "info",
+      "description": "Semantic tone driving the accent color, tinted surface, default icon, and visually-hidden label. Each tone has a distinct icon shape so tone is never conveyed by color alone: info→circle-info, tip→lightbulb, warning→triangle alert, danger→octagon alert. The legacy spelling 'warn' is still accepted as a deprecated alias for 'warning'."
+    },
+    {
+      "name": "title",
+      "label": "Title",
+      "type": "string",
+      "required": false,
+      "description": "Optional bold heading line above the body. Rendered as literal text (never HTML) via a bold <Text> line — not a document heading, so it does not affect heading hierarchy."
+    },
+    {
+      "name": "icon",
+      "label": "Icon",
+      "type": "icon",
+      "required": false,
+      "description": "Override the default tone icon with a named icon (resolved via the built-in icon fallback)."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["md", "sm"],
+      "default": "md",
+      "description": "Density. 'md' (default) is the full docs callout; 'sm' is a compact variant for inline hints beside form fields — tighter padding, gap, and radius, with a smaller icon."
+    },
+    {
+      "name": "dismissible",
+      "label": "Dismissible",
+      "type": "boolean",
+      "default": false,
+      "description": "Show a trailing dismiss (×) button that tears down and removes the callout when clicked. The TypeScript API also accepts an onDismiss callback, fired just before removal."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Accessible name for the callout container. Useful when several callouts share a page and need to be distinguished by assistive tech."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-info/success/warning/danger (per-tone accent, theme-aware), --color-surface (tint base), --color-text (body). Fill = color-mix(accent 12%, surface); border = color-mix(accent 30%, transparent); icon chip = color-mix(accent 20%, transparent); title = the tone accent (meets text contrast in both themes).",
+    "spacing": "--space-xs (icon chip padding), --space-sm (title↔body), --space-md (container padding + chip↔content gap)",
+    "radius": "--radius-lg (container), --radius-md (compact container, data-size='sm'), --radius-sm (icon chip + focus-ring rounding on body links)",
+    "border": "--border-width-hairline (full tone border), --border-width-medium (flush inset accent bar), --border-width-thin (forced-colors border)",
+    "typography": "--font-size-lg + weight semibold (title, via the <Text> component)"
+  },
+
+  "spacing": {
+    "chip-content-gap": "--space-md (friends — the icon chip beside the message column)",
+    "chip-padding": "--space-xs (the tinted chip's inset around the md icon → a 28px chip)",
+    "title-body-gap": "--space-sm (close friends — title above its body)",
+    "container-padding": "--space-md (comfortable reading padding; inline-start adds the accent-bar width so content clears the flush bar)"
+  },
+
+  "constraints": [
+    "content is required — it is the callout body",
+    "Inline container — no interactivity of its own except the optional dismiss (×) button when dismissible=true; body content may also contain its own links/controls",
+    "String content is inserted as text (textContent), never HTML — avoids injection and stray {{ }} interpolation",
+    "title is rendered as literal text via a bold <Text as='strong'> line — never a Heading atom, so it does not inject document hierarchy",
+    "Tone is conveyed by a visually-hidden text label (Information:/Tip:/Warning:/Danger:), never by color alone (WCAG 1.4.1)",
+    "The leading tone icon is decorative (aria-hidden) and resolves via the built-in icon fallback — no app sprite setup required",
+    "icon overrides the tone default glyph when provided"
+  ],
+
+  "a11y": [
+    "role=note names the container as an admonition region",
+    "Tone is announced via a visually-hidden label placed before the title/body — tone is never conveyed by color alone",
+    "Tone glyphs resolve through the normal icon pipeline, so an app sprite registering the same generic names (info/tip/alert/octagon-alert) overrides them. The visually-hidden tone label keeps the non-color-alone guarantee intact regardless, but an app that overrides these names should keep the shapes visually distinct",
+    "The leading tone icon is decorative (aria-hidden=true) so it is not double-announced",
+    "ariaLabel, when provided, sets the container's accessible name",
+    "Forced-colors: the accent tint is replaced by a solid CanvasText border so the container stays perceivable"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "callout",
+      "admonition",
+      "note",
+      "notice",
+      "info box",
+      "warning box",
+      "alert box",
+      "tip",
+      "aside",
+      "banner note"
+    ],
+    "avoid": [
+      "using <Callout> as a transient or floating notification — it is an inline docs container (it can be dismissible, but it does not stack, auto-dismiss, or portal); use a feedback component (Toast/AlertDialog) for those",
+      "using <Badge> for a sentence-length message — Badge clips long text; <Callout> is for multi-word admonitions"
+    ],
+    "patterns": [
+      "Basic: <Callout content=\"'Heads up — this is experimental.'\" />",
+      "Toned with title: <Callout tone=\"'warning'\" title=\"'Deprecated'\" content=\"'Use the new API instead.'\" />",
+      "Danger: <Callout tone=\"'danger'\" content=\"'This action cannot be undone.'\" />",
+      "Custom icon: <Callout tone=\"'tip'\" icon=\"'eye'\" content=\"'Preview before publishing.'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "A tone-tinted fill (accent mixed ~12% into --color-surface) inside a full translucent tone border, with a flush inset accent bar on the inline-start edge and a tinted icon chip anchoring the tone. Every tone reads at a glance in both light and dark themes.",
+    "depth": "Flat — no shadow. Visual weight comes from the tinted fill, the tone border, the flush accent bar, and the icon chip.",
+    "borders": "A full --border-width-hairline tone border (color-mix of the accent at 30% alpha) around the whole card, plus a flush --border-width-medium accent bar rendered as an inset box-shadow (so it follows the rounded corners; RTL-flipped via :dir(rtl)). Forced-colors falls back to a solid CanvasText border.",
+    "interactivity": "The container itself is inert except for the optional trailing dismiss (×) button (dismissible=true), a ghost <Button> that removes the callout. Any other interactivity comes from body content (e.g. links), which surfaces the design-system focus ring.",
+    "motion": "Static by default — the exit transition is scoped to the dismissing state, so ordinary layout/theme changes are never animated. When dismissible, dismissing plays a motion-safe exit (fade + collapse to zero footprint, absorbing one gap along the flex container's main axis so siblings slide up); reduced-motion removes it instantly. Focus moves to the nearest survivor before removal.",
+    "bestPractices": "Use for tone-driven asides in docs and long-form content: info for context, tip for suggestions, warn for caveats, danger for irreversible/destructive warnings. Keep the title short and the body scannable. Prefer one callout per idea rather than stacking many."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Info callout",
+      "pithy": "<Callout content=\"'PithyJS updates only signal-bound DOM nodes.'\" />",
+      "assertions": [
+        "renders <div class='ui-callout'>",
+        "role='note'",
+        "data-tone='info'",
+        "leading icon has data-icon='info'"
+      ]
+    },
+    {
+      "id": "tones",
+      "title": "All tones",
+      "pithy": "<Callout tone=\"'danger'\" content=\"'This cannot be undone.'\" />",
+      "assertions": [
+        "data-tone reflects the tone prop",
+        "each tone uses a distinct icon shape: info→info, tip→tip, warning→alert, danger→octagon-alert",
+        "a visually-hidden label announces the tone"
+      ]
+    },
+    {
+      "id": "titled",
+      "title": "With title",
+      "pithy": "<Callout tone=\"'warning'\" title=\"'Deprecated'\" content=\"'Use the new API.'\" />",
+      "assertions": [
+        "renders a bold .ui-callout-title line",
+        "title text stays literal (no HTML/interpolation)"
+      ]
+    },
+    {
+      "id": "component-body",
+      "title": "Component body",
+      "pithy": "<Callout content=\"body\" />",
+      "assertions": [
+        "content binds a context variable holding a { el, destroy } handle (e.g. const body = CodeBlock({ code }))",
+        "the component mounts in the callout body",
+        "its destroy is chained to the callout's destroy"
+      ]
+    }
+  ]
+}

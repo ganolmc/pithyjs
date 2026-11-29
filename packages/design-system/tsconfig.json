@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declaration": true,
+    "declarationMap": true,
+    "baseUrl": ".",
+    // Drop the inherited root `paths` (which map @pithyjs/* to each package's SRC).
+    // The only workspace dep here is @pithyjs/shared; resolving it to ../shared/src
+    // would pull that source into this project's rootDir (TS6059). Instead it
+    // resolves to ../shared's built declarations via the project reference below.
+    "paths": {}
+  },
+  "references": [{ "path": "../shared" }],
+  "include": ["src/**/*"],
+  "exclude": ["src/**/tests/**", "src/**/scripts/**", "**/*.test.ts", "**/*.spec.ts"]
+}

@@ -1,0 +1,70 @@
+{
+  "name": "@pithyjs/pidl-catalog",
+  "version": "0.1.0-beta.16",
+  "description": "Machine-readable component contracts for PithyJS — props, types, defaults, slots and a11y rules as JSON.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/pidl-catalog"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./design-intelligence": {
+      "types": "./dist/src/design-intelligence.d.ts",
+      "import": "./dist/src/design-intelligence.js"
+    },
+    "./mutation-vocabulary": {
+      "types": "./dist/src/mutation-vocabulary.d.ts",
+      "import": "./dist/src/mutation-vocabulary.js"
+    },
+    "./color-psychology": {
+      "types": "./dist/src/color-psychology.d.ts",
+      "import": "./dist/src/color-psychology.js"
+    },
+    "./typography-psychology": {
+      "types": "./dist/src/typography-psychology.d.ts",
+      "import": "./dist/src/typography-psychology.js"
+    },
+    "./spacing-psychology": {
+      "types": "./dist/src/spacing-psychology.d.ts",
+      "import": "./dist/src/spacing-psychology.js"
+    },
+    "./radius-psychology": {
+      "types": "./dist/src/radius-psychology.d.ts",
+      "import": "./dist/src/radius-psychology.js"
+    },
+    "./shadows-psychology": {
+      "types": "./dist/src/shadows-psychology.d.ts",
+      "import": "./dist/src/shadows-psychology.js"
+    },
+    "./motion-psychology": {
+      "types": "./dist/src/motion-psychology.d.ts",
+      "import": "./dist/src/motion-psychology.js"
+    },
+    "./borders-psychology": {
+      "types": "./dist/src/borders-psychology.d.ts",
+      "import": "./dist/src/borders-psychology.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && tsc && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "dev": "tsc --watch",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "catalog:"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

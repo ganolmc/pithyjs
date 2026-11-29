@@ -1,0 +1,115 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.layout.glass",
+///   "title": "Glass Effect Mixins",
+///   "category": "feature"
+/// }
+
+/// Frosted-glass composition mixins.
+/// Builds on blur tokens from `_blur.scss` to provide reusable glass effects:
+/// inset top-edge highlights, full frosted surfaces, and scrim overlays.
+///
+/// @group layout
+
+@use 'blur';
+
+// ============================================
+// Glass Highlight
+// ============================================
+
+/// Inset 1px top-edge highlight with optional outer shadow.
+/// Used by buttons and badges for a subtle "lit edge" effect.
+///
+/// @param {Color} $color [var(--color-text)] - Highlight tint color
+/// @param {Percentage} $opacity [10%] - Highlight opacity
+/// @param {Shadow} $shadow [none] - Additional outer shadow layer
+@mixin glass-highlight(
+  $color: var(--color-text),
+  $opacity: 10%,
+  $shadow: none
+) {
+  $highlight: inset 0 var(--border-width-hairline) 0 0
+    color-mix(in oklch, #{$color} #{$opacity}, transparent);
+  @if $shadow == none {
+    box-shadow: $highlight;
+  } @else {
+    box-shadow:
+      $highlight,
+      #{$shadow};
+  }
+}
+
+// ============================================
+// Glass Surface
+// ============================================
+
+/// Full frosted-glass recipe: semi-transparent background + backdrop blur +
+/// inset top-edge highlight + optional outer shadow.
+///
+/// @param {Color} $bg-color [var(--color-surface)] - Background tint color
+/// @param {Percentage} $bg-opacity [80%] - Background opacity
+/// @param {String} $blur [backdrop] - Blur level token name (sm, md, lg, backdrop, glass)
+/// @param {Color} $highlight-color [var(--color-text)] - Highlight tint color
+/// @param {Percentage} $highlight-opacity [6%] - Highlight opacity
+/// @param {Shadow} $shadow [none] - Additional outer shadow layer
+@mixin glass-surface(
+  $bg-color: var(--color-surface),
+  $bg-opacity: 80%,
+  $blur: backdrop,
+  $highlight-color: var(--color-text),
+  $highlight-opacity: 6%,
+  $shadow: none
+) {
+  background-color: color-mix(
+    in oklch,
+    #{$bg-color} #{$bg-opacity},
+    transparent
+  );
+  @include blur.backdrop($blur);
+  @include glass-highlight($highlight-color, $highlight-opacity, $shadow);
+}
+
+// ============================================
+// Glass Scrim
+// ============================================
+
+/// Dark overlay with strong blur — used for drawer/modal backdrops.
+///
+/// @param {Color} $color [var(--color-text)] - Scrim tint color
+/// @param {Percentage} $opacity [55%] - Scrim opacity
+/// @param {String} $blur [glass] - Blur level token name
+@mixin glass-scrim($color: var(--color-text), $opacity: 55%, $blur: glass) {
+  background-color: color-mix(in oklch, #{$color} #{$opacity}, transparent);
+  @include blur.backdrop($blur);
+}
+
+// ============================================
+// Glass Atmosphere
+// ============================================
+
+/// Two-corner radial glow ambient backdrop. Sits behind app shells / hero
+/// canvases to add depth without committing to a hard background image.
+///
+/// @param {Color} $color [var(--color-primary)] - Glow tint
+/// @param {Percentage} $tl-opacity [8%] - Top-left glow opacity
+/// @param {Percentage} $br-opacity [6%] - Bottom-right glow opacity
+/// @param {String} $attachment [scroll] - background-attachment value (`scroll` or `fixed`).
+@mixin glass-atmosphere(
+  $color: var(--color-primary),
+  $tl-opacity: 8%,
+  $br-opacity: 6%,
+  $attachment: scroll
+) {
+  background-image:
+    radial-gradient(
+      60vmax 30vmax at 0% -10%,
+      color-mix(in oklch, #{$color} #{$tl-opacity}, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      45vmax 25vmax at 100% 110%,
+      color-mix(in oklch, #{$color} #{$br-opacity}, transparent),
+      transparent 60%
+    );
+  background-attachment: #{$attachment};
+}

@@ -1,0 +1,506 @@
+/// Checkbox component styles — premium edition.
+/// Native input is visually hidden; the .ui-checkbox-box element renders the
+/// box in CSS, while the checkmark and indeterminate dash are rendered by an
+/// inline SVG mark element (.ui-checkbox-mark).
+///
+/// @group atoms/forms
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/borders/styles/tokens' as borders;
+@use '../../../shared/tokens' as shared;
+@use '../../../shared/form-animations' as form-anim;
+
+// ============================================
+// Wrapper <label>
+// ============================================
+
+.ui-checkbox {
+  // Single color family per state — declared on the wrapper so both the
+  // box and the label inherit it. Overridden by [data-success] / [data-error].
+  --_cmp-color: var(--color-primary);
+  --_cmp-color-hover: var(--color-primary-hover);
+
+  @include a11y.touch-target-pseudo; // WCAG 2.5.5 — 44×44 invisible hit area
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — box ↔ label
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  color: var(--color-text);
+
+  @include a11y.motion-safe {
+    transition: var(--motion-transition-color);
+  }
+}
+
+// Field wrapper (when helper/error is rendered)
+// No gap — child .ui-form-helper / .ui-form-error already carry
+// margin-block-start: var(--space-xs), consistent with other form atoms.
+.ui-checkbox-field {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+// ============================================
+// Native input — visually hidden but functional
+// ============================================
+
+.ui-checkbox-input {
+  // sr-only — keeps the input in the layout (focusable, click-forwards via
+  // <label>), but visually hidden so the custom box renders the state.
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ============================================
+// Custom box
+// ============================================
+
+.ui-checkbox-box {
+  // Colored micro-shadow — switched on by checked / indeterminate, off by
+  // default. Uses the CSS `transparent` keyword (not a raw color value) so
+  // the focus rule can layer the ring on top with a comma list.
+  --_cmp-shadow: 0 0 transparent;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--_cmp-box-size);
+  block-size: var(--_cmp-box-size);
+  background-color: var(--color-surface);
+  border: borders.border(control);
+  border-radius: var(--radius-sm);
+  position: relative;
+  color: var(--color-on-primary);
+  box-shadow: var(--_cmp-shadow);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-border),
+      var(--motion-transition-color),
+      box-shadow var(--motion-duration-normal) var(--motion-easing-entrance);
+  }
+
+  // Box pop on check — fires every time the box transitions to the
+  // checked / indeterminate state. Springy easing gives the tactile feel.
+  // The animation is triggered when the wrapper matches a :has()
+  // selector for a descendant .ui-checkbox-input:checked or :indeterminate,
+  // so consumers don't need to wire JS.
+  // fill-mode: both is set in the form-pop animation shorthand.
+}
+
+// ============================================
+// SVG mark (checkmark + indeterminate dash)
+// ============================================
+
+.ui-checkbox-mark {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ui-checkbox-mark-check,
+.ui-checkbox-mark-dash {
+  // pathLength=1 normalises every path to a unit length, so the same
+  // dash plumbing works for any future shape.
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+
+  @include a11y.motion-safe {
+    transition: stroke-dashoffset var(--motion-duration-normal)
+      var(--motion-easing-entrance);
+  }
+}
+
+// ============================================
+// Visible label text
+// ============================================
+
+.ui-checkbox-label {
+  font-size: var(--_cmp-font-size);
+  line-height: var(--leading-snug);
+  color: inherit;
+
+  // Branded selection — matches the active state color so an error checkbox
+  // selects in danger, success in success, default in primary.
+  &::selection {
+    background-color: color-mix(
+      in oklch,
+      var(--_cmp-color) calc(var(--state-selected-opacity) * 100%),
+      transparent
+    );
+    color: inherit;
+  }
+}
+
+// ============================================
+// Sizes — set custom props per control size
+// ============================================
+
+@each $size in shared.$control-sizes {
+  .ui-checkbox[data-size='#{$size}'] {
+    --_cmp-box-size: #{map.get(shared.$control-indicator-sizes, $size)};
+    --_cmp-font-size: #{map.get(shared.$control-font-sizes, $size)};
+  }
+}
+
+// ============================================
+// Checked state
+// ============================================
+
+.ui-checkbox:has(.ui-checkbox-input:checked) .ui-checkbox-box {
+  background-color: var(--_cmp-color);
+  border-color: var(--_cmp-color);
+  // Colored micro-shadow under the box — gives the check visual weight.
+  // Uses --shadow-base-* tokens for offset / blur consistency with the rest
+  // of the kit, then color-mixes the active state color in at the configured
+  // shadow opacity.
+  --_cmp-shadow: 0 var(--shadow-base-offset-y) var(--shadow-base-blur)
+    calc(var(--shadow-base-offset-y) * -1)
+    color-mix(
+      in oklch,
+      var(--_cmp-color) #{shared.$checked-glow-opacity},
+      transparent
+    );
+
+  .ui-checkbox-mark-check {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Box pop fires every time we transition into checked / indeterminate.
+// Animation lives in the shared form-animations mixin so Radio + Toggle
+// inherit it for free.
+@include form-anim.form-pop(
+  '.ui-checkbox:has(.ui-checkbox-input:checked) .ui-checkbox-box'
+);
+@include form-anim.form-pop(
+  '.ui-checkbox:has(.ui-checkbox-input:indeterminate) .ui-checkbox-box'
+);
+
+// ============================================
+// Indeterminate state — replaces checkmark with a horizontal dash
+// ============================================
+
+.ui-checkbox:has(.ui-checkbox-input:indeterminate) .ui-checkbox-box {
+  background-color: var(--_cmp-color);
+  border-color: var(--_cmp-color);
+  --_cmp-shadow: 0 var(--shadow-base-offset-y) var(--shadow-base-blur)
+    calc(var(--shadow-base-offset-y) * -1)
+    color-mix(
+      in oklch,
+      var(--_cmp-color) #{shared.$checked-glow-opacity},
+      transparent
+    );
+
+  .ui-checkbox-mark-dash {
+    stroke-dashoffset: 0;
+  }
+}
+
+// ============================================
+// Hover (not disabled / not readonly)
+// ============================================
+
+.ui-checkbox:hover:not([data-disabled]):not([data-readonly]):not(
+    :has(.ui-checkbox-input:disabled)
+  )
+  .ui-checkbox-box {
+  border-color: var(--_cmp-color);
+}
+
+.ui-checkbox:hover:not([data-disabled]):not([data-readonly]):not(
+    :has(.ui-checkbox-input:disabled)
+  ):has(.ui-checkbox-input:checked)
+  .ui-checkbox-box,
+.ui-checkbox:hover:not([data-disabled]):not([data-readonly]):not(
+    :has(.ui-checkbox-input:disabled)
+  ):has(.ui-checkbox-input:indeterminate)
+  .ui-checkbox-box {
+  background-color: var(--_cmp-color-hover);
+  border-color: var(--_cmp-color-hover);
+}
+
+// ============================================
+// Focus — bridge native input focus to the box
+// ============================================
+
+.ui-checkbox:has(.ui-checkbox-input:focus-visible) .ui-checkbox-box {
+  outline: none;
+  --ring-offset: #{shared.$focus-ring-offset};
+  // Layer the focus ring on top of the colored micro-shadow so a focused
+  // checked checkbox shows both ring and glow.
+  box-shadow: borders.ring(), var(--_cmp-shadow);
+}
+
+// ============================================
+// Active / pressed feedback
+// ============================================
+
+.ui-checkbox:not([data-disabled]):not([data-readonly]):not(
+    :has(.ui-checkbox-input:disabled)
+  ):active
+  .ui-checkbox-box {
+  @include a11y.state-background(pressed, var(--_cmp-color));
+
+  // Immediate tactile compression while the pointer is held — release
+  // hands off to the box-pop animation defined below.
+  @include a11y.motion-safe {
+    transform: scale(var(--motion-scale-big));
+    transition: transform var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+// ============================================
+// Success state
+// ============================================
+
+.ui-checkbox[data-success] {
+  --_cmp-color: var(--color-success);
+  --_cmp-color-hover: var(--color-success-hover, var(--color-success));
+}
+
+.ui-checkbox[data-success] .ui-checkbox-box {
+  border-color: var(--_cmp-color);
+}
+
+.ui-checkbox[data-success]:has(.ui-checkbox-input:focus-visible)
+  .ui-checkbox-box {
+  --ring-color: var(--color-success);
+  box-shadow: borders.ring(), var(--_cmp-shadow);
+}
+
+// ============================================
+// Error state (after success — source order wins)
+// ============================================
+
+.ui-checkbox[data-error] {
+  --_cmp-color: var(--color-danger);
+  --_cmp-color-hover: var(--color-danger-hover, var(--color-danger));
+}
+
+.ui-checkbox[data-error] .ui-checkbox-box {
+  border-color: var(--_cmp-color);
+}
+
+.ui-checkbox[data-error]:has(.ui-checkbox-input:focus-visible)
+  .ui-checkbox-box {
+  --ring-color: var(--color-danger);
+  box-shadow: borders.ring(), var(--_cmp-shadow);
+}
+
+.ui-checkbox[data-error] .ui-checkbox-label {
+  color: var(--color-danger);
+}
+
+// ============================================
+// Error shake animation
+// ============================================
+
+@include form-anim.form-shake('.ui-checkbox-shake');
+
+// ============================================
+// Disabled state
+// ============================================
+
+.ui-checkbox[data-disabled] {
+  opacity: var(--state-disabled-opacity);
+  // Desaturate so the colors actually look deactivated, not just dimmed.
+  // Combined with opacity, this gives the proper "this control is off" feel.
+  filter: saturate(shared.$disabled-saturation);
+  cursor: not-allowed;
+
+  .ui-checkbox-input {
+    cursor: not-allowed;
+  }
+}
+
+// Fieldset[disabled] cascade — when a checkbox is disabled via a parent
+// <fieldset disabled>, the native input is :disabled but the wrapper has no
+// [data-disabled] attribute. Opacity is already handled by the group's
+// .ui-checkbox-group[data-disabled] rule; we only add cursor + desaturation
+// so individual checkboxes look properly deactivated.
+.ui-checkbox:not([data-disabled]):has(.ui-checkbox-input:disabled) {
+  filter: saturate(shared.$disabled-saturation);
+  cursor: not-allowed;
+
+  .ui-checkbox-input {
+    cursor: not-allowed;
+  }
+}
+
+// ============================================
+// Readonly state — looks normal, blocks toggling
+// ============================================
+
+.ui-checkbox[data-readonly] {
+  cursor: default;
+
+  .ui-checkbox-input {
+    cursor: default;
+  }
+
+  // Only override the unchecked background — checked/indeterminate keep
+  // their --color-primary fill so the checkmark stays legible.
+  .ui-checkbox-input:not(:checked):not(:indeterminate) + .ui-checkbox-box {
+    background-color: var(--color-surface-variant);
+  }
+}
+
+// ============================================
+// Required indicator on label text
+// ============================================
+
+.ui-checkbox[data-required] .ui-checkbox-label::after {
+  content: ' *';
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+// ============================================
+// Loading spinner — overlays the box
+// ============================================
+
+// Hide the checkmark / dash entirely while loading — the spinner is the
+// only signal, regardless of checked state.
+.ui-checkbox.ui-checkbox-loading .ui-checkbox-mark {
+  opacity: 0;
+}
+
+// Subtle border tint so the user can see something is happening even
+// before the spinner picks up against the surface. Only when not in
+// error/success state — those keep their semantic border color.
+.ui-checkbox.ui-checkbox-loading:not([data-error]):not([data-success])
+  .ui-checkbox-box {
+  border-color: var(--color-primary);
+}
+
+// Spinner color: primary on the empty surface, on-primary when the box is
+// filled (checked / indeterminate). Error and success swap accordingly.
+.ui-checkbox.ui-checkbox-loading .ui-checkbox-box {
+  --_cmp-spinner-color: var(--color-primary);
+}
+
+.ui-checkbox.ui-checkbox-loading:has(.ui-checkbox-input:checked)
+  .ui-checkbox-box,
+.ui-checkbox.ui-checkbox-loading:has(.ui-checkbox-input:indeterminate)
+  .ui-checkbox-box {
+  --_cmp-spinner-color: var(--color-on-primary);
+}
+
+.ui-checkbox[data-error].ui-checkbox-loading .ui-checkbox-box {
+  --_cmp-spinner-color: var(--color-danger);
+}
+
+// Scoped with :not([data-error]) so error always wins when both flags
+// are set (matches the box border/bg precedence contract).
+.ui-checkbox[data-success]:not([data-error]).ui-checkbox-loading
+  .ui-checkbox-box {
+  --_cmp-spinner-color: var(--color-success);
+}
+
+.ui-checkbox.ui-checkbox-loading .ui-checkbox-box::before {
+  content: '';
+  position: absolute;
+  inset: shared.$spinner-inset;
+  border: var(--border-width-medium) solid var(--_cmp-spinner-color);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-spin) var(--motion-duration-deliberate)
+      linear infinite;
+  }
+
+  @include a11y.motion-reduced {
+    border-inline-end-color: var(--_cmp-spinner-color);
+    opacity: shared.$spinner-reduced-opacity;
+  }
+}
+
+// Helper + error text use shared .ui-form-helper / .ui-form-error classes
+// from src/shared/_form-animations.scss — no per-component styles needed.
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-checkbox-box {
+    border: var(--border-width-hairline) solid ButtonText;
+    background: Field;
+  }
+
+  .ui-checkbox:has(.ui-checkbox-input:checked) .ui-checkbox-box,
+  .ui-checkbox:has(.ui-checkbox-input:indeterminate) .ui-checkbox-box {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .ui-checkbox[data-disabled],
+  .ui-checkbox:not([data-disabled]):has(.ui-checkbox-input:disabled) {
+    color: GrayText;
+
+    .ui-checkbox-box {
+      border-color: GrayText;
+    }
+  }
+
+  .ui-checkbox:has(.ui-checkbox-input:focus-visible) .ui-checkbox-box {
+    @include a11y.focus-outline(Highlight);
+  }
+}
+
+// ============================================
+// CheckboxGroup — fieldset wrapper
+// ============================================
+
+.ui-checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // Close Friends — controls in a group
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.ui-checkbox-group-legend {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  margin-block-end: var(--space-xs);
+  padding: 0;
+}
+
+// Helper / error text reuses shared .ui-form-helper / .ui-form-error classes
+// from _form-animations.scss — no group-specific overrides needed.
+
+.ui-checkbox-group[data-disabled] {
+  opacity: var(--state-disabled-opacity);
+}
+
+@include a11y.forced-colors {
+  .ui-checkbox-group[data-error] .ui-checkbox-group-legend {
+    color: inherit;
+  }
+}

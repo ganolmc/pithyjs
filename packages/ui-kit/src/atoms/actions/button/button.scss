@@ -1,0 +1,354 @@
+/// Button component styles
+/// Uses design system tokens and a11y mixins for colors and states.
+/// Color scheme is driven by --_btn-* custom properties, set via data-color.
+///
+/// @group atoms/actions
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/radius/styles/tokens' as radius;
+@use '../../../shared/tokens' as shared;
+@use '@pithyjs/design-system/layout/styles/glass' as glass;
+
+// ============================================
+// Color scheme custom properties
+// ============================================
+
+.ui-button {
+  // Default to primary
+  --_btn-color: var(--color-primary);
+  --_btn-on-color: var(--color-on-primary);
+  --_btn-color-hover: var(--color-primary-hover);
+  --_btn-color-pressed: var(--color-primary-active);
+  --ring-color: var(--_btn-color);
+}
+
+@each $scheme in shared.$semantic-colors {
+  .ui-button[data-color='#{$scheme}'] {
+    --_btn-color: var(--color-#{$scheme});
+    --_btn-on-color: var(--color-on-#{$scheme});
+    --_btn-color-hover: var(--color-#{$scheme}-hover);
+    --_btn-color-pressed: var(--color-#{$scheme}-active);
+  }
+}
+
+// ============================================
+// Base
+// ============================================
+
+.ui-button {
+  // Reset
+  appearance: none;
+  border: none;
+  background: none;
+  outline: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  // Layout
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+
+  // Typography
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+
+  // Transitions (motion-safe, using design-system motion tokens)
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-color),
+      var(--motion-transition-border),
+      var(--motion-transition-shadow),
+      var(--motion-transition-opacity),
+      translate var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+}
+
+// ============================================
+// Full width
+// ============================================
+
+.ui-button[data-full-width] {
+  inline-size: 100%;
+}
+
+// ============================================
+// Sizes
+// Font sizes are one step below the control size on the type scale
+// because u-control-* utilities handle physical dimensions (padding,
+// min-height), so the text stays compact within the control.
+// ============================================
+
+@each $size in shared.$control-sizes {
+  .ui-button[data-size='#{$size}'] {
+    font-size: map.get(shared.$control-font-sizes, $size);
+    // Height derives from the (fluid) control font so a Button matches an Input
+    // of the same size at every viewport width. The .u-control-* utility (static
+    // and JIT) now derives the same value; this explicit include keeps the Button
+    // correct even without the utility class applied.
+    @include a11y.control-block-size($size);
+  }
+}
+
+// ============================================
+// Shape (border-radius)
+// Driven by data-shape (mirrors RadiusSize: none | xs..xl).
+// ============================================
+
+@each $shape, $value in radius.$radius-sizes {
+  .ui-button[data-shape='#{$shape}'] {
+    border-radius: $value;
+  }
+}
+
+// ============================================
+// Variants (all use --_btn-* tokens)
+// ============================================
+
+// --- Solid ---
+.ui-button[data-variant='solid'] {
+  background-color: var(--_btn-color);
+  color: var(--_btn-on-color);
+  // Layered: outer depth + inner highlight (on-color = contrast color for glass effect)
+  @include glass.glass-highlight(var(--_btn-on-color), 12%, var(--shadow-xs));
+
+  // Persistent on-state for toggles (aria-pressed) and disclosure triggers
+  // (aria-expanded). Distinct from :active which is transient (held down).
+  &[aria-pressed='true']:not(:disabled):not([aria-disabled='true']),
+  &[aria-expanded='true']:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--_btn-color-pressed);
+  }
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--_btn-color-hover);
+    @include glass.glass-highlight(var(--_btn-on-color), 12%, var(--shadow-sm));
+  }
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--_btn-color-pressed);
+    // Inverted: inset shadow from the button color for pressed feel
+    box-shadow: inset 0 var(--border-width-thin) 0 0
+      color-mix(in oklch, var(--_btn-color-pressed) 80%, transparent);
+  }
+
+  @include a11y.motion-safe {
+    &:hover:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 calc(-1 * var(--border-width-thin));
+    }
+
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 var(--border-width-hairline);
+    }
+  }
+}
+
+// --- Outline ---
+.ui-button[data-variant='outline'] {
+  background-color: transparent;
+  color: var(--_btn-color);
+  box-shadow: inset 0 0 0 var(--border-width-hairline) var(--_btn-color);
+
+  &[aria-pressed='true']:not(:disabled):not([aria-disabled='true']),
+  &[aria-expanded='true']:not(:disabled):not([aria-disabled='true']) {
+    @include a11y.state-background(selected, var(--_btn-color));
+  }
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    @include a11y.state-background(hover, var(--_btn-color));
+  }
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    @include a11y.state-background(pressed, var(--_btn-color));
+  }
+
+  @include a11y.motion-safe {
+    &:hover:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 calc(-1 * var(--border-width-thin));
+    }
+
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 var(--border-width-hairline);
+    }
+  }
+}
+
+// --- Ghost ---
+.ui-button[data-variant='ghost'] {
+  background-color: transparent;
+  color: var(--_btn-color);
+
+  &[aria-pressed='true']:not(:disabled):not([aria-disabled='true']),
+  &[aria-expanded='true']:not(:disabled):not([aria-disabled='true']) {
+    @include a11y.state-background(selected, var(--_btn-color));
+  }
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    // Double the normal state-background opacity for ghost since there is
+    // no border or background to anchor the hover feedback visually.
+    background-color: color-mix(
+      in oklch,
+      var(--_btn-color) calc(var(--state-hover-opacity) * 200%),
+      transparent
+    );
+  }
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    @include a11y.state-background(pressed, var(--_btn-color));
+  }
+
+  @include a11y.motion-safe {
+    &:hover:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 calc(-1 * var(--border-width-thin));
+    }
+
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      translate: 0 var(--border-width-hairline);
+    }
+  }
+}
+
+// --- Link ---
+.ui-button[data-variant='link'] {
+  background-color: transparent;
+  color: var(--_btn-color);
+  text-decoration: underline;
+  // Reset control-size padding/min-size — link buttons are inline text
+  padding: 0;
+  min-block-size: auto;
+  min-inline-size: auto;
+  position: relative;
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    color: var(--_btn-color-hover);
+    text-decoration: none;
+  }
+
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    color: var(--_btn-color-pressed);
+    text-decoration: none;
+  }
+
+  // Invisible expanded hit area — provides a 44×44 target and exceeds
+  // WCAG 2.5.8 Target Size (Minimum) without changing the visual footprint
+  // of the inline text.
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    min-inline-size: var(--control-min-touch);
+    min-block-size: var(--control-min-touch);
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+// ============================================
+// Focus
+// ============================================
+
+.ui-button:focus-visible,
+.a11y-focus-always .ui-button:focus,
+:root[data-a11y-focus='always'] .ui-button:focus {
+  @include a11y.focus-outline;
+}
+
+// ============================================
+// Disabled state
+// ============================================
+
+.ui-button:disabled,
+.ui-button[aria-disabled='true'] {
+  opacity: var(--state-disabled-opacity, 0.38);
+  cursor: not-allowed;
+  // No pointer-events: none — aria-disabled keeps button focusable and
+  // interactive for assistive tech. JS click guard handles prevention.
+}
+
+// ============================================
+// Loading state
+// ============================================
+
+.ui-button.ui-button-loading {
+  color: transparent;
+
+  // Hide content visually but preserve accessible name
+  // (opacity: 0 keeps elements in the a11y tree, unlike visibility: hidden
+  // which removes children — leaving the button without an accessible name)
+  > * {
+    opacity: 0;
+  }
+
+  // Spinner via ::after pseudo-element
+  &::after {
+    content: '';
+    position: absolute;
+    inline-size: 1em;
+    block-size: 1em;
+    border: var(--border-width-thin) solid
+      var(--_ui-button-spinner-color, var(--_btn-on-color));
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+
+    @include a11y.motion-safe {
+      animation: var(--motion-animation-spin) var(--motion-duration-deliberate)
+        linear infinite;
+    }
+
+    // Static indicator for reduced motion (full ring at lower opacity)
+    @include a11y.motion-reduced {
+      border-inline-end-color: var(
+        --_ui-button-spinner-color,
+        var(--_btn-on-color)
+      );
+      opacity: 0.5;
+    }
+  }
+}
+
+// Spinner color overrides per variant
+.ui-button[data-variant='outline'].ui-button-loading,
+.ui-button[data-variant='ghost'].ui-button-loading,
+.ui-button[data-variant='link'].ui-button-loading {
+  --_ui-button-spinner-color: var(--_btn-color);
+}
+
+// ============================================
+// High Contrast
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-button {
+    border: var(--border-width-hairline) solid ButtonText;
+  }
+
+  .ui-button[data-variant='ghost'],
+  .ui-button[data-variant='link'] {
+    border-color: transparent;
+  }
+
+  .ui-button[aria-pressed='true'],
+  .ui-button[aria-expanded='true'] {
+    border-color: Highlight;
+  }
+
+  .ui-button:disabled,
+  .ui-button[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .ui-button:focus-visible,
+  .a11y-focus-always .ui-button:focus,
+  :root[data-a11y-focus='always'] .ui-button:focus {
+    @include a11y.focus-outline(Highlight);
+  }
+}

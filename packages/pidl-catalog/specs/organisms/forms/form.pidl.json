@@ -1,0 +1,145 @@
+{
+  "kind": "component",
+  "id": "ui.form",
+  "name": "Form",
+  "displayName": "Form",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "forms",
+  "icon": "clipboard-list",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Semantic <form> organism with signal-based state engine. Creates a <form novalidate> element, manages submit lifecycle (validate, submit, complete), and exposes state on the return object for manual wiring to child form atoms. No magic context injection — developers wire fields explicitly via state.fieldValue(), state.fieldHasError(), etc.",
+
+  "props": [
+    {
+      "name": "onSubmit",
+      "type": "(values: Record<string, unknown>) => void | Promise<void>",
+      "required": true,
+      "description": "Called with current values when form is submitted and valid."
+    },
+    {
+      "name": "initialValues",
+      "label": "Initial values",
+      "type": "Record<string, unknown>",
+      "default": {},
+      "description": "Initial field values."
+    },
+    {
+      "name": "validateOn",
+      "label": "Validate on",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["change", "blur", "submit"],
+      "default": "submit",
+      "description": "When to run validation — on every value change, on field blur, or only on submit."
+    },
+    {
+      "name": "validationRules",
+      "label": "Validation rules",
+      "editor": { "tab": "settings" },
+      "type": "Record<string, ValidationRule[]>",
+      "default": {},
+      "description": "Validation rules keyed by field name."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Accessible label for the form (sets aria-label). Use when no visible heading labels the form."
+    },
+    {
+      "name": "ariaLabelledBy",
+      "label": "ARIA labelled by",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "ID of an element that labels this form (sets aria-labelledby)."
+    }
+  ],
+
+  "events": ["submit"],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Form Fields",
+      "description": "Form contents — typically Input/Select/Textarea/Checkbox/Radio/Toggle atoms wired to the exposed FormState via fieldValue/fieldHasError/setValue/setTouched. Children are projected via renderChildren() and appended inside the <form> element."
+    }
+  ],
+
+  "tokens": {
+    "submitting.opacity": "--state-disabled-opacity",
+    "submitting.transition": "--motion-duration-normal + --motion-easing-standard"
+  },
+
+  "spacing": {
+    "internal": {},
+    "external": {
+      "note": "Form is a container — spacing between child fields is the caller's responsibility (use Stack gap or grid layout)."
+    }
+  },
+
+  "constraints": [
+    "Always renders <form novalidate> — custom validation replaces native",
+    "No context injection — state exposed via return object",
+    "Children appended by caller — Form does not render fields",
+    "Double-submit prevention via isSubmitting guard",
+    "Async onSubmit is awaited before clearing isSubmitting",
+    "validateAll() must pass before onSubmit is called",
+    "FormState.fieldValue/fieldHasError/fieldErrorMessage return signal accessors compatible with atom props",
+    "All CSS uses design system tokens"
+  ],
+
+  "a11y": [
+    "Native <form> element with novalidate (custom validation)",
+    "aria-busy='true' when submitting",
+    "aria-live='polite' status region announces error count on failed submit",
+    "Status region uses u-sr-only (screen-reader only)",
+    "Error count announced: 'Form has N error(s). Please correct and try again.'",
+    "Supports ariaLabel and ariaLabelledBy props for accessible form identification"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "form",
+      "form wrapper",
+      "form container",
+      "form state",
+      "form engine"
+    ],
+    "avoid": [
+      "Using Form without wiring state to child atoms — fields won't be reactive",
+      "Putting validation logic directly in onSubmit — use validationRules",
+      "Relying on native browser validation — Form sets novalidate",
+      "Using Form for config-driven forms — use DynamicForm instead"
+    ],
+    "patterns": [
+      "Manual wiring: form.state.fieldValue('email') as Input value prop",
+      "Validation: validationRules: { email: [{ type: 'required', message: 'Required' }] }",
+      "Submit: onSubmit: async (values) => await api.save(values)",
+      "Reset: form.state.reset()"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic form with manual wiring",
+      "code": "const form = Form({ onSubmit: console.log, initialValues: { email: '' }, validationRules: { email: [{ type: 'required', message: 'Required' }] } }); const input = Input({ label: 'Email', value: form.state.fieldValue('email'), error: form.state.fieldHasError('email'), errorMessage: form.state.fieldErrorMessage('email'), onInput: (v) => form.state.setValue('email', v), onBlur: () => form.state.setTouched('email') }); form.el.appendChild(input.el);",
+      "assertions": [
+        "renders <form novalidate>",
+        "exposes state object",
+        "submit calls onSubmit with values",
+        "no axe violations"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "Form has no visual styling — it is a semantic container. Child atoms provide all visual feedback.",
+    "depth": "None — Form is transparent.",
+    "borders": "None.",
+    "interactivity": "data-submitting attribute reduces opacity and disables pointer events during async submit. Transition respects prefers-reduced-motion.",
+    "bestPractices": "Use Form for developer-composed forms where you need full control over field layout and wiring. Use DynamicForm for config-driven forms. Always provide validationRules rather than validating inside onSubmit."
+  }
+}

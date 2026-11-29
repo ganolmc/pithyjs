@@ -1,0 +1,131 @@
+/// CTASection styles
+/// Call-to-action banner with surface background and color theming.
+/// Friendship: heading↔description = Close Friends (sm),
+/// text↔actions = Acquaintances (lg).
+///
+/// @group sections
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Base — subtle tinted surface
+// ============================================
+
+.ui-cta {
+  --_cta-color: var(--color-primary);
+
+  background-color: var(--color-surface-variant, var(--color-surface));
+  border: var(--border-width-hairline) solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+}
+
+// ============================================
+// Color schemes
+// ============================================
+
+@each $scheme in shared.$semantic-colors {
+  .ui-cta[data-color='#{$scheme}'] {
+    --_cta-color: var(--color-#{$scheme});
+  }
+}
+
+// ============================================
+// Centered variant
+// ============================================
+
+.ui-cta-content[data-variant='centered'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ui-cta-content[data-variant='centered'] .ui-cta-text-block {
+  max-inline-size: shared.$measure-content;
+}
+
+// CTA headings: slightly larger, tighter, tight tracking
+.ui-cta .ui-heading {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-2xl);
+  letter-spacing: map.get(map.get(typo.$display-sizes, '4'), letter-spacing);
+}
+
+.ui-cta-content[data-variant='centered'] .ui-heading {
+  text-wrap: balance;
+}
+
+// ============================================
+// Inline variant
+// ============================================
+
+.ui-cta-content[data-variant='inline'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+
+  // Cap the row so text + button stay in the user's focal area.
+  // Without this, space-between pushes the button to the far edge
+  // creating a disconnected void on wide viewports.
+  max-inline-size: shared.$measure-content;
+  margin-inline: auto;
+
+  // Text side grows; wraps when container is too narrow for both
+  > .ui-cta-text-block {
+    flex: 1 1 shared.$min-column;
+  }
+
+  // Actions shrink-wrap — don't stretch
+  > .ui-cta-actions {
+    flex: 0 0 auto;
+  }
+}
+
+// ============================================
+// Text block — heading + description
+// ============================================
+
+.ui-cta-text-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm); // Heading ↔ description: Close Friends
+}
+
+// Text → actions: Acquaintances (lg)
+.ui-cta-content[data-variant='centered'] .ui-cta-text-block + .ui-cta-actions {
+  margin-block-start: var(--space-lg);
+}
+
+.ui-cta-text-block .ui-text {
+  max-inline-size: shared.$measure-text;
+  font-weight: var(--font-weight-normal);
+}
+
+// ============================================
+// Actions
+// ============================================
+
+.ui-cta-actions {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-md); // Distinct action paths: Friends
+  flex-wrap: wrap;
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-cta {
+    background-color: Canvas; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+    border-block-start: var(--border-width-thin) solid CanvasText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+    border-block-end: var(--border-width-thin) solid CanvasText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+}

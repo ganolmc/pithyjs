@@ -1,0 +1,178 @@
+{
+  "kind": "component",
+  "id": "ui.cta-section",
+  "name": "CTASection",
+  "displayName": "CTA Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "megaphone",
+  "bidi": true,
+  "description": "Call-to-action banner section with heading, description, and action buttons. Supports centered and inline layouts with semantic color theming.",
+
+  "props": [
+    {
+      "name": "eyebrow",
+      "reactive": true,
+      "label": "Eyebrow",
+      "type": "string | Signal<string>",
+      "placeholder": "GET STARTED",
+      "description": "Small uppercased label above the heading (e.g. 'LIMITED TIME', 'NEW')"
+    },
+    {
+      "name": "heading",
+      "reactive": true,
+      "label": "Heading",
+      "type": "string | Signal<string>",
+      "required": true,
+      "placeholder": "Ready to ship faster?",
+      "description": "CTA heading text"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 2,
+      "description": "Heading level for semantic correctness"
+    },
+    {
+      "name": "description",
+      "reactive": true,
+      "label": "Description",
+      "type": "string | Signal<string>",
+      "placeholder": "Join thousands of developers building with our platform.",
+      "description": "Supporting description text below the heading"
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "default": "primary",
+      "description": "Semantic color scheme — sets data-color attribute for theming."
+    },
+    {
+      "name": "variant",
+      "label": "Variant",
+      "type": "enum",
+      "enum": ["centered", "inline"],
+      "default": "centered",
+      "description": "Layout variant — centered (stacked) or inline (text beside buttons)"
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "lg",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "actions",
+      "displayName": "Actions",
+      "description": "Call-to-action buttons.",
+      "accepts": ["ui.button"]
+    }
+  ],
+
+  "tokens": {
+    "color.theme": "--color-{color} (via data-color attribute)",
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)"
+  },
+
+  "spacing": {
+    "heading-to-description": "--space-sm (close friends — heading and supporting text)",
+    "content-to-actions": "--space-lg (acquaintances — text block and CTA buttons)",
+    "text-to-buttons-inline": "--space-lg (acquaintances — text side and buttons side in inline)"
+  },
+
+  "designGuidance": {
+    "surface": "CTA uses the standard --color-surface-variant background token to create a distinct visual band without being visually heavy. The background remains neutral; the color prop is expressed through themed accents and content rather than a tinted container.",
+    "depth": "Visual depth comes from the contrast between the surface-variant background and the surrounding page, plus the top and bottom borders. Avoid adding extra drop shadows so the section stays lightweight and consistent with other surfaces.",
+    "borders": "Top and bottom borders use the standard --color-border token to delineate the section. In forced-colors mode, rely on system border and background colors for sufficient contrast.",
+    "interactivity": "CTA itself is not interactive — buttons handle all interaction. Use eyebrow prop for urgency signals (e.g. 'LIMITED TIME').",
+    "bestPractices": [
+      "Use eyebrow for urgency or novelty signals — it draws the eye before the heading",
+      "Prefer ghost over outline for secondary CTA buttons",
+      "color prop controls accent theming (e.g. eyebrow color) while the background stays neutral — use 'warning' for urgency, 'success' for positive actions",
+      "Inline variant works best for newsletter/subscribe CTAs; centered for primary conversion CTAs",
+      "Description text is constrained to 60ch — keep it to 1-2 sentences"
+    ]
+  },
+
+  "constraints": [
+    "Children should contain CTA buttons — projected into the actions area",
+    "Color prop sets data-color for CSS theming — does not set inline background",
+    "Inline variant wraps to stacked layout on narrow containers"
+  ],
+
+  "a11y": [
+    "Renders semantic <section> element with aria-labelledby linked to heading",
+    "Heading uses correct <h1>-<h6> tag",
+    "CTA buttons maintain natural tab order"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "cta",
+      "call to action",
+      "banner cta",
+      "signup banner",
+      "action section",
+      "conversion banner"
+    ],
+    "avoid": [
+      "div with styled background — use CTASection with color prop",
+      "multiple headings in CTA — use heading + description props"
+    ],
+    "patterns": [
+      "Centered CTA: <CTASection heading=\"'Ready to start?'\" description=\"'Join thousands'\"><Button>Sign Up</Button></CTASection>",
+      "Inline CTA: <CTASection variant=\"'inline'\" heading=\"'Get updates'\"><Button>Subscribe</Button></CTASection>",
+      "Colored CTA: <CTASection heading=\"'Limited offer'\" color=\"'warning'\"><Button>Claim Now</Button></CTASection>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "centered-cta",
+      "title": "Centered CTA banner",
+      "pithy": "<CTASection heading=\"'Ready to get started?'\" description=\"'Join thousands of developers'\"><Button color=\"'primary'\">Sign Up Free</Button></CTASection>",
+      "assertions": [
+        "renders <section>",
+        "data-color='primary'",
+        "h2 with heading text",
+        "children in actions area"
+      ]
+    },
+    {
+      "id": "inline-cta",
+      "title": "Inline CTA",
+      "pithy": "<CTASection variant=\"'inline'\" heading=\"'Stay updated'\"><Button>Subscribe</Button></CTASection>",
+      "assertions": ["inline layout", "text beside buttons"]
+    }
+  ]
+}

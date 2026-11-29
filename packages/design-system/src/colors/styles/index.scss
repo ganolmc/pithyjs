@@ -1,0 +1,54 @@
+/**
+ * PithyJS Design System - Global Styles (FALLBACK DEFAULTS)
+ *
+ * PURPOSE:
+ * These SCSS files provide static fallback styles for:
+ * - Server-Side Rendering (SSR)
+ * - Progressive enhancement (when JavaScript is disabled)
+ * - Initial render before runtime theme manager loads
+ *
+ * IMPORTANT:
+ * For production use with dynamic theming, use the runtime API:
+ *
+ *   import { createThemeFromSeed, initTheme } from '@pithyjs/design-system';
+ *   const theme = createThemeFromSeed({ primary: '#3b82f6' });
+ *   initTheme(theme);
+ *
+ * The runtime system provides:
+ * - One-seed theme generation (74+ tokens from one color)
+ * - WCAG AA accessibility validation
+ * - Light/dark mode switching
+ * - State variants (hover, active, selected, disabled)
+ * - Shadow tokens (shadow-xs through shadow-xl)
+ * - CSS utility classes (.u-bg-primary, .u-text-muted, etc.)
+ *
+ * This file imports:
+ * - Color tokens (static SCSS variables)
+ * - Theme variables (light/dark fallbacks)
+ * - Utilities (222+ CSS utility classes)
+ */
+
+// THE THEME FILES ARE GENERATED.
+//
+// `default-theme.ts` (`DEFAULT_THEME`) is the only place a colour value is
+// written. `_scripts/generate-theme-scss.mjs` derives `_generated/_theme-*.scss`
+// from it, and CI fails if the committed output is stale. To change a colour,
+// edit `default-theme.ts` and run `pnpm generate:tokens`.
+//
+// These used to be reached through `./themes/light`, `./themes/dark` and
+// `./tokens/colors`, which held the same values by hand and had drifted from the
+// runtime in 80 of the 184 values they emit. Nothing outside this file imported
+// those three, so they were deleted rather than kept as re-export shims: an
+// indirection that only made the generated files harder to find.
+//
+// Silent `//` comments on purpose. A `/** */` block here is emitted into the
+// compiled CSS, so prose in one moves the stylesheet output (and any non-ASCII
+// character in it makes Sass prepend `@charset "UTF-8"`).
+
+// Import themes (which use the generated palette)
+@use '../_generated/theme-light';
+@use '../_generated/theme-dark';
+@use './utilities';
+
+// Export the palette variables for use in other SCSS files
+@forward '../_generated/theme-colors';

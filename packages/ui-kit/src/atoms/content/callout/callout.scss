@@ -1,0 +1,201 @@
+/// Callout component styles
+/// Static, tone-driven admonition/callout container for docs pages.
+/// Tone (info | tip | warning | danger) drives the tinted fill, tone border,
+/// flush accent bar, icon chip, and title color via a [data-tone] attribute.
+/// Accent switching + tinting come from the shared feedback-tone foundation.
+/// Chromeless and flat. Motion is limited to two things: the design-system
+/// focus ring on focusable body content, and — when `dismissible` — the exit
+/// transition (fade + collapse) scoped to `.ui-callout-dismissing` and driven
+/// from JS on dismiss. Do not remove that transition block; it is load-bearing
+/// for the dismiss animation (and is already gated behind `motion-safe`).
+/// Keep it scoped to the dismissing state so ordinary layout/theme changes are
+/// not animated on every callout.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/feedback-tone' as tone;
+
+// ============================================================
+// Component custom properties (default = info tone)
+// ============================================================
+
+.ui-callout {
+  // Per-tone accent, switched by [data-tone] via the shared foundation.
+  // Callout supports every tone except `success` (see CalloutTone).
+  @include tone.accents(--_callout-accent, $tones: (tip, warning, danger));
+
+  // Tinted fill + translucent border/chip, all derived from the accent via the
+  // shared tinting helpers (mixed in OKLAB so a tone is never dragged toward the
+  // neutral surface's red hue). See shared/_feedback-tone.scss.
+  // SCSS functions inside a custom-property value must be interpolated (#{…}) —
+  // custom-prop values are opaque token streams, so a bare `tone.fill(…)` would
+  // be emitted literally instead of evaluated.
+  --_callout-surface: #{tone.fill(var(--_callout-accent), var(--color-surface))};
+  --_callout-border: #{tone.alpha(var(--_callout-accent), 30%)};
+  --_callout-chip-bg: #{tone.alpha(var(--_callout-accent), 20%)};
+
+  // Own the box model rather than relying on a host `* { box-sizing }` reset:
+  // the dismiss animation pins block-size to the border-box height
+  // (getBoundingClientRect), so under content-box the padding + border would be
+  // added on top and the element would jump taller as the collapse starts.
+  box-sizing: border-box;
+
+  display: flex;
+  // Single-line callouts center the chip against the text; titled callouts
+  // top-align it (see .ui-callout-titled).
+  align-items: center;
+  gap: var(--space-md);
+  padding-block: var(--space-md);
+  padding-inline-end: var(--space-md);
+  // Extra inline-start room so content clears the flush accent bar.
+  padding-inline-start: calc(var(--space-md) + var(--border-width-medium));
+  border-radius: var(--radius-lg);
+  border: var(--border-width-hairline) var(--border-style-solid)
+    var(--_callout-border);
+  background-color: var(--_callout-surface);
+  color: var(--color-text);
+
+  // Flush accent bar — an inset box-shadow (not a border) so it follows the
+  // rounded corners instead of squaring them off. Physical inline-start; the
+  // :dir(rtl) rule below flips it for right-to-left.
+  box-shadow: inset var(--border-width-medium) 0 0 0 var(--_callout-accent);
+
+  // Dismiss exit: fade + collapse to a true zero footprint. Scoped to the
+  // dismissing state — on the base selector this 8-property transition would
+  // animate ordinary layout changes too (a density switch to data-size='sm', or
+  // a theme/container-query change to --space-md), producing unintended reflow
+  // animations on every callout including non-dismissible ones. `dismiss()` adds
+  // the class a full frame before the rAF mutates the values, so scoping here is
+  // behaviour-identical for the dismiss path.
+  //
+  // The component drives block-size, padding, border, and a negative margin (to
+  // absorb the container's gap) from JS so the element reaches zero size AND zero
+  // gap before removal — no layout jump. max-block-size alone does not constrain
+  // a flex item, so we animate block-size (with min-block-size:0 in the
+  // dismissing state). Reduced-motion skips this (JS removes instantly).
+  &.ui-callout-dismissing {
+    @include a11y.motion-safe {
+      transition:
+        opacity var(--motion-duration-normal) var(--motion-easing-exit),
+        block-size var(--motion-duration-normal) var(--motion-easing-exit),
+        padding-block-start var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        padding-block-end var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        border-block-start-width var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        border-block-end-width var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        margin-block-start var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        margin-block-end var(--motion-duration-normal) var(--motion-easing-exit),
+        margin-inline-start var(--motion-duration-normal)
+          var(--motion-easing-exit),
+        margin-inline-end var(--motion-duration-normal)
+          var(--motion-easing-exit);
+    }
+  }
+
+  // Only the accent bar needs flipping for RTL: it is drawn with a physical
+  // box-shadow offset. The bar-clearance padding above already uses logical
+  // properties, so it mirrors to the same edge automatically — re-swapping it
+  // here would move the clearance to the bar-free side.
+  &:dir(rtl) {
+    box-shadow: inset calc(-1 * var(--border-width-medium)) 0 0 0
+      var(--_callout-accent);
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) var(--border-style-solid) CanvasText;
+  }
+}
+
+// Titled callouts anchor the chip to the top (title cap height), not the
+// vertical center.
+.ui-callout-titled {
+  align-items: flex-start;
+}
+
+// While dismissing, clip the collapsing content so the height animation reads
+// cleanly. min-block-size:0 lets it collapse fully below its content height.
+.ui-callout-dismissing {
+  overflow: hidden;
+  min-block-size: 0;
+}
+
+// Compact size — a tighter density for inline hints beside form fields. Smaller
+// padding, gap, and radius; the icon chip shrinks via a smaller glyph (set in
+// the component).
+.ui-callout[data-size='sm'] {
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  padding-inline-end: var(--space-sm);
+  padding-inline-start: calc(var(--space-sm) + var(--border-width-medium));
+  border-radius: var(--radius-md);
+  // No :dir(rtl) padding override — the logical properties above already mirror
+  // to the bar's edge (see the base rule).
+}
+
+// ============================================================
+// Icon chip
+// ============================================================
+
+.ui-callout-chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  // md icon (20px) + space-xs padding (4px) on each side = a 28px chip.
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background-color: var(--_callout-chip-bg);
+  color: var(--_callout-accent);
+}
+
+// ============================================================
+// Content column
+// ============================================================
+
+.ui-callout-main {
+  display: flex;
+  flex-direction: column;
+  // Title ↔ body are Close Friends.
+  gap: var(--space-sm);
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+// Visually-hidden tone prefix — conveys the tone to assistive tech without
+// relying on color. Uses the design-system a11y mixin.
+.ui-callout-tone {
+  @include a11y.visually-hidden;
+}
+
+// Title takes the tone color so the hierarchy reads at a glance. Scoped under
+// .ui-callout to out-specify the <Text> base class (.ui-text), which otherwise
+// ties on specificity and wins on source order. Size (lg) and weight (semibold)
+// are set on the <Text> component itself. The tone colors are theme-aware
+// (darker in light mode, lighter in dark), so the accent meets text contrast
+// against the tinted surface in both themes.
+.ui-callout .ui-callout-title {
+  color: var(--_callout-accent);
+}
+
+.ui-callout-body {
+  color: var(--color-text);
+
+  // Body content may include focusable links — surface the design-system ring.
+  a:focus-visible {
+    @include a11y.focus-ring;
+    border-radius: var(--radius-sm);
+  }
+}
+
+// Trailing dismiss (×) button. The main column absorbs the free space, pushing
+// this to the inline-end; it follows the container's align-items (top when
+// titled, centered otherwise). Muted by default so it does not compete with the
+// tone. The <Button> supplies its own focus ring and hit target.
+.ui-callout-dismiss {
+  flex: none;
+  color: var(--color-text-muted);
+}

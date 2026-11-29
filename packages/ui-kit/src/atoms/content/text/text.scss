@@ -1,0 +1,98 @@
+/// Text component styles
+/// Uses design system tokens. Color is driven by data-color attribute,
+/// alignment by data-align with logical properties. Inline <code>/<kbd>
+/// drive from the em-based --inline-code-* tokens (typography/tokens.json)
+/// so code scales with parent text in headings, body, and prose contexts.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../mixins' as content;
+
+// ============================================
+// Base styles
+// ============================================
+
+.ui-text {
+  // Default: inherit from parent (natural cascade)
+  color: var(--color-text);
+  // Reset margins — external spacing controlled by parent layout
+  margin: 0;
+  // Prevent long words/URLs from overflowing on small screens.
+  // Using break-word (not anywhere) to avoid shrinking min-content in flex/grid.
+  overflow-wrap: break-word;
+}
+
+// Preformatted text preserves whitespace — don't wrap by default
+pre.ui-text {
+  overflow-wrap: normal;
+}
+
+// ============================================
+// Color scheme + Alignment (shared)
+// ============================================
+
+@include content.color-scheme('.ui-text');
+@include content.weight-scheme('.ui-text');
+@include content.alignment('.ui-text');
+
+// ============================================
+// Semantic element styles
+// Visual styling for tags whose meaning requires visual distinction.
+// ============================================
+
+code.ui-text,
+kbd.ui-text {
+  font-family: var(--font-family-mono);
+  font-size: var(--inline-code-font-size);
+  padding-block: var(--inline-code-padding-block);
+  padding-inline: var(--inline-code-padding-inline);
+  margin-inline: var(--inline-code-margin-inline);
+  background-color: var(--color-surface-variant);
+  border-radius: var(--radius-xs);
+}
+
+kbd.ui-text {
+  border: var(--border-width-thin) solid var(--color-border);
+}
+
+blockquote.ui-text {
+  border-inline-start: var(--border-width-medium) solid var(--color-border);
+  padding-inline-start: var(--space-md);
+  font-style: italic;
+}
+
+// ============================================
+// Screen reader announcements for non-announced tags
+// <mark> and <s> have visual meaning that screen readers skip by default.
+// Visually-hidden pseudo-elements provide equivalent text cues.
+// ============================================
+
+mark.ui-text {
+  &::before {
+    content: '[highlight start]';
+    @include a11y.visually-hidden;
+  }
+  &::after {
+    content: '[highlight end]';
+    @include a11y.visually-hidden;
+  }
+}
+
+s.ui-text {
+  &::before {
+    content: '[strikethrough start]';
+    @include a11y.visually-hidden;
+  }
+  &::after {
+    content: '[strikethrough end]';
+    @include a11y.visually-hidden;
+  }
+}
+
+// ============================================
+// Accessibility (shared)
+// ============================================
+
+@include content.forced-colors('.ui-text');
+@include content.high-contrast('.ui-text');

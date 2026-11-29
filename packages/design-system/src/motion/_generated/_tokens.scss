@@ -1,0 +1,98 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Duration tokens (milliseconds)
+$motion-durations-gen: (
+  instant: 0ms,
+  fast: 100ms,
+  normal: 150ms,
+  slow: 350ms,
+  deliberate: 500ms,
+) !default;
+
+// Easing curves
+$motion-easings-gen: (
+  standard: cubic-bezier(0.2, 0, 0, 1),
+  emphasized: cubic-bezier(0.2, 0, 0, 1.2),
+  entrance: cubic-bezier(0.16, 1, 0.3, 1),
+  exit: cubic-bezier(0.4, 0, 1, 1),
+  springy: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1),
+) !default;
+
+// Distance tokens (pixels)
+$motion-distances-gen: (
+  subtle: 4px,
+  medium: 12px,
+  big: 32px,
+) !default;
+
+// Scale ratios
+$motion-scales-gen: (
+  subtle: 0.97,
+  medium: 0.95,
+  big: 0.9,
+) !default;
+
+// Preset intensities
+$motion-presets-gen: (
+  calm: 1.2,
+  smooth: 1,
+  snappy: 0.7,
+  minimal: 0.3,
+  instant: 0,
+) !default;
+
+// Transition shorthand definitions
+$motion-transitions-gen: (
+  color: (
+    property: color,
+    duration: fast,
+    easing: standard,
+  ),
+  background: (
+    property: background-color,
+    duration: fast,
+    easing: standard,
+  ),
+  border: (
+    property: border-color,
+    duration: fast,
+    easing: standard,
+  ),
+  shadow: (
+    property: box-shadow,
+    duration: normal,
+    easing: standard,
+  ),
+  radius: (
+    property: border-radius,
+    duration: fast,
+    easing: standard,
+  ),
+  transform: (
+    property: transform,
+    duration: normal,
+    easing: standard,
+  ),
+  opacity: (
+    property: opacity,
+    duration: fast,
+    easing: standard,
+  ),
+) !default;
+
+// Animation pattern names
+$motion-animations-gen: (
+  fade-in: pithy-fade-in,
+  fade-out: pithy-fade-out,
+  fade-scale-in: pithy-fade-scale-in,
+  slide-up: pithy-slide-up,
+  slide-down: pithy-slide-down,
+  slide-left: pithy-slide-left,
+  slide-right: pithy-slide-right,
+  spin: pithy-spin,
+) !default;
+
+$motion-default-preset: "smooth" !default;

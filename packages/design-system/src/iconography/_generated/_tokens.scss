@@ -1,0 +1,119 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+@use "sass:map";
+
+// Icon size tokens (from tokens.json)
+$size-tokens: (
+  xs: 12,
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+) !default;
+
+// Icon weight tokens (from tokens.json)
+$weight-tokens: (
+  xs: 300,
+  sm: 300,
+  md: 400,
+  lg: 400,
+  xl: 400,
+  xxl: 400,
+) !default;
+
+// Icon button tokens (from tokens.json)
+$button-tokens: (
+  sm: 32,
+  md: 40,
+  lg: 48,
+) !default;
+
+// Icon stroke tokens (from tokens.json)
+$stroke-tokens: (
+  thin: 1,
+  regular: 1.5,
+  medium: 2,
+  bold: 2.5,
+) !default;
+
+// Presets (from tokens.json)
+$presets: (
+  compact: 0.875,
+  comfortable: 1,
+  spacious: 1.125,
+) !default;
+
+// Token generation mixin
+@mixin tokens($scale-factor: 1) {
+  :root {
+    --icon-scale-factor: #{$scale-factor};
+
+    @each $level, $size in $size-tokens {
+      --icon-size-#{$level}: #{$size * $scale-factor}px;
+    }
+
+    @each $level, $weight in $weight-tokens {
+      --icon-weight-#{$level}: #{$weight};
+    }
+
+    @each $level, $size in $button-tokens {
+      --icon-button-#{$level}: #{$size * $scale-factor}px;
+    }
+
+    @each $level, $width in $stroke-tokens {
+      --icon-stroke-#{$level}: #{$width}px;
+    }
+  }
+}
+
+// Helper functions
+@function icon-size($level) {
+  @if map.has-key($size-tokens, $level) {
+    @return map.get($size-tokens, $level) * 1px;
+  }
+  @error "Unknown icon size level: #{$level}";
+}
+
+@function icon-size-var($level) {
+  @return var(--icon-size-#{$level});
+}
+
+@function icon-button($level) {
+  @if map.has-key($button-tokens, $level) {
+    @return map.get($button-tokens, $level) * 1px;
+  }
+  @error "Unknown icon button level: #{$level}";
+}
+
+@function icon-button-var($level) {
+  @return var(--icon-button-#{$level});
+}
+
+@function icon-weight($level) {
+  @if map.has-key($weight-tokens, $level) {
+    @return map.get($weight-tokens, $level);
+  }
+  @error "Unknown icon weight level: #{$level}";
+}
+
+@function icon-weight-var($level) {
+  @return var(--icon-weight-#{$level});
+}
+
+@function icon-stroke($level) {
+  @if map.has-key($stroke-tokens, $level) {
+    @return map.get($stroke-tokens, $level) * 1px;
+  }
+  @error "Unknown icon stroke level: #{$level}";
+}
+
+@function icon-stroke-var($level) {
+  @return var(--icon-stroke-#{$level});
+}
+
+// Auto-include tokens with default scale
+@include tokens(1);

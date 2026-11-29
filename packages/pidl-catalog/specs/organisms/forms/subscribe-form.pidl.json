@@ -1,0 +1,198 @@
+{
+  "kind": "component",
+  "id": "ui.subscribe-form",
+  "name": "SubscribeForm",
+  "displayName": "Subscribe Form",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "forms",
+  "icon": "mail",
+  "bidi": true,
+  "studioReady": false,
+  "description": "Backend-agnostic email-capture form for landing pages, waitlists, and newsletter signups. Composes an email Input and submit Button, manages an idle/submitting/success/error state machine, validates email format client-side, and includes a honeypot spam trap. Delivers submissions via a custom onSubmit handler or by POSTing JSON to an action URL — never hardcodes a specific email provider.",
+
+  "props": [
+    {
+      "name": "emailLabel",
+      "label": "Email label",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "default": "Email",
+      "description": "Accessible label for the email field."
+    },
+    {
+      "name": "placeholder",
+      "label": "Placeholder",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "default": "you@example.com",
+      "description": "Email input placeholder text."
+    },
+    {
+      "name": "buttonLabel",
+      "label": "Button label",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "default": "Subscribe",
+      "description": "Submit button label — static string or signal accessor."
+    },
+    {
+      "name": "successMessage",
+      "label": "Success message",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "default": "Thanks for subscribing!",
+      "description": "Message shown and announced after a successful submission."
+    },
+    {
+      "name": "errorMessage",
+      "label": "Error message",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "default": "Something went wrong. Please try again.",
+      "description": "Message shown and announced when submission fails, and used as the email field's error text."
+    },
+    {
+      "name": "disclaimer",
+      "label": "Disclaimer",
+      "editor": { "tab": "content" },
+      "type": "string",
+      "description": "Optional small print rendered below the form (e.g. privacy note)."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "default": "primary",
+      "description": "Semantic color forwarded to the submit Button."
+    },
+    {
+      "name": "size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Control size forwarded to the Input and Button."
+    },
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit id for the root <form> element."
+    },
+    {
+      "name": "action",
+      "label": "Action URL",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Endpoint to POST { email } as JSON when submitted. Ignored when onSubmit is also provided."
+    },
+    {
+      "name": "onSubmit",
+      "type": "(email: string) => void | Promise<void>",
+      "required": false,
+      "description": "Custom submit handler, called with the validated email address. Takes precedence over action when both are set."
+    }
+  ],
+
+  "events": ["submit"],
+  "slots": [],
+
+  "tokens": {
+    "fields.gap": "--space-md",
+    "disclaimer.margin-top": "--space-sm"
+  },
+
+  "spacing": {
+    "internal": {
+      "input-to-button": { "relationship": "friends", "token": "md" },
+      "form-to-disclaimer": { "relationship": "close-friends", "token": "sm" }
+    }
+  },
+
+  "constraints": [
+    "Composes the Input and Button atoms — never renders a raw <input>/<button>",
+    "State machine is idle → submitting → success | error, exposed as a reactive `state` accessor on the returned handle",
+    "onSubmit takes precedence over action when both are provided",
+    "When neither action nor onSubmit is provided, submit is a no-op and a DEV warning is logged at construction time",
+    "Client-side email format validation runs before submission; invalid/empty email blocks submit and marks the Input invalid without entering the submitting state",
+    "Honeypot field (name=_honey) is checked before validation; a filled honeypot silently aborts submission with no error or state change",
+    "action mode POSTs JSON: fetch(action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); a non-2xx response is treated as an error",
+    "On success, the email/button fields are hidden and replaced with the successMessage; on error, the fields remain visible and enabled for retry",
+    "All CSS uses design system tokens"
+  ],
+
+  "a11y": [
+    "Native <form novalidate> element",
+    "Email field is named via aria-label (Input renders a visible <label> only in floatingLabel mode, which SubscribeForm does not use); aria-invalid and aria-describedby wire the error text. Sighted users rely on the placeholder plus the adjacent submit button for context — pass a visible heading/disclaimer alongside the form when more context is needed",
+    "Focus is managed across every terminal state: validation failure and submission failure return focus to the email field (native disabled blurs it during submit), success moves focus to the message that replaces the row",
+    "Exactly one announcement per outcome — the field error is announced by the Input's role=alert span and the success text by the focus move, so the sr-only status region is intentionally left empty rather than duplicating either string",
+    "Error state (validation or submission failure) is driven by passing a reactive error/errorMessage into the Input",
+    "An aria-live='polite' status region is present for outcome announcements but is deliberately kept empty — see the single-announcement rule above; it exists so a future summary (e.g. an error count) has somewhere to go without re-introducing duplicate announcements",
+    "Honeypot input is aria-hidden, tabindex=-1, autocomplete=off, and wrapped in a display:none container so it is invisible to sighted users and skipped by autofill, while still catching bots that scrape the DOM",
+    "Submit button shows a loading state (via Button) during async submit"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "newsletter",
+      "waitlist",
+      "email signup",
+      "subscribe",
+      "mailing list"
+    ],
+    "avoid": [
+      "Using SubscribeForm for multi-field forms — use DynamicForm instead",
+      "Hardcoding a specific email provider — SubscribeForm is backend-agnostic via action/onSubmit",
+      "Putting custom validation logic in onSubmit — email format validation is built in"
+    ],
+    "patterns": [
+      "Waitlist: SubscribeForm({ buttonLabel: 'Join waitlist', successMessage: \"You're on the list!\" })",
+      "Newsletter with custom handler: SubscribeForm({ onSubmit: async (email) => api.subscribe(email) })",
+      "Zero-backend export: SubscribeForm({ action: 'https://api.example.com/subscribe' })",
+      "With disclaimer: SubscribeForm({ disclaimer: 'No spam, unsubscribe anytime.' })"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic subscribe form with onSubmit",
+      "code": "SubscribeForm({ successMessage: \"You're on the list!\", onSubmit: async (email) => api.subscribe(email) })",
+      "assertions": [
+        "renders email Input and submit Button",
+        "invalid email blocks submit",
+        "onSubmit called with the validated email on submit",
+        "shows successMessage and hides fields after success"
+      ]
+    },
+    {
+      "id": "action",
+      "title": "Zero-backend export via action URL",
+      "code": "SubscribeForm({ action: 'https://api.example.com/subscribe', disclaimer: 'No spam, unsubscribe anytime.' })",
+      "assertions": [
+        "POSTs { email } as JSON to the action URL",
+        "non-2xx response transitions to error state",
+        "disclaimer rendered below the form"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No surface styling on the form itself — Input and Button provide all visual feedback.",
+    "depth": "None — transparent container.",
+    "borders": "None.",
+    "interactivity": "Submit button uses Button solid variant with loading state during async submit; both Input and Button are disabled while submitting.",
+    "bestPractices": "Use SubscribeForm for single-purpose email capture (newsletter, waitlist). Use DynamicForm when you need more than one field. Always provide either action or onSubmit — an unconfigured form is a dead end for visitors."
+  }
+}

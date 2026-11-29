@@ -1,0 +1,62 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Border color variable references
+$border-colors: (
+  border: var(--color-border),
+  divider: var(--color-divider),
+  focus-ring: var(--color-focus-ring),
+  primary: var(--color-primary),
+  danger: var(--color-danger),
+  success: var(--color-success),
+  warning: var(--color-warning),
+  info: var(--color-info),
+) !default;
+
+// border-width values
+$border-widths: (
+  none: 0px,
+  hairline: 1px,
+  thin: 2px,
+  medium: 3px,
+  thick: 4px,
+) !default;
+
+// border-style values
+$border-styles: (
+  none: none,
+  solid: solid,
+  dashed: dashed,
+  dotted: dotted,
+  double: double,
+) !default;
+
+// Ring width values
+$ring-widths: (
+  none: 0px,
+  sm: 1px,
+  default: 2px,
+  md: 3px,
+  lg: 4px,
+) !default;
+
+// Ring offset values
+$ring-offsets: (
+  none: 0px,
+  sm: 1px,
+  default: 2px,
+  md: 4px,
+) !default;
+
+// Ring color values
+$ring-colors: (
+  primary: var(--color-primary),
+  subtle: var(--color-primary-disabled),
+  error: var(--color-danger),
+  success: var(--color-success),
+  warning: var(--color-warning),
+  info: var(--color-info),
+  invert: var(--color-surface),
+) !default;

@@ -1,0 +1,34 @@
+{
+  "name": "pithyjs",
+  "private": true,
+  "description": "Read-only mirror of the PithyJS packages published to npm. Development happens upstream.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.7.0",
+  "engines": {
+    "node": ">=20 <26"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 build"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "^0.28.1",
+    "sass": "^1.97.3",
+    "sass-embedded": "^1.86.3",
+    "tsx": "^4.7.0",
+    "typescript": "^5.8.3",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "^2.9.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@rollup/rollup-*",
+      "esbuild",
+      "sharp"
+    ],
+    "overrides": {
+      "@babel/types@^7": "7.27.3"
+    }
+  }
+}

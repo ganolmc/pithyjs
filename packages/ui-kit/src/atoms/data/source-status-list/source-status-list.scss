@@ -1,0 +1,119 @@
+/// SourceStatusList — liveness rows for telemetry producers and probes.
+/// Plain list: wrap it in a MetricFrame for a surface and states.
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// Container width from which a row fits on one line (30rem = 480px at the default root size).
+$source-status-wide: 30rem;
+// Least room the name keeps on the one-line layout before the status group wraps.
+$source-status-name-min: 8rem;
+
+.ui-source-status {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  // Inline-size containment sizes the list as if empty, so in a shrink-to-fit
+  // parent (a centring grid, a flex row) it collapses to 0; fill instead.
+  inline-size: 100%;
+  container: ui-source-status / inline-size;
+  font-variant-numeric: tabular-nums;
+
+  // The display above beats the UA [hidden] rule without the design system's
+  // global reset, so restate it for this stylesheet on its own.
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Scoped under the list for specificity: Badge's own rules are two classes
+// (.ui-badge.ui-badge-dot), so a single-class override would lose.
+.ui-source-status {
+  // Narrow: the name has the first line to itself; the status word, last
+  // event and count share the second and wrap there.
+  .ui-source-status-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'dot name'
+      'dot meta';
+    column-gap: var(--space-sm);
+    row-gap: var(--space-xs);
+    align-items: center;
+    padding-block: var(--space-sm);
+    border-block-end: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-divider);
+
+    &:last-child {
+      border-block-end: 0;
+    }
+  }
+
+  .ui-source-status-dot {
+    grid-area: dot;
+  }
+
+  .ui-source-status-name {
+    grid-area: name;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-source-status-meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-xs);
+    min-inline-size: 0;
+  }
+
+  .ui-source-status-word {
+    margin-inline-start: 0;
+    // Badge caps at 12rem and does not shrink; in a cell narrower than that a
+    // long translated word ellipsizes instead of overflowing.
+    max-inline-size: min(12rem, 100%);
+  }
+
+  .ui-source-status-last {
+    font-family: var(--font-family-mono);
+  }
+
+  .ui-source-status-count,
+  .ui-source-status-time {
+    white-space: nowrap;
+  }
+
+  // Names the number and its unit for assistive tech; sighted readers see
+  // "212 ms".
+  .ui-source-status-time-label {
+    @include a11y.visually-hidden;
+  }
+
+  .ui-source-status-row[data-status='silent'],
+  .ui-source-status-row[data-status='down'] {
+    .ui-source-status-name,
+    .ui-source-status-last {
+      color: var(--color-danger);
+    }
+  }
+}
+
+// Wide: one line. The name keeps at least its minimum; past that the status
+// group wraps inside its own cell instead of squeezing the name.
+@container ui-source-status (min-inline-size: #{$source-status-wide}) {
+  .ui-source-status .ui-source-status-row {
+    grid-template-columns:
+      auto minmax(min(#{$source-status-name-min}, 100%), 1fr)
+      auto;
+    grid-template-areas: 'dot name meta';
+  }
+
+  .ui-source-status .ui-source-status-meta {
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,663 @@
+/// Border Width & Style Tokens
+/// CSS variables for the border system
+///
+/// @group borders
+
+@use 'sass:map';
+@use 'sass:list';
+@use 'sass:math';
+
+// Import generated token values (single source of truth: tokens.json)
+@use '../_generated/tokens' as gen;
+
+// ============================================
+// Configuration Maps (from generated)
+// ============================================
+
+/// Border width values (whole pixels only for consistent rendering)
+/// @type Map
+/// @access private
+$_border-widths: gen.$border-widths;
+
+/// Border style values
+/// @type Map
+/// @access private
+$_border-styles: gen.$border-styles;
+
+/// Color variable references (from generated - aligned with tokens.json)
+/// @type Map
+/// @access private
+$_color-vars: gen.$border-colors;
+
+// ============================================
+// Primitive Token Mixins
+// ============================================
+
+/// Apply primitive width CSS variables
+/// @access public
+/// @example scss - Generated output
+///   :root {
+///     @include border-width-tokens;
+///   }
+///   // Outputs:
+///   // --border-width-none: 0px;
+///   // --border-width-hairline: 1px;
+///   // --border-width-thin: 2px;
+///   // --border-width-medium: 3px;
+///   // --border-width-thick: 4px;
+@mixin border-width-tokens {
+  @each $name, $value in $_border-widths {
+    --border-width-#{$name}: #{$value};
+  }
+}
+
+/// Apply primitive style CSS variables
+/// @access public
+/// @example scss - Generated output
+///   :root {
+///     @include border-style-tokens;
+///   }
+///   // Outputs:
+///   // --border-style-none: none;
+///   // --border-style-solid: solid;
+///   // --border-style-dashed: dashed;
+///   // --border-style-dotted: dotted;
+///   // --border-style-double: double;
+@mixin border-style-tokens {
+  @each $name, $value in $_border-styles {
+    --border-style-#{$name}: #{$value};
+  }
+}
+
+// ============================================
+// Preset Mixins
+// ============================================
+
+/// Minimal preset - Shadows-only design, borders nearly invisible
+/// Best for: Modern SaaS, shadow-heavy designs, minimalist UIs
+/// @access public
+@mixin border-preset-minimal {
+  --border-divider: none;
+  --border-card: none;
+  --border-control: 1px solid #{map.get($_color-vars, border)}; // hairline
+  --border-control-hover: 1px solid #{map.get($_color-vars, primary)}; // hairline
+  --border-control-focus: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-control-disabled: none;
+  --border-focus-ring: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-error: 1px solid #{map.get($_color-vars, danger)}; // hairline
+  --border-success: 1px solid #{map.get($_color-vars, success)}; // hairline
+  --border-warning: 1px solid #{map.get($_color-vars, warning)}; // hairline
+  --border-info: 1px solid #{map.get($_color-vars, info)}; // hairline
+  --border-focus-ring-offset: 2px;
+}
+
+/// Subtle preset - Light borders for structure
+/// Best for: Professional apps, content platforms, business tools
+/// @access public
+@mixin border-preset-subtle {
+  --border-divider: 1px solid #{map.get($_color-vars, divider)}; // hairline
+  --border-card: 1px solid #{map.get($_color-vars, border)}; // hairline
+  --border-control: 1px solid #{map.get($_color-vars, border)}; // hairline
+  --border-control-hover: 1px solid #{map.get($_color-vars, primary)}; // hairline
+  --border-control-focus: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-control-disabled: 1px solid #{map.get($_color-vars, border)}; // hairline
+  --border-focus-ring: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-error: 1px solid #{map.get($_color-vars, danger)}; // hairline
+  --border-success: 1px solid #{map.get($_color-vars, success)}; // hairline
+  --border-warning: 1px solid #{map.get($_color-vars, warning)}; // hairline
+  --border-info: 1px solid #{map.get($_color-vars, info)}; // hairline
+  --border-focus-ring-offset: 2px;
+}
+
+/// Standard preset - Balanced borders (default)
+/// Best for: General purpose, most applications
+/// @access public
+@mixin border-preset-standard {
+  --border-divider: 2px solid #{map.get($_color-vars, divider)}; // thin
+  --border-card: 2px solid #{map.get($_color-vars, border)}; // thin
+  --border-control: 2px solid #{map.get($_color-vars, border)}; // thin
+  --border-control-hover: 2px solid #{map.get($_color-vars, primary)}; // thin
+  --border-control-focus: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-control-disabled: 2px solid #{map.get($_color-vars, border)}; // thin
+  --border-focus-ring: 3px solid #{map.get($_color-vars, focus-ring)}; // medium
+  --border-error: 2px solid #{map.get($_color-vars, danger)}; // thin
+  --border-success: 2px solid #{map.get($_color-vars, success)}; // thin
+  --border-warning: 2px solid #{map.get($_color-vars, warning)}; // thin
+  --border-info: 2px solid #{map.get($_color-vars, info)}; // thin
+  --border-focus-ring-offset: 2px;
+}
+
+/// Strong preset - Prominent borders for clear hierarchy
+/// Best for: Data tables, enterprise dashboards, technical tools
+/// @access public
+@mixin border-preset-strong {
+  --border-divider: 2px solid #{map.get($_color-vars, divider)}; // thin
+  --border-card: 3px solid #{map.get($_color-vars, border)}; // medium
+  --border-control: 3px solid #{map.get($_color-vars, border)}; // medium
+  --border-control-hover: 3px solid #{map.get($_color-vars, primary)}; // medium
+  --border-control-focus: 4px solid #{map.get($_color-vars, focus-ring)}; // thick
+  --border-control-disabled: 2px solid #{map.get($_color-vars, border)}; // thin
+  --border-focus-ring: 4px solid #{map.get($_color-vars, focus-ring)}; // thick
+  --border-error: 3px solid #{map.get($_color-vars, danger)}; // medium
+  --border-success: 3px solid #{map.get($_color-vars, success)}; // medium
+  --border-warning: 3px solid #{map.get($_color-vars, warning)}; // medium
+  --border-info: 3px solid #{map.get($_color-vars, info)}; // medium
+  --border-focus-ring-offset: 3px;
+}
+
+// ============================================
+// SCSS Helper Functions
+// ============================================
+
+/// Get border width CSS variable with fallback
+/// @param {String} $size - Width size (none, hairline, thin, medium, thick)
+/// @return {String} CSS var() with fallback
+/// @example
+///   .card {
+///     border-width: border-width(thin);
+///   }
+@function border-width($size) {
+  @if not map.has-key($_border-widths, $size) {
+    @error "Unknown border width: #{$size}. Use none, hairline, thin, medium, thick.";
+  }
+  @return var(--border-width-#{$size}, #{map.get($_border-widths, $size)});
+}
+
+/// Get border style CSS variable with fallback
+/// @param {String} $style - Style type (none, solid, dashed, dotted, double)
+/// @return {String} CSS var() with fallback
+/// @example
+///   .card {
+///     border-style: border-style(dashed);
+///   }
+@function border-style($style) {
+  @if not map.has-key($_border-styles, $style) {
+    @error "Unknown border style: #{$style}. Use none, solid, dashed, dotted, double.";
+  }
+  @return var(--border-style-#{$style}, #{map.get($_border-styles, $style)});
+}
+
+/// Get semantic border CSS variable
+/// @param {String} $semantic - Semantic name (divider, card, control, etc.)
+/// @return {String} CSS var() reference
+/// @example
+///   .my-card {
+///     border: border(card);
+///   }
+@function border($semantic) {
+  $valid-semantics:
+    divider, card, control, control-hover, control-focus, control-disabled,
+    focus-ring, error, success, warning, info;
+
+  @if not list.index($valid-semantics, $semantic) {
+    @error "Unknown semantic border: #{$semantic}. Use: #{$valid-semantics}.";
+  }
+  @return var(--border-#{$semantic});
+}
+
+// ============================================
+// Ring Tokens (Box-Shadow Focus Rings)
+// ============================================
+
+/// Ring width values (from generated)
+/// @type Map
+/// @access public
+$ring-widths: gen.$ring-widths !default;
+
+/// Ring offset values (from generated)
+/// @type Map
+/// @access public
+$ring-offsets: gen.$ring-offsets !default;
+
+/// Ring color variables (from generated - aligned with tokens.json)
+/// @type Map
+/// @access public
+$ring-colors: gen.$ring-colors !default;
+
+/// Apply ring width CSS variables
+/// @access public
+@mixin ring-width-tokens {
+  @each $name, $value in $ring-widths {
+    @if $name == default {
+      --ring-width: #{$value};
+    } @else {
+      --ring-width-#{$name}: #{$value};
+    }
+  }
+}
+
+/// Apply ring offset CSS variables
+/// @access public
+@mixin ring-offset-tokens {
+  @each $name, $value in $ring-offsets {
+    @if $name == default {
+      --ring-offset: #{$value};
+    } @else {
+      --ring-offset-#{$name}: #{$value};
+    }
+  }
+}
+
+/// Apply ring computed variables (color, offset-color, and combined shadow)
+/// @access public
+@mixin ring-computed-tokens {
+  // Ring colors
+  --ring-color: var(--color-focus-ring);
+  --ring-offset-color: var(--color-surface);
+
+  // Computed shadows
+  --ring-offset-shadow: 0 0 0 var(--ring-offset, 2px) var(--ring-offset-color);
+  --ring:
+    var(--ring-offset-shadow),
+    0 0 0 calc(var(--ring-offset, 2px) + var(--ring-width, 2px))
+      var(--ring-color);
+}
+
+/// Apply all ring tokens
+/// @access public
+@mixin ring-tokens {
+  @include ring-width-tokens;
+  @include ring-offset-tokens;
+  @include ring-computed-tokens;
+}
+
+// ============================================
+// Ring Helper Functions
+// ============================================
+
+/// Get ring width CSS variable with fallback
+/// @param {String} $size - Width size (none, sm, default, md, lg)
+/// @return {String} CSS var() with fallback
+/// @example
+///   .button:focus {
+///     box-shadow: 0 0 0 ring-width(md) var(--ring-color);
+///   }
+@function ring-width($size: default) {
+  @if not map.has-key($ring-widths, $size) {
+    @error "Unknown ring width: #{$size}. Use none, sm, default, md, lg.";
+  }
+  @if $size == default {
+    @return var(--ring-width, #{map.get($ring-widths, $size)});
+  }
+  @return var(--ring-width-#{$size}, #{map.get($ring-widths, $size)});
+}
+
+/// Get ring offset CSS variable with fallback
+/// @param {String} $size - Offset size (none, sm, default, md)
+/// @return {String} CSS var() with fallback
+/// @example
+///   .button:focus {
+///     box-shadow: 0 0 0 ring-offset(sm) var(--ring-offset-color);
+///   }
+@function ring-offset($size: default) {
+  @if not map.has-key($ring-offsets, $size) {
+    @error "Unknown ring offset: #{$size}. Use none, sm, default, md.";
+  }
+  @if $size == default {
+    @return var(--ring-offset, #{map.get($ring-offsets, $size)});
+  }
+  @return var(--ring-offset-#{$size}, #{map.get($ring-offsets, $size)});
+}
+
+/// Get ring color CSS variable
+/// @param {String} $color - Color name (primary, subtle, error, success, warning, info, invert)
+/// @return {String} CSS var() reference
+/// @example
+///   .button-primary:focus {
+///     --ring-color: #{ring-color(primary)};
+///   }
+@function ring-color($color: primary) {
+  @if not map.has-key($ring-colors, $color) {
+    @error "Unknown ring color: #{$color}. Use: primary, subtle, error, success, warning, info, invert.";
+  }
+  @return map.get($ring-colors, $color);
+}
+
+/// Get the combined ring box-shadow expression
+/// Returns the full box-shadow expression that evaluates CSS variables dynamically
+/// This ensures ring-width and ring-offset modifiers are properly applied
+/// @return {String} Box-shadow expression with CSS var() references
+/// @example
+///   .button:focus {
+///     box-shadow: ring();
+///   }
+@function ring() {
+  @return 0 0 0 var(--ring-offset, 0px)
+      var(--ring-offset-color, var(--color-surface)),
+    0 0 0 calc(var(--ring-offset, 0px) + var(--ring-width, 2px))
+      var(--ring-color, var(--color-focus-ring));
+}
+
+// ============================================
+// Ring Mixin for Custom Components
+// ============================================
+
+/// Apply ring styles to an element
+/// Creates a box-shadow based focus ring that doesn't affect layout
+/// @param {String} $width - Ring width level (none, sm, default, md, lg)
+/// @param {String} $offset - Ring offset level (none, sm, default, md)
+/// @param {String} $color - Ring color name or custom CSS color
+/// @access public
+/// @example
+///   .my-button {
+///     @include apply-ring;
+///
+///     &:focus {
+///       box-shadow: ring();
+///     }
+///   }
+///
+/// @example
+///   .my-input {
+///     @include apply-ring(md, sm, primary);
+///
+///     &:focus {
+///       box-shadow: ring();
+///     }
+///   }
+@mixin apply-ring($width: default, $offset: default, $color: null) {
+  @if $width != default {
+    --ring-width: #{map.get($ring-widths, $width)};
+  }
+  @if $offset != default {
+    --ring-offset: #{map.get($ring-offsets, $offset)};
+  }
+  @if $color != null {
+    @if map.has-key($ring-colors, $color) {
+      --ring-color: #{map.get($ring-colors, $color)};
+    } @else {
+      // Allow custom color values
+      --ring-color: #{$color};
+    }
+  }
+}
+
+// ============================================
+// Gradient Border Helpers
+// ============================================
+
+/// Gradient presets for quick use
+/// @type Map
+/// @access public
+$gradient-presets: (
+  'purple-pink': linear-gradient(135deg, #667eea 0%, #764ba2 100%),
+  'blue-cyan': linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%),
+  'orange-red': linear-gradient(135deg, #f97316 0%, #ef4444 100%),
+  'green-teal': linear-gradient(135deg, #22c55e 0%, #14b8a6 100%),
+  'rainbow': linear-gradient(
+      90deg,
+      #ef4444,
+      #f97316,
+      #eab308,
+      #22c55e,
+      #0ea5e9,
+      #8b5cf6
+    ),
+  'primary-secondary': linear-gradient(
+      135deg,
+      var(--color-primary),
+      var(--color-secondary)
+    ),
+  'primary-tertiary': linear-gradient(
+      135deg,
+      var(--color-primary),
+      var(--color-tertiary)
+    ),
+) !default;
+
+/// Apply a gradient border using the background-clip technique
+/// Gradient borders are tricky in CSS - this mixin handles the complexity
+///
+/// @param {String|List} $gradient - CSS gradient value or preset name
+/// @param {String} $width [thin] - Border width (none, hairline, thin, medium, thick)
+/// @param {Color|String} $bg-color [var(--color-surface)] - Background color behind the gradient
+/// @param {String} $radius [null] - Optional border radius
+/// @access public
+///
+/// @example scss - Basic usage
+///   .fancy-card {
+///     @include gradient-border(linear-gradient(135deg, #667eea, #764ba2));
+///   }
+///
+/// @example scss - With preset
+///   .rainbow-box {
+///     @include gradient-border("rainbow", medium, var(--color-surface), 8px);
+///   }
+///
+/// @example scss - Using theme colors
+///   .branded-card {
+///     @include gradient-border("primary-secondary", thin, var(--color-surface), var(--radius-md));
+///   }
+@mixin gradient-border(
+  $gradient,
+  $width: thin,
+  $bg-color: var(--color-surface),
+  $radius: null
+) {
+  // Get width value
+  $width-value: map.get($_border-widths, $width);
+  @if not $width-value {
+    @error "Unknown border width: #{$width}. Use: none, hairline, thin, medium, thick.";
+  }
+
+  // Check if gradient is a preset name
+  $gradient-value: $gradient;
+  @if map.has-key($gradient-presets, $gradient) {
+    $gradient-value: map.get($gradient-presets, $gradient);
+  }
+
+  border: #{$width-value} solid transparent;
+  background:
+    linear-gradient(#{$bg-color}, #{$bg-color}) padding-box,
+    #{$gradient-value} border-box;
+
+  @if $radius != null {
+    border-radius: #{$radius};
+  }
+}
+
+/// Get a gradient preset by name
+/// @param {String} $name - Preset name
+/// @return {String} Gradient value
+/// @access public
+@function gradient-preset($name) {
+  @if not map.has-key($gradient-presets, $name) {
+    @error "Unknown gradient preset: #{$name}. Available: #{map.keys($gradient-presets)}.";
+  }
+  @return map.get($gradient-presets, $name);
+}
+
+// ============================================
+// Responsive Border Helpers
+// ============================================
+
+/// Responsive border presets
+/// @type Map
+/// @access public
+$responsive-border-presets: (
+  'subtle': (
+    min: 1px,
+    max: 2px,
+  ),
+  'standard': (
+    min: 2px,
+    max: 3px,
+  ),
+  'strong': (
+    min: 2px,
+    max: 4px,
+  ),
+  'display': (
+    min: 2px,
+    max: 5px,
+  ),
+) !default;
+
+/// Default viewport range for responsive borders
+/// @type Number
+/// @access private
+$_responsive-vw-min: 320px !default;
+$_responsive-vw-max: 1920px !default;
+
+/// Generate a CSS clamp() value for responsive border width
+/// Uses linear interpolation between min and max across the viewport range
+///
+/// @param {Number} $min - Minimum border width
+/// @param {Number} $max - Maximum border width
+/// @param {Number} $vw-min [$_responsive-vw-min] - Viewport width where minimum applies
+/// @param {Number} $vw-max [$_responsive-vw-max] - Viewport width where maximum applies
+/// @return {String} CSS clamp() value
+/// @access public
+///
+/// @example scss - Basic usage
+///   .card {
+///     border-width: responsive-border-width(1px, 3px);
+///   }
+///   // Output: border-width: clamp(1px, calc(1px + 2 * ((100vw - 320px) / 1600)), 3px);
+///
+/// @example scss - Custom viewport range
+///   .dashboard-panel {
+///     border-width: responsive-border-width(2px, 5px, 768px, 1440px);
+///   }
+@function responsive-border-width(
+  $min,
+  $max,
+  $vw-min: $_responsive-vw-min,
+  $vw-max: $_responsive-vw-max
+) {
+  // Calculate the numeric difference (strip units using math.div)
+  $min-val: math.div($min, $min * 0 + 1);
+  $max-val: math.div($max, $max * 0 + 1);
+  $vw-min-val: math.div($vw-min, $vw-min * 0 + 1);
+  $vw-max-val: math.div($vw-max, $vw-max * 0 + 1);
+
+  $diff: $max-val - $min-val;
+  $vw-range: $vw-max-val - $vw-min-val;
+
+  @return clamp(
+    #{$min},
+    calc(#{$min} + #{$diff} * ((100vw - #{$vw-min}) / #{$vw-range})),
+    #{$max}
+  );
+}
+
+/// Generate a responsive border shorthand from a preset
+///
+/// @param {String} $preset - Preset name (subtle, standard, strong, display)
+/// @param {String} $style [solid] - Border style
+/// @param {Color|String} $color [var(--color-border)] - Border color
+/// @param {Number} $vw-min [$_responsive-vw-min] - Viewport minimum
+/// @param {Number} $vw-max [$_responsive-vw-max] - Viewport maximum
+/// @return {String} CSS border shorthand with responsive width
+/// @access public
+///
+/// @example scss
+///   .adaptive-card {
+///     border: responsive-border-preset("standard");
+///   }
+@function responsive-border-preset(
+  $preset,
+  $style: solid,
+  $color: var(--color-border),
+  $vw-min: $_responsive-vw-min,
+  $vw-max: $_responsive-vw-max
+) {
+  @if not map.has-key($responsive-border-presets, $preset) {
+    @error "Unknown responsive border preset: #{$preset}. Use: #{map.keys($responsive-border-presets)}.";
+  }
+
+  $config: map.get($responsive-border-presets, $preset);
+  $min: map.get($config, min);
+  $max: map.get($config, max);
+
+  @return responsive-border-width($min, $max, $vw-min, $vw-max) #{$style}
+    #{$color};
+}
+
+/// Apply responsive border styles to an element
+///
+/// @param {Number} $min - Minimum border width
+/// @param {Number} $max - Maximum border width
+/// @param {String} $style [solid] - Border style
+/// @param {Color|String} $color [var(--color-border)] - Border color
+/// @param {Number} $vw-min [$_responsive-vw-min] - Viewport minimum
+/// @param {Number} $vw-max [$_responsive-vw-max] - Viewport maximum
+/// @access public
+///
+/// @example scss
+///   .fluid-card {
+///     @include responsive-border(1px, 3px);
+///   }
+///
+/// @example scss - With custom viewport
+///   .dashboard-widget {
+///     @include responsive-border(1.5px, 4px, solid, var(--color-primary), 768px, 2560px);
+///   }
+@mixin responsive-border(
+  $min,
+  $max,
+  $style: solid,
+  $color: var(--color-border),
+  $vw-min: $_responsive-vw-min,
+  $vw-max: $_responsive-vw-max
+) {
+  border: responsive-border-width($min, $max, $vw-min, $vw-max) #{$style}
+    #{$color};
+}
+
+/// Apply responsive border from a preset
+///
+/// @param {String} $preset - Preset name (subtle, standard, strong, display)
+/// @param {String} $style [solid] - Border style
+/// @param {Color|String} $color [var(--color-border)] - Border color
+/// @access public
+///
+/// @example scss
+///   .adaptive-panel {
+///     @include responsive-border-preset-apply("strong");
+///   }
+@mixin responsive-border-preset-apply(
+  $preset,
+  $style: solid,
+  $color: var(--color-border)
+) {
+  border: responsive-border-preset($preset, $style, $color);
+}
+
+// ============================================
+// Combined Mixin
+// ============================================
+
+/// Apply all border tokens with standard preset (default)
+/// @access public
+@mixin border-defaults {
+  @include border-width-tokens;
+  @include border-style-tokens;
+  @include border-preset-standard;
+  @include ring-tokens;
+}
+
+// ============================================
+// Root Application
+// ============================================
+
+:root {
+  @include border-defaults;
+}
+
+// Preset selectors using data-borders attribute
+[data-borders='minimal'] {
+  @include border-preset-minimal;
+}
+
+[data-borders='subtle'] {
+  @include border-preset-subtle;
+}
+
+[data-borders='standard'] {
+  @include border-preset-standard;
+}
+
+[data-borders='strong'] {
+  @include border-preset-strong;
+}

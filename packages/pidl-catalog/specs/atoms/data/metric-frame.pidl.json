@@ -1,0 +1,230 @@
+{
+  "kind": "component",
+  "id": "ui.metric-frame",
+  "name": "MetricFrame",
+  "displayName": "Metric Frame",
+  "version": "0.1.0",
+  "level": "molecule",
+  "domain": "data",
+  "icon": "bar-chart",
+  "bidi": true,
+  "description": "The frame a dashboard widget sits in: a title, the widget, and a footer with the sample size and an 'as of' stamp beside the numbers they qualify. The footer shows only the parts given, and only while numbers show (ready, stale); with neither, or in loading, empty or error, there is no footer, so no placeholder reads as a value. The frame owns the non-ready states (loading skeleton, empty, stale, error) so the widget inside stays dumb. A labelled <section> with data-state driving the styling.",
+
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": true,
+      "placeholder": "Median response time",
+      "description": "The frame's accessible name and, unless labelHidden, its visible title. Rendered as a heading that the section is labelled by."
+    },
+    {
+      "name": "state",
+      "label": "State",
+      "type": "enum",
+      "enum": ["ready", "loading", "empty", "stale", "error"],
+      "default": "ready",
+      "reactive": true,
+      "description": "ready shows the widget. loading swaps it for a skeleton and marks the body aria-busy. empty and error hide the widget and show the message, with the state tag 'No data yet' / 'Could not load'. stale keeps the widget at full contrast, gives the frame a warning border, tags it 'Stale' and adds the age to the stamp."
+    },
+    {
+      "name": "sampleSize",
+      "label": "Sample size",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "12 of 41 sessions",
+      "description": "How many observations the numbers rest on, as human text. Shown in ready and stale only; unset or an empty string shows nothing (there is no 'n = 0' placeholder)."
+    },
+    {
+      "name": "asOf",
+      "label": "As of",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "2026-11-19T08:12:00Z",
+      "description": "When the numbers were computed, as an ISO-8601 string (the TypeScript API also accepts a Date). Rendered in local time as 'as of 08:12', or 'as of Thu 08:12' on another day, with a machine-readable datetime. Shown in ready and stale only. An unparsable value is treated as unset, which shows no stamp."
+    },
+    {
+      "name": "message",
+      "label": "Message",
+      "type": "string",
+      "required": false,
+      "reactive": true,
+      "placeholder": "No sessions recorded this week",
+      "description": "The reason for empty, the error text for error, and an optional note for stale. Announced politely as a status."
+    },
+    {
+      "name": "messages",
+      "label": "Message per state",
+      "editor": { "tab": "content" },
+      "type": "object",
+      "required": false,
+      "description": "A message for each state, used over message in that state: { empty?, error?, stale? }, e.g. { error: \"Couldn't load this metric.\", empty: \"No exports started yet.\" }. A state it does not name falls back to message. Use it when the failure and the no-data cases need different words.",
+      "itemSchema": {
+        "empty": {
+          "type": "string",
+          "required": false,
+          "description": "Shown in the empty state"
+        },
+        "error": {
+          "type": "string",
+          "required": false,
+          "description": "Shown in the error state"
+        },
+        "stale": {
+          "type": "string",
+          "required": false,
+          "description": "Shown as the note in the stale state"
+        }
+      }
+    },
+    {
+      "name": "labelHidden",
+      "label": "Hide label",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": false,
+      "description": "Visually hide the title while the body shows (ready, stale), keeping it as the section's accessible name — for frames whose widget carries its own label. Loading, empty and error show the title, since the body (and its label) is hidden."
+    },
+    {
+      "name": "emphasis",
+      "label": "Emphasis",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": false,
+      "description": "Visual priority inside its panel: a stronger border."
+    },
+    {
+      "name": "level",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [2, 3, 4, 5, 6],
+      "default": 3,
+      "description": "Heading level of the title, for the page outline only: it does not change how the title looks."
+    },
+    {
+      "name": "id",
+      "label": "ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Explicit element ID on the <section> root."
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Widget",
+      "description": "The widget the frame wraps — a chart, a stat or a list. The TypeScript API also takes a content string, Node or { el, destroy }. Hidden while loading, empty or error."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-surface (fill), --color-divider (border, meta rule), --color-border (emphasis), --color-text-muted (title, sample, stamp), --color-danger (error tag, notice and border), --color-warning (stale tag, stamp and border)",
+    "spacing": "--space-md (padding), --space-sm (gap, header gap), --space-xs (meta gap and padding)",
+    "radius": "--radius-md (frame), --radius-sm (skeleton)",
+    "border": "--border-width-hairline (frame, meta rule), --border-width-thin (forced-colors)",
+    "typography": "--font-size-sm / --font-size-xs, --font-family-mono (stamp)",
+    "motion": "--motion-duration-deliberate, --motion-easing-standard (skeleton pulse, motion-safe only)"
+  },
+
+  "spacing": {
+    "frame-padding": "--space-md (the widget gets a comfortable inset)",
+    "section-gap": "--space-sm (close friends — title, widget, notice and meta read as one unit)",
+    "meta-gap": "--space-xs (sample size and stamp are tightly related)"
+  },
+
+  "constraints": [
+    "label is required — it names the section",
+    "The footer shows the sample size and the 'as of' stamp that were given, in ready and stale only; with neither, and in loading, empty and error, the footer is hidden rather than showing a placeholder such as 'n = 0' or 'no data'",
+    "The frame owns loading, empty, stale and error. Do not re-implement those states inside the widget",
+    "Charts already render their own loading/error/empty; the frame simply wraps whatever it is given",
+    "String content is inserted as text (textContent), never HTML",
+    "level sets the heading tag only; keep it one below the page's enclosing heading"
+  ],
+
+  "a11y": [
+    "A <section> labelled by its heading (aria-labelledby) so it is a landmark with an accessible name",
+    "labelHidden visually hides the title only in ready and stale, so the name survives for assistive tech and stays visible whenever the body is hidden",
+    "The body is aria-busy while loading; the skeleton is aria-hidden",
+    "One visually-hidden role=status region is always rendered and announces the state: empty for ready, 'Loading' while loading, otherwise the state tag text ('No data yet', 'Stale', 'Could not load') followed by ': <message>' when a message is set",
+    "The stamp is a <time> with a machine-readable datetime",
+    "State is conveyed by a text tag as well as color, never by color alone",
+    "The skeleton pulse is motion-safe only; forced-colors replaces the border with a solid CanvasText line"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "metric frame",
+      "metric card",
+      "stat card",
+      "widget frame",
+      "dashboard tile",
+      "panel",
+      "kpi card"
+    ],
+    "avoid": [
+      "using <MetricFrame> for general content cards — it is for numbers that need a sample size and a timestamp; use <Card>",
+      "building a separate loading or error screen around the widget — set state and message instead"
+    ],
+    "patterns": [
+      "Ready: <MetricFrame label=\"'Median response'\" sampleSize=\"'12 of 41 sessions'\" asOf=\"'2026-11-19T08:12:00Z'\"> <Gauge ... /> </MetricFrame>",
+      "Empty: <MetricFrame label=\"'Median response'\" state=\"'empty'\" message=\"'No sessions this week'\" />",
+      "Stale: <MetricFrame label=\"'Median response'\" state=\"'stale'\" asOf=\"'2026-11-18T05:00:00Z'\" message=\"'Source is behind'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "A flat surface panel with a hairline divider border; empty turns it into a dashed, transparent outline, error tints the border toward danger.",
+    "depth": "Flat — no shadow.",
+    "borders": "--border-width-hairline in --color-divider, --color-border when emphasised. A hairline rule separates the meta footer from the widget.",
+    "interactivity": "None — the frame is inert; interactivity comes from the widget inside.",
+    "motion": "Only the loading skeleton pulses, and only when motion is allowed.",
+    "bestPractices": "Put one metric in each frame and always supply sampleSize and asOf. Use message to say why a frame is empty or failed. Prefer the frame's states over bespoke ones in the widget."
+  },
+
+  "examples": [
+    {
+      "id": "ready",
+      "title": "A ready metric",
+      "pithy": "<MetricFrame label=\"'Median response'\" sampleSize=\"'12 of 41 sessions'\" asOf=\"'2026-11-19T08:12:00Z'\"><Gauge label=\"'Confidence'\" value=\"55\" /></MetricFrame>",
+      "assertions": [
+        "section.ui-metric-frame with data-state='ready', aria-labelledby the heading",
+        "footer shows the sample size and an 'as of HH:MM' stamp",
+        "the gauge sits in the body"
+      ]
+    },
+    {
+      "id": "empty",
+      "title": "No data yet",
+      "pithy": "<MetricFrame label=\"'Median response'\" state=\"'empty'\" message=\"'No sessions this week'\" />",
+      "assertions": [
+        "data-state='empty' with the 'No data yet' tag",
+        "the message is shown as a status",
+        "no footer is shown"
+      ]
+    },
+    {
+      "id": "stale",
+      "title": "Stale numbers",
+      "pithy": "<MetricFrame label=\"'Median response'\" state=\"'stale'\" sampleSize=\"'n = 9'\" asOf=\"'2026-11-18T05:00:00Z'\" message=\"'Source is behind'\" />",
+      "assertions": [
+        "data-state='stale' with the 'Stale' tag",
+        "the stamp carries the age, e.g. 'as of Wed 05:00 · 31h ago'"
+      ]
+    },
+    {
+      "id": "error",
+      "title": "Could not load",
+      "pithy": "<MetricFrame label=\"'Median response'\" state=\"'error'\" message=\"'The source timed out'\" />",
+      "assertions": [
+        "data-state='error' with the 'Could not load' tag",
+        "the error message is shown as a status"
+      ]
+    }
+  ]
+}

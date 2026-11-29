@@ -1,0 +1,41 @@
+/// Navbar layout selectors: desktop row vs. hamburger drawer
+/// @group organisms/navigation
+
+@use 'sass:map';
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+
+$static-open: '.ui-navbar:not([data-layout]):has(.ui-navbar-menu:target)';
+
+@mixin static-open {
+  #{$static-open} {
+    @content;
+  }
+}
+
+@mixin mobile {
+  .ui-navbar[data-layout='mobile'] {
+    @content;
+  }
+
+  @container ui-navbar (width < #{map.get(layout.$container-breakpoints, 'lg')}) {
+    .ui-navbar:not([data-layout]) {
+      @content;
+    }
+  }
+
+  @include static-open {
+    @content;
+  }
+}
+
+@mixin desktop {
+  .ui-navbar[data-layout='desktop'] {
+    @content;
+  }
+
+  @container ui-navbar (width >= #{map.get(layout.$container-breakpoints, 'lg')}) {
+    .ui-navbar:not([data-layout]) {
+      @content;
+    }
+  }
+}

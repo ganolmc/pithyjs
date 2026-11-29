@@ -1,0 +1,90 @@
+/// Stat component styles
+/// Large display value over a caption/label, with optional supporting text.
+/// Uses semantic color tokens and design-system a11y mixins.
+///
+/// @group atoms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+
+// ============================================
+// Color scheme custom properties
+// ============================================
+
+.ui-stat {
+  // Default: value uses the normal text color (no data-color set).
+  --_stat-value-color: var(--color-text);
+}
+
+@each $scheme in shared.$semantic-colors {
+  .ui-stat[data-color='#{$scheme}'] {
+    --_stat-value-color: var(--color-#{$scheme});
+  }
+}
+
+// ============================================
+// Base
+// ============================================
+
+.ui-stat {
+  display: flex;
+  flex-direction: column;
+  // Value ↔ label: Close Friends — the pair reads as one unit.
+  gap: var(--space-sm);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// ============================================
+// Alignment (logical only)
+// ============================================
+
+.ui-stat[data-align='start'] {
+  align-items: flex-start;
+  text-align: start;
+}
+
+.ui-stat[data-align='center'] {
+  align-items: center;
+  text-align: center;
+}
+
+.ui-stat[data-align='end'] {
+  align-items: flex-end;
+  text-align: end;
+}
+
+// ============================================
+// Parts
+// ============================================
+
+.ui-stat-value {
+  font-size: var(--font-size-2xl);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+  color: var(--_stat-value-color);
+}
+
+.ui-stat-label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.ui-stat-description {
+  // Label ↔ description: Lovers — the caption's supporting note.
+  margin-block-start: calc(var(--space-xs) - var(--space-sm));
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+// ============================================
+// High Contrast (forced-colors)
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-stat-value {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

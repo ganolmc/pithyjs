@@ -1,0 +1,303 @@
+/// Shadow Utility Classes
+/// Utility classes for applying shadow tokens
+///
+/// @group shadows
+
+// ============================================
+// Shadow Utilities
+// ============================================
+
+/// Apply shadow-xs
+/// @example
+///   <div class="u-shadow-xs">Minimal shadow</div>
+.u-shadow-xs {
+  box-shadow: var(--shadow-xs);
+}
+
+/// Apply shadow-sm
+/// @example
+///   <div class="u-shadow-sm">Small shadow</div>
+.u-shadow-sm {
+  box-shadow: var(--shadow-sm);
+}
+
+/// Apply shadow-md
+/// @example
+///   <div class="u-shadow-md">Medium shadow</div>
+.u-shadow-md {
+  box-shadow: var(--shadow-md);
+}
+
+/// Apply shadow-lg
+/// @example
+///   <div class="u-shadow-lg">Large shadow</div>
+.u-shadow-lg {
+  box-shadow: var(--shadow-lg);
+}
+
+/// Apply shadow-xl
+/// @example
+///   <div class="u-shadow-xl">Extra large shadow</div>
+.u-shadow-xl {
+  box-shadow: var(--shadow-xl);
+}
+
+/// Remove shadow
+/// @example
+///   <div class="u-shadow-none">No shadow</div>
+.u-shadow-none {
+  box-shadow: none;
+}
+
+// ============================================
+// Hover Utilities
+// ============================================
+
+/// Increase shadow on hover (xs -> sm)
+.u-hover\:shadow-sm:hover {
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/// Increase shadow on hover (sm -> md)
+.u-hover\:shadow-md:hover {
+  box-shadow: var(--shadow-md) !important;
+}
+
+/// Increase shadow on hover (md -> lg)
+.u-hover\:shadow-lg:hover {
+  box-shadow: var(--shadow-lg) !important;
+}
+
+/// Increase shadow on hover (lg -> xl)
+.u-hover\:shadow-xl:hover {
+  box-shadow: var(--shadow-xl) !important;
+}
+
+/// Remove shadow on hover
+.u-hover\:shadow-none:hover {
+  box-shadow: none !important;
+}
+
+// ============================================
+// Focus Utilities
+// ============================================
+
+/// Apply shadow on focus
+.u-focus\:shadow-sm:focus {
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.u-focus\:shadow-md:focus {
+  box-shadow: var(--shadow-md) !important;
+}
+
+.u-focus\:shadow-lg:focus {
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.u-focus\:shadow-xl:focus {
+  box-shadow: var(--shadow-xl) !important;
+}
+
+// ============================================
+// Active Utilities (Pressed State)
+// ============================================
+
+/// Reduce shadow on active/press (for buttons)
+.u-active\:shadow-xs:active {
+  box-shadow: var(--shadow-xs) !important;
+}
+
+.u-active\:shadow-sm:active {
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.u-active\:shadow-md:active {
+  box-shadow: var(--shadow-md) !important;
+}
+
+.u-active\:shadow-lg:active {
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.u-active\:shadow-xl:active {
+  box-shadow: var(--shadow-xl) !important;
+}
+
+/// Remove shadow on active
+.u-active\:shadow-none:active {
+  box-shadow: none !important;
+}
+
+/// Apply inset shadow on active (pressed effect)
+.u-active\:shadow-inset-xs:active {
+  box-shadow: var(--shadow-inset-xs) !important;
+}
+
+.u-active\:shadow-inset-sm:active {
+  box-shadow: var(--shadow-inset-sm) !important;
+}
+
+.u-active\:shadow-inset-md:active {
+  box-shadow: var(--shadow-inset-md) !important;
+}
+
+// ============================================
+// Transition Utilities
+// ============================================
+
+/// Smooth shadow transition (uses motion tokens)
+/// @example
+///   <div class="u-shadow-sm u-shadow-transition u-hover:shadow-lg">
+///     Smooth shadow on hover
+///   </div>
+.u-shadow-transition {
+  transition: var(
+    --motion-transition-shadow,
+    box-shadow var(--motion-duration-normal, 200ms)
+      var(--motion-easing-standard, ease)
+  );
+}
+
+/// Fast shadow transition
+.u-shadow-transition-fast {
+  transition: box-shadow var(--motion-duration-fast, 100ms)
+    var(--motion-easing-standard, ease);
+}
+
+/// Slow shadow transition
+.u-shadow-transition-slow {
+  transition: box-shadow var(--motion-duration-slow, 300ms)
+    var(--motion-easing-standard, ease);
+}
+
+// ============================================
+// Inset Shadow Utilities
+// ============================================
+
+/// Inset shadow (inner shadow) - uses CSS variables for theme responsiveness
+.u-shadow-inset-xs {
+  box-shadow: var(--shadow-inset-xs);
+}
+
+.u-shadow-inset-sm {
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.u-shadow-inset-md {
+  box-shadow: var(--shadow-inset-md);
+}
+
+.u-shadow-inset-lg {
+  box-shadow: var(--shadow-inset-lg);
+}
+
+.u-shadow-inset-xl {
+  box-shadow: var(--shadow-inset-xl);
+}
+
+// ============================================
+// Lift Transform Utilities (Composable)
+// ============================================
+
+/// Lift utilities apply transform on hover, composable with any shadow level
+/// @example
+///   <div class="u-shadow-xs u-hover:shadow-sm u-lift-xs u-shadow-lift-transition">
+///     Subtle lift with shadow change
+///   </div>
+/// @example
+///   <div class="u-shadow-lg u-hover:shadow-xl u-lift-lg u-shadow-lift-transition">
+///     Dramatic lift with shadow change
+///   </div>
+/// @example
+///   <div class="u-shadow-xl u-lift-sm u-shadow-lift-transition">
+///     Lift only, no shadow change
+///   </div>
+
+/// Extra small lift (-1px on hover)
+.u-lift-xs {
+  &:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/// Small lift (-2px on hover)
+.u-lift-sm {
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/// Medium lift (-3px on hover)
+.u-lift-md {
+  &:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/// Large lift (-4px on hover)
+.u-lift-lg {
+  &:hover {
+    transform: translateY(-4px);
+  }
+}
+
+// ============================================
+// Lift Transition Utilities
+// ============================================
+
+/// Smooth lift transition (pairs with .u-lift-* utilities, uses motion tokens)
+.u-lift-transition {
+  transition: var(
+    --motion-transition-transform,
+    transform var(--motion-duration-normal, 200ms)
+      var(--motion-easing-standard, ease)
+  );
+}
+
+/// Fast lift transition
+.u-lift-transition-fast {
+  transition: transform var(--motion-duration-fast, 100ms)
+    var(--motion-easing-standard, ease);
+}
+
+/// Slow lift transition
+.u-lift-transition-slow {
+  transition: transform var(--motion-duration-slow, 300ms)
+    var(--motion-easing-standard, ease);
+}
+
+/// Combined shadow + lift transition (convenience class, uses motion tokens)
+/// @example
+///   <div class="u-shadow-md u-hover:shadow-lg u-lift-sm u-shadow-lift-transition">
+///     Smooth shadow and lift
+///   </div>
+.u-shadow-lift-transition {
+  transition:
+    var(
+      --motion-transition-shadow,
+      box-shadow var(--motion-duration-normal, 200ms)
+        var(--motion-easing-standard, ease)
+    ),
+    var(
+      --motion-transition-transform,
+      transform var(--motion-duration-normal, 200ms)
+        var(--motion-easing-standard, ease)
+    );
+}
+
+.u-shadow-lift-transition-fast {
+  transition:
+    box-shadow var(--motion-duration-fast, 100ms)
+      var(--motion-easing-standard, ease),
+    transform var(--motion-duration-fast, 100ms)
+      var(--motion-easing-standard, ease);
+}
+
+.u-shadow-lift-transition-slow {
+  transition:
+    box-shadow var(--motion-duration-slow, 300ms)
+      var(--motion-easing-standard, ease),
+    transform var(--motion-duration-slow, 300ms)
+      var(--motion-easing-standard, ease);
+}

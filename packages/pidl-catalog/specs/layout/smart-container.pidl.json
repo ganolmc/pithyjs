@@ -1,0 +1,157 @@
+{
+  "kind": "component",
+  "id": "ui.smart-container",
+  "name": "SmartContainer",
+  "displayName": "Smart Container",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "layout",
+  "icon": "layout-rows",
+  "bidi": true,
+  "description": "Higher-level layout component providing 5 opinionated responsive layout recipes (auto-grid, stack-to-row, row-wrap, sidebar, equal-cards) that adapt to container width via CSS container queries.",
+
+  "props": [
+    {
+      "name": "recipe",
+      "label": "Recipe",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": [
+        "auto-grid",
+        "stack-to-row",
+        "row-wrap",
+        "sidebar",
+        "equal-cards"
+      ],
+      "default": "auto-grid",
+      "description": "Layout recipe — each provides a different responsive behavior pattern"
+    },
+    {
+      "name": "minItem",
+      "label": "Min item",
+      "editor": { "tab": "layout" },
+      "type": "string",
+      "description": "Minimum item width for auto-grid recipe, e.g. '14rem', '250px'"
+    },
+    {
+      "name": "gap",
+      "label": "Gap",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "md",
+      "description": "Gap between children — maps to u-gap-* utilities"
+    },
+    {
+      "name": "density",
+      "label": "Density",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["compact", "normal", "relaxed"],
+      "default": "normal",
+      "description": "Density scaling — compact (0.9), normal (1.0), relaxed (1.25)"
+    },
+    {
+      "name": "align",
+      "label": "Align",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "center", "end", "stretch", "baseline"],
+      "description": "Cross-axis alignment — maps to u-items-* utilities"
+    },
+    {
+      "name": "justify",
+      "label": "Justify",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "end", "center", "between", "around", "evenly"],
+      "description": "Main-axis justification — maps to u-justify-* utilities"
+    },
+    {
+      "name": "lanes",
+      "label": "Lanes",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "default": 3,
+      "description": "Max column count for equal-cards recipe (2-6)"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["div", "section", "article", "aside"],
+      "default": "div",
+      "description": "HTML tag to render (outer container)"
+    }
+  ],
+
+  "events": [],
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "gap": "--space-{gap} (via u-gap-*)",
+    "density": "density custom property via applyElementDensity()",
+    "auto-min": "--grid-auto-min (CSS custom property for auto-grid)"
+  },
+
+  "spacing": {
+    "between-children": "--space-{gap} (friendship model — choose gap based on child relationship)",
+    "card-grid": "--space-md (friends — cards in a grid)"
+  },
+
+  "constraints": [
+    "minItem only applies to auto-grid recipe — ignored for other recipes",
+    "lanes only applies to equal-cards recipe (clamped 2-6) — ignored for other recipes",
+    "Uses double-nesting (outer container-type + inner layout) — outer element has container-type: inline-size",
+    "Use logical properties only (handled automatically via utility classes)"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML via as prop for the outer container",
+    "Layout is presentational — no ARIA attributes needed",
+    "Density scaling is visual only — does not affect screen reader content"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "smart layout",
+      "responsive container",
+      "auto layout",
+      "adaptive grid",
+      "card container"
+    ],
+    "avoid": [
+      "manual media queries — use recipe prop for responsive behavior",
+      "SmartContainer for simple 1-direction layouts — use <Stack> instead",
+      "SmartContainer when exact column control needed — use <Grid> instead"
+    ],
+    "patterns": [
+      "Auto-grid cards: <SmartContainer recipe=\"'auto-grid'\" minItem=\"'14rem'\" gap=\"'lg'\"><Card/><Card/><Card/></SmartContainer>",
+      "Sidebar layout: <SmartContainer recipe=\"'sidebar'\"><aside>Nav</aside><main>Content</main></SmartContainer>",
+      "Equal cards: <SmartContainer recipe=\"'equal-cards'\" lanes=\"4\" gap=\"'md'\"><Card/><Card/><Card/><Card/></SmartContainer>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "auto-grid",
+      "title": "Auto-grid with minimum item width",
+      "pithy": "<SmartContainer recipe=\"'auto-grid'\" minItem=\"'14rem'\" gap=\"'lg'\"><div>Card 1</div><div>Card 2</div><div>Card 3</div></SmartContainer>",
+      "assertions": [
+        "outer has u-container-inline",
+        "inner has u-grid-auto-fit",
+        "--grid-auto-min set"
+      ]
+    },
+    {
+      "id": "equal-cards",
+      "title": "Equal cards with lane limit",
+      "pithy": "<SmartContainer recipe=\"'equal-cards'\" lanes=\"4\"><div>A</div><div>B</div><div>C</div><div>D</div></SmartContainer>",
+      "assertions": [
+        "inner has responsive grid column classes",
+        "capped at 4 columns"
+      ]
+    }
+  ]
+}

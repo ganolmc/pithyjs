@@ -1,0 +1,283 @@
+/// Shared form control styles and animations
+/// Keyframes and text styles used by multiple form atoms (Input, Select, Textarea).
+///
+/// @group atoms/forms
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Error shake animation
+// ============================================
+
+@keyframes ui-form-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: calc(-1 * var(--motion-distance-subtle));
+  }
+  40% {
+    translate: var(--motion-distance-subtle);
+  }
+  60% {
+    translate: calc(-1 * var(--motion-distance-subtle) / 2);
+  }
+  80% {
+    translate: calc(var(--motion-distance-subtle) / 2);
+  }
+}
+
+/// Mixin to apply shake animation class on a given selector.
+/// Usage: @include form-shake('.ui-input-shake');
+/// @param {String} $selector - The class selector that triggers the shake
+@mixin form-shake($selector) {
+  @include a11y.motion-safe {
+    #{$selector} {
+      animation: ui-form-shake var(--motion-duration-normal)
+        var(--motion-easing-standard);
+    }
+  }
+}
+
+// ============================================
+// State-engage pop animation (for Checkbox, Radio, Toggle)
+// 1 → var(--motion-scale-big) → 1 with springy easing — gives a tactile
+// "this state just turned on" feel without altering the layout box.
+// ============================================
+
+@keyframes ui-form-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(var(--motion-scale-big));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/// Mixin to apply the pop animation to a target. Wrap your selector and
+/// pass it in. The mixin handles motion-safe gating.
+/// Usage: @include form-pop('.ui-checkbox-box');
+/// @param {String} $selector - The element to animate
+@mixin form-pop($selector) {
+  @include a11y.motion-safe {
+    #{$selector} {
+      animation: ui-form-pop var(--motion-duration-slow)
+        var(--motion-easing-springy) both;
+    }
+  }
+}
+
+// ============================================
+// Shared field polish
+// Caret color, error background wash, adaptive selection color.
+// ============================================
+
+/// Mixin for polished text-input field styles (caret, selection, error wash).
+/// Apply inside the wrapper selector (e.g., .ui-input, .ui-textarea).
+/// @param {String} $field-selector - Inner field element class (e.g., '.ui-input-field')
+@mixin form-field-polish($field-selector) {
+  // Caret synced to primary — subtle but noticeable on focus
+  #{$field-selector} {
+    caret-color: var(--color-primary);
+  }
+
+  // Error state — danger caret + faint background wash for scanability
+  &[data-error] {
+    --_scroll-bg: color-mix(
+      in oklch,
+      var(--color-danger) 3%,
+      var(--color-surface)
+    );
+    background-color: var(--_scroll-bg);
+
+    #{$field-selector} {
+      caret-color: var(--color-danger);
+    }
+
+    #{$field-selector}::selection {
+      background-color: color-mix(
+        in oklch,
+        var(--color-danger) calc(var(--state-selected-opacity) * 100%),
+        transparent
+      );
+    }
+  }
+
+  // Success state — success caret + selection tint
+  &[data-success]:not([data-error]) {
+    #{$field-selector} {
+      caret-color: var(--color-success);
+    }
+
+    #{$field-selector}::selection {
+      background-color: color-mix(
+        in oklch,
+        var(--color-success) calc(var(--state-selected-opacity) * 100%),
+        transparent
+      );
+    }
+  }
+}
+
+/// Mixin for spinner color that inherits error/success state.
+/// Apply inside the wrapper selector that holds the ::after spinner.
+/// @param {String} $loading-selector - Full selector from wrapper to ::after host
+///   e.g., '.ui-input-loading' (spinner on wrapper::after)
+///   e.g., '.ui-select-loading .ui-select-trigger' (spinner on child::after)
+@mixin form-spinner-adaptive($loading-selector) {
+  &[data-error]#{$loading-selector}::after {
+    border-color: var(--color-danger);
+    border-inline-end-color: transparent;
+  }
+
+  &[data-success]:not([data-error])#{$loading-selector}::after {
+    border-color: var(--color-success);
+    border-inline-end-color: transparent;
+  }
+}
+
+/// Mixin for scroll overflow shadows (top + bottom fade).
+/// Uses background-attachment: local trick — pure CSS, no JS needed.
+/// Requires --_scroll-bg set on the element or an ancestor (defaults via wrapper).
+@mixin scroll-shadows {
+  background:
+    // Top shadow — scrolls with content (disappears at top)
+    linear-gradient(var(--_scroll-bg) 30%, transparent) center top,
+    // Bottom shadow — scrolls with content (disappears at bottom)
+    linear-gradient(transparent, var(--_scroll-bg) 70%) center bottom,
+    // Top fade indicator — fixed
+    radial-gradient(
+        farthest-side at 50% 0,
+        color-mix(
+          in oklch,
+          var(--color-text) calc(var(--state-hover-opacity) * 100%),
+          transparent
+        ),
+        transparent
+      )
+      center top,
+    // Bottom fade indicator — fixed
+    radial-gradient(
+        farthest-side at 50% 100%,
+        color-mix(
+          in oklch,
+          var(--color-text) calc(var(--state-hover-opacity) * 100%),
+          transparent
+        ),
+        transparent
+      )
+      center bottom;
+  background-repeat: no-repeat;
+  background-size:
+    100% var(--space-lg),
+    100% var(--space-lg),
+    100% var(--space-sm),
+    100% var(--space-sm);
+  background-attachment: local, local, scroll, scroll;
+}
+
+/// Mixin for required asterisk on floating labels.
+/// Shows red asterisk after label text when wrapper has [data-required][data-floating-label].
+/// @param {String} $label-selector - Label element class (e.g., '.ui-input-label')
+@mixin form-required-indicator($label-selector) {
+  &[data-required][data-floating-label] #{$label-selector}::after {
+    content: ' *';
+    color: var(--color-danger);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+// ============================================
+// Shared inline button inside form controls (clear ×, password toggle)
+// Provides consistent styling, focus ring, hover state, and a 44×44
+// invisible touch target for WCAG 2.2 SC 2.5.8 AAA compliance.
+// ============================================
+
+/// @param {Color} $hover-color - The color used for hover/active state backgrounds
+@mixin form-inline-button($hover-color: var(--color-text)) {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  line-height: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  position: relative;
+  inline-size: var(--_form-btn-size, var(--icon-size-md));
+  block-size: var(--_form-btn-size, var(--icon-size-md));
+  // Scale text glyph (×) to match button container size
+  font-size: var(--_form-btn-size, var(--icon-size-md));
+
+  // 44×44 invisible touch target (WCAG 2.2 SC 2.5.8 AAA)
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  &:hover {
+    color: $hover-color;
+    @include a11y.state-background(hover, $hover-color);
+  }
+
+  @include a11y.focus-ring-visible;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-opacity), var(--motion-transition-color),
+      var(--motion-transition-background);
+  }
+
+  // Keeps layout space when hidden to prevent input width shift.
+  // Uses [data-hidden] (not [hidden]) so the global display:none!important reset doesn't apply.
+  &[data-hidden] {
+    display: inline-flex;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+// ============================================
+// Shared helper / error text below form controls
+// ============================================
+
+.ui-form-helper {
+  display: block;
+  margin-block-start: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: var(--leading-tight);
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-in) var(--motion-duration-fast)
+      var(--motion-easing-entrance);
+  }
+}
+
+.ui-form-error {
+  display: block;
+  margin-block-start: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+  line-height: var(--leading-tight);
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-in) var(--motion-duration-fast)
+      var(--motion-easing-entrance);
+  }
+}

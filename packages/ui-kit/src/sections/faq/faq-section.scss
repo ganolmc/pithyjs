@@ -1,0 +1,55 @@
+/// FaqSection styles
+/// Centered header + a measure-constrained Accordion of question/answer pairs.
+/// Friendship: eyebrow↔heading & heading↔subheading = Close Friends (sm),
+/// header↔accordion = Acquaintances (lg).
+///
+/// @group sections
+
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Layout
+// ============================================
+
+.ui-faq-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg); // Header ↔ accordion: Acquaintances
+}
+
+// ============================================
+// Section header
+// ============================================
+
+.ui-faq-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-sm); // Eyebrow ↔ heading ↔ subheading: Close Friends
+}
+
+.ui-faq-header .ui-heading {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-2xl);
+  text-wrap: balance;
+}
+
+.ui-faq-header .ui-text {
+  max-inline-size: shared.$measure-text;
+}
+
+// ============================================
+// Accordion — constrain to a readable measure and center
+// ============================================
+
+.ui-faq .ui-accordion {
+  inline-size: 100%;
+  max-inline-size: shared.$measure-content;
+  margin-inline: auto;
+}
+
+// Collapse the extras slot when empty to avoid a stray flex gap.
+.ui-faq-layout > [data-slot]:empty {
+  display: none;
+}

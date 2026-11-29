@@ -1,0 +1,32 @@
+/**
+ * Color Variable Mixins
+ * Emits a colour token with its RGB channel companion
+ */
+
+/**
+ * Emit a color token with its RGB channel companion
+ *
+ * Usage:
+ *   @include color-var('primary', oklch(65% 0.16 250), 59, 130, 246);
+ *
+ * Generates:
+ *   --color-primary-rgb: 59, 130, 246;
+ *   --color-primary: oklch(65% 0.16 250);
+ */
+@mixin color-var($name, $oklch-value, $r, $g, $b) {
+  --color-#{$name}-rgb: #{$r}, #{$g}, #{$b};
+  --color-#{$name}: #{$oklch-value};
+}
+
+/**
+ * Reference a color token; equivalent to `var(--color-<name>)`
+ *
+ * Usage (in component CSS):
+ *   background: color-with-fallback('primary');
+ *
+ * Generates:
+ *   background: var(--color-primary);
+ */
+@function color-with-fallback($name) {
+  @return var(--color-#{$name});
+}

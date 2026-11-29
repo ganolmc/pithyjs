@@ -1,0 +1,136 @@
+/// Border Radius Utility Classes
+/// Utility classes for applying radius tokens
+///
+/// These utilities use CSS custom properties from the radius token system.
+/// Values automatically adapt when switching presets (sharp, subtle, rounded, bubble).
+///
+/// @group radius
+/// @requires {function} radius - Provides CSS var() with fallbacks
+///
+/// @example scss - Basic usage
+///   <div class="u-radius-md">Medium rounded corners</div>
+///   <button class="u-radius-xl">Pill-shaped button</button>
+///
+/// @example scss - Side-specific
+///   <div class="u-radius-t-lg">Large top corners only</div>
+///   <div class="u-radius-b-none">Flat bottom</div>
+///
+/// @example scss - Corner-specific
+///   <div class="u-radius-tl-md u-radius-br-md">Diagonal corners</div>
+
+@use 'tokens' as *;
+
+// ============================================
+// Configuration
+// ============================================
+
+/// Side configurations for generating directional utilities
+/// @type Map
+/// @access private
+$_radius-sides: (
+  t: (
+    border-top-left-radius,
+    border-top-right-radius,
+  ),
+  b: (
+    border-bottom-left-radius,
+    border-bottom-right-radius,
+  ),
+  l: (
+    border-top-left-radius,
+    border-bottom-left-radius,
+  ),
+  r: (
+    border-top-right-radius,
+    border-bottom-right-radius,
+  ),
+);
+
+/// Corner configurations for generating corner utilities
+/// @type Map
+/// @access private
+$_radius-corners: (
+  tl: border-top-left-radius,
+  tr: border-top-right-radius,
+  bl: border-bottom-left-radius,
+  br: border-bottom-right-radius,
+);
+
+// ============================================
+// Basic Radius Utilities
+// ============================================
+
+/// Basic radius utilities apply to all four corners
+/// @example
+///   <div class="u-radius-none">No rounding</div>
+///   <div class="u-radius-xs">Extra small radius</div>
+///   <div class="u-radius-sm">Small radius</div>
+///   <div class="u-radius-md">Medium radius</div>
+///   <div class="u-radius-lg">Large radius</div>
+///   <div class="u-radius-xl">Extra large / pill radius</div>
+
+@each $size, $value in $radius-sizes {
+  .u-radius-#{$size} {
+    border-radius: #{$value} !important;
+  }
+}
+
+/// Circular element (50%)
+/// Use for avatars, icons, or any square element that should be circular
+/// @example
+///   <img class="u-radius-circle" src="avatar.jpg" alt="Avatar">
+.u-radius-circle {
+  border-radius: 50% !important;
+}
+
+// ============================================
+// Side Utilities
+// ============================================
+
+/// Side utilities apply radius to two corners on the same edge
+///
+/// Sides:
+/// - `t` (top): top-left and top-right corners
+/// - `b` (bottom): bottom-left and bottom-right corners
+/// - `l` (left): top-left and bottom-left corners
+/// - `r` (right): top-right and bottom-right corners
+///
+/// @example
+///   <div class="u-radius-t-lg">Rounded top edge</div>
+///   <div class="u-radius-b-none">Flat bottom edge</div>
+///   <div class="u-radius-l-md u-radius-r-none">Left side only</div>
+
+@each $side, $properties in $_radius-sides {
+  @each $size, $value in $radius-sizes {
+    .u-radius-#{$side}-#{$size} {
+      @each $property in $properties {
+        #{$property}: #{$value} !important;
+      }
+    }
+  }
+}
+
+// ============================================
+// Corner Utilities
+// ============================================
+
+/// Corner utilities apply radius to individual corners
+///
+/// Corners:
+/// - `tl` (top-left)
+/// - `tr` (top-right)
+/// - `bl` (bottom-left)
+/// - `br` (bottom-right)
+///
+/// @example
+///   <div class="u-radius-tl-lg">Only top-left rounded</div>
+///   <div class="u-radius-tl-md u-radius-br-md">Diagonal corners</div>
+///   <div class="u-radius-tr-none u-radius-bl-none">Opposite corners flat</div>
+
+@each $corner, $property in $_radius-corners {
+  @each $size, $value in $radius-sizes {
+    .u-radius-#{$corner}-#{$size} {
+      #{$property}: #{$value} !important;
+    }
+  }
+}

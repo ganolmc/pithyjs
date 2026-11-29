@@ -1,0 +1,118 @@
+/// Card root article + layout wrapper
+/// @group organisms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Root (the <article>) — carries chrome + acts as the query container
+// ============================================
+
+.ui-card {
+  // Component-scoped tokens — every variant mutates these, never the global
+  // design-system primitives. Defaults match variant="default".
+  --_card-bg: var(--color-surface);
+  --_card-border-color: var(--color-border);
+  --_card-shadow: var(--shadow-xs);
+  --_card-radius: var(--radius-md);
+  --_card-padding: var(--space-md);
+
+  // Every card is a query container. `.ui-card-layout` (a descendant) uses
+  // @container to switch between vertical and horizontal layouts based on
+  // the card's own inline-size. An element cannot query itself — hence the
+  // nested layout wrapper.
+  container-type: inline-size;
+  // container-type: inline-size implies contain: inline-size layout style.
+  // We add paint containment explicitly for repaint isolation.
+  contain: layout paint;
+
+  position: relative;
+  isolation: isolate;
+
+  // A flex column, not a block, so `.ui-card-layout` stretches to the card's
+  // full height. `.ui-card-footer` pins itself with `margin-block-start: auto`
+  // so grid-arranged cards line up at the base — that margin has nothing to
+  // distribute unless the layout actually fills the card, and under
+  // `display: block` it only grew to its content. Cards stretched by a grid row
+  // left the spare height unused and every card's footer floated at whatever
+  // height its copy happened to end.
+  //
+  // Expressed as flex rather than `block-size: 100%` on the layout: the layout
+  // owns the card's padding and there is no global `box-sizing` reset, so a
+  // percentage height overflows the card by exactly that padding.
+  //
+  // `.ui-card-link` is `position: absolute` (`_card-link.scss:11`), so it is out
+  // of flow and unaffected by the flex context.
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+
+  background-color: var(--_card-bg);
+  border: var(--border-width-hairline) solid var(--_card-border-color);
+  border-radius: var(--_card-radius);
+  box-shadow: var(--_card-shadow);
+  // Padding lives on `.ui-card-layout`, not on the article — both the
+  // layout's padding AND the media's negative-inset margin must resolve
+  // against the SAME container-query context. Since `--space-*` tokens
+  // use `cqw`, and the card is a query container (`container-type:
+  // inline-size`), the article's own `cqw` queries the OUTER container
+  // while descendants query the card. Keeping padding on the layout keeps
+  // both values in sync so media bleed aligns pixel-perfect.
+
+  color: var(--color-text);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background),
+      var(--motion-transition-border),
+      var(--motion-transition-shadow),
+      translate var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+}
+
+// ============================================
+// Layout wrapper — the flex/grid root
+// ============================================
+
+.ui-card-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+  // Fill the card's block axis so the footer's `margin-block-start: auto` has
+  // height to distribute. `flex-grow` rather than `block-size: 100%` because
+  // this element owns the card's padding — see the note on `.ui-card`.
+  flex-grow: 1;
+  // Pass through the card's radius so nested slots that use
+  // `border-radius: inherit` (media, caption) resolve correctly.
+  border-radius: inherit;
+  // Padding belongs here (not on the article) so the value resolves against
+  // the same container-query context the media's negative-inset margin uses.
+  // Both read the card's inline-size, not the outer container's.
+  padding: var(--_card-padding);
+  // No `z-index` here on purpose — that would create a stacking context and
+  // trap interactive descendants' z-index below the pseudo-link overlay.
+  // Tree-order keeps layout below .ui-card-link (which comes after it in
+  // the DOM) and layout's descendants can freely raise above the link.
+}
+
+// ============================================
+// Padding + Radius — mirror shared control sizes
+// ============================================
+
+@each $size in shared.$control-sizes {
+  .ui-card[data-padding='#{$size}'] {
+    --_card-padding: var(--space-#{$size});
+  }
+  .ui-card[data-radius='#{$size}'] {
+    --_card-radius: var(--radius-#{$size});
+  }
+}
+
+.ui-card[data-padding='none'] {
+  --_card-padding: 0;
+}
+.ui-card[data-radius='none'] {
+  --_card-radius: 0;
+}

@@ -1,0 +1,112 @@
+/**
+ * Fluid Typography Mixins
+ *
+ * Mixins for creating fluid typography with clamp()
+ */
+
+@use 'sass:math';
+@use '../variables' as *;
+
+/**
+ * Fluid font size
+ * Creates smooth scaling between min and max viewport widths
+ *
+ * @param {number} $min-size - Minimum font size (px or rem, same unit as $max-size)
+ * @param {number} $max-size - Maximum font size (px or rem, same unit as $min-size)
+ * @param {number} $min-viewport - Minimum viewport width (px, default: 320px)
+ * @param {number} $max-viewport - Maximum viewport width (px, default: 1920px)
+ *
+ * Example:
+ *   h1 {
+ *     @include fluid-font-size(32px, 56px);
+ *   }
+ */
+@mixin fluid-font-size(
+  $min-size,
+  $max-size,
+  $min-viewport: $viewport-min,
+  $max-viewport: $viewport-max
+) {
+  @include fluid-property(
+    font-size,
+    $min-size,
+    $max-size,
+    $min-viewport,
+    $max-viewport
+  );
+}
+
+/**
+ * Fluid property
+ * Generic mixin for any property with fluid values
+ *
+ * @param {string} $property - CSS property name
+ * @param {number} $min-value - Minimum value (px or rem, same unit as $max-value)
+ * @param {number} $max-value - Maximum value (px or rem, same unit as $min-value)
+ * @param {number} $min-viewport - Minimum viewport width (px, default: 320px)
+ * @param {number} $max-viewport - Maximum viewport width (px, default: 1920px)
+ *
+ * The value moves from $min-value at $min-viewport to $max-value at
+ * $max-viewport, so $max-value may be the smaller one.
+ *
+ * Example:
+ *   .element {
+ *     @include fluid-property(padding, 1rem, 3rem);
+ *   }
+ */
+@mixin fluid-property(
+  $property,
+  $min-value,
+  $max-value,
+  $min-viewport: $viewport-min,
+  $max-viewport: $viewport-max
+) {
+  @if math.unit($min-viewport) != 'px' or math.unit($max-viewport) != 'px' {
+    @error 'Fluid viewports take px, got #{$min-viewport} and #{$max-viewport}.';
+  }
+  @if $min-viewport == $max-viewport {
+    @error 'Fluid viewports must differ, got #{$min-viewport} twice.';
+  }
+
+  $min-value: -length($min-value, $max-value);
+  $max-value: -length($max-value, $min-value);
+  @if math.unit($min-value) != math.unit($max-value) {
+    @error 'Fluid values take one unit, got #{$min-value} and #{$max-value}: a rem bound moves with the root font size and a px bound does not.';
+  }
+  $min-px: -to-px($min-value);
+  $max-px: -to-px($max-value);
+  $slope: math.div($max-px - $min-px, $max-viewport - $min-viewport);
+  $intercept-px: $min-px - $min-viewport * $slope;
+  $intercept: $intercept-px;
+  @if math.unit($min-value) == 'rem' {
+    $intercept: math.div($intercept-px, $base-font-size * 1px) * 1rem;
+  }
+  $lower: $min-value;
+  $upper: $max-value;
+  @if $min-px > $max-px {
+    $lower: $max-value;
+    $upper: $min-value;
+  }
+
+  #{$property}: clamp($lower, $intercept + $slope * 100vw, $upper);
+}
+
+@function -length($value, $other) {
+  @if $value != 0 or not math.is-unitless($value) {
+    @return $value;
+  }
+  @if math.is-unitless($other) {
+    @return 0px;
+  }
+  @return $other * 0;
+}
+
+@function -to-px($value) {
+  @if math.unit($value) == 'rem' {
+    @return math.div($value, 1rem) * $base-font-size * 1px;
+  }
+  @if math.unit($value) == 'px' {
+    @return $value;
+  }
+  @error 'Fluid values take px or rem, got #{$value}.';
+}

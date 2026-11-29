@@ -1,0 +1,325 @@
+{
+  "kind": "component",
+  "id": "ui.dynamic-form",
+  "name": "DynamicForm",
+  "displayName": "Dynamic Form",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "forms",
+  "icon": "clipboard-list",
+  "bidi": true,
+  "description": "Config-driven form organism. Renders form fields from a FormConfig object, auto-wiring each field to a shared signal-based FormState. Supports grid layout with column spans, conditional visibility via dependsOn, validation with error display, and async submit.",
+
+  "props": [
+    {
+      "name": "fields",
+      "label": "Fields",
+      "type": "FieldConfig[]",
+      "placeholder": [
+        { "name": "name", "type": "text", "label": "Name", "required": true },
+        {
+          "name": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "textarea",
+          "label": "Message",
+          "required": true,
+          "span": "full"
+        }
+      ],
+      "description": "Editable field list. Each field maps to an input in the rendered form. Takes precedence over `config.fields`.",
+      "itemSchema": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "Unique field name — key in the submitted values."
+        },
+        "type": {
+          "type": "enum",
+          "enum": [
+            "text",
+            "email",
+            "password",
+            "number",
+            "tel",
+            "url",
+            "textarea",
+            "checkbox",
+            "toggle"
+          ],
+          "required": true,
+          "description": "Input type."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible label shown above the input."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Mark the field as required — auto-adds a 'X is required' validation rule."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Ghost text shown inside the empty input."
+        }
+      }
+    },
+    {
+      "name": "submitLabel",
+      "label": "Submit label",
+      "type": "string",
+      "placeholder": "Send",
+      "description": "Submit button text. Overrides config.submitLabel; defaults to 'Send'."
+    },
+    {
+      "name": "submissionsEmail",
+      "label": "Submissions email",
+      "type": "string",
+      "description": "Where submissions are delivered. When set (and no Action URL), the form auto-wires a zero-backend destination via https://formsubmit.co/<email> — no server needed. The Action URL, if set, overrides this. Example: you@example.com"
+    },
+    {
+      "name": "config",
+      "label": "Config",
+      "editor": { "tab": "settings" },
+      "type": "FormConfig | (() => FormConfig)",
+      "required": false,
+      "description": "Advanced: full form configuration object for code users. In the studio, use Fields / Submit label / Submissions email instead. `fields` overrides `config.fields` when both are set."
+    },
+    {
+      "name": "onSubmit",
+      "type": "(values: Record<string, unknown>) => void | Promise<void>",
+      "required": false,
+      "description": "Called with current values when form is submitted and valid. Optional when `action` is set — native browser submission handles delivery."
+    },
+    {
+      "name": "columns",
+      "label": "Columns",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "default": 1,
+      "description": "Number of grid columns for field layout."
+    },
+    {
+      "name": "validateOn",
+      "label": "Validate on",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["change", "blur", "submit"],
+      "default": "submit",
+      "description": "When to run validation."
+    },
+    {
+      "name": "action",
+      "label": "Action URL",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Advanced override: raw native form action URL. Takes precedence over Submissions email unless it is not a safe URL (http(s), mailto, tel or relative), in which case it is ignored and Submissions email applies. When set, the form posts via the browser after passing client-side validation (e.g. for a custom Formsubmit.co endpoint)."
+    },
+    {
+      "name": "method",
+      "label": "Method",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["GET", "POST"],
+      "default": "POST",
+      "description": "Native form method when `action` is set."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Accessible label for the form (sets aria-label). Use when no visible heading labels the form."
+    },
+    {
+      "name": "ariaLabelledBy",
+      "label": "ARIA labelled by",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "ID of an element that labels this form (sets aria-labelledby)."
+    }
+  ],
+
+  "events": ["submit"],
+  "slots": [],
+
+  "itemSchema": {
+    "FormConfig": {
+      "fields": {
+        "type": "FieldConfig[]",
+        "required": true,
+        "description": "Field definitions."
+      },
+      "submitLabel": {
+        "type": "string",
+        "default": "Send",
+        "description": "Submit button label."
+      },
+      "hiddenFields": {
+        "type": "Record<string, string>",
+        "description": "Static hidden inputs (e.g. Formsubmit.co _subject, _next, _captcha)."
+      },
+      "honeypot": {
+        "type": "boolean | string",
+        "description": "Add a honeypot spam-protection field. true → '_honey', or string for custom name. Filled value silently rejects submission."
+      }
+    },
+    "FieldConfig": {
+      "name": {
+        "type": "string",
+        "required": true,
+        "description": "Unique field name — key in form values."
+      },
+      "type": {
+        "type": "enum",
+        "enum": [
+          "text",
+          "email",
+          "password",
+          "number",
+          "tel",
+          "url",
+          "textarea",
+          "select",
+          "checkbox",
+          "radio",
+          "toggle"
+        ],
+        "required": true
+      },
+      "label": { "type": "string", "required": true },
+      "placeholder": { "type": "string" },
+      "autocomplete": {
+        "type": "string",
+        "description": "Autocomplete hint (e.g. 'name', 'email') — maps to the native HTML autocomplete attribute on <input>."
+      },
+      "required": { "type": "boolean" },
+      "disabled": { "type": "boolean" },
+      "options": {
+        "type": "array",
+        "items": { "label": "string", "value": "string" },
+        "description": "Options for select and radio fields."
+      },
+      "validation": { "type": "ValidationRule[]" },
+      "dependsOn": {
+        "type": "{ field: string; value: unknown }",
+        "description": "Show field only when the referenced field matches the given value."
+      },
+      "span": { "type": "number | 'full'", "description": "Grid column span." },
+      "helperText": { "type": "string" }
+    }
+  },
+
+  "tokens": {
+    "grid.gap": "--space-md",
+    "actions.gap": "--space-sm",
+    "actions.padding-top": "--space-sm"
+  },
+
+  "spacing": {
+    "internal": {
+      "field-to-field": { "relationship": "friends", "token": "md" },
+      "actions-padding-top": { "relationship": "close-friends", "token": "sm" }
+    }
+  },
+
+  "constraints": [
+    "All field atoms are imported and rendered imperatively — no template compilation",
+    "Each field is wrapped in FormField for label association (except radio/checkbox/toggle, which are self-labelling)",
+    "Conditional fields hidden via dependsOn are excluded from validateAll()",
+    "Grid columns set via data-columns='2|3|4' attribute; SCSS uses N-capped intrinsic-fluid formula (repeat(auto-fit, minmax(max($min-column, calc((100% - (N-1)*gap)/N)), 1fr))) so the grid renders exactly N tracks at wide container widths and collapses to fewer tracks (down to 1) as the container narrows — no viewport breakpoints, responds to container inline-size",
+    "Field spans via data-span='2|3|4' attribute are advisory: span N applies only when the auto-fit grid has ≥N tracks; at narrower widths the span silently clamps as the grid collapses",
+    "Actions row spans full grid width via grid-column: 1 / -1 and right-aligns the submit button via justify-content: flex-end",
+    "Required fields get auto-generated 'X is required' rule plus any custom validation",
+    "All CSS uses design system tokens",
+    "When `action` is set, the form posts natively via the browser; the JS submit handler always runs first to perform honeypot check, syncDomToState, and validateAll, but only calls preventDefault on validation failure, honeypot rejection, or in-flight submission",
+    "When `action` is set without `onSubmit`, the validation gate still runs — the browser only proceeds with the native POST after client-side checks pass",
+    "honeypot field is wrapped in a display:none container so browser autofill (Chrome, Safari, password managers) skips it; bots scraping the DOM still find and fill it",
+    "honeypot input has data-lpignore and data-form-type='other' as additional anti-autofill hints",
+    "honeypot rejection is silent — the form submission is blocked with no UI feedback (anti-bot)",
+    "syncDomToState() runs at submit before validateAll — captures all visible input/textarea/select DOM values into state, catching browser-autofilled values that bypassed input/change events"
+  ],
+
+  "a11y": [
+    "Native <form novalidate> element",
+    "aria-busy='true' when submitting",
+    "aria-live='polite' status region for error count announcement",
+    "Conditional fields hidden via dependsOn get aria-hidden='true' AND inert (real focus removal). This refers to dependsOn-hidden fields, NOT the hiddenFields metadata config (which renders <input type=\"hidden\"> elements that are inherently inaccessible).",
+    "All fields have associated labels via FormField or RadioGroup",
+    "Validation errors linked via aria-describedby on each atom",
+    "Submit button shows loading state during async submit",
+    "Supports ariaLabel and ariaLabelledBy props for accessible form identification"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "dynamic form",
+      "config form",
+      "json form",
+      "form builder",
+      "auto form",
+      "form generator"
+    ],
+    "avoid": [
+      "Building forms manually when a config object is available — use DynamicForm",
+      "Using DynamicForm for highly custom layouts — use Form with manual wiring",
+      "Putting validation logic in onSubmit — use validation rules in FieldConfig"
+    ],
+    "patterns": [
+      "Contact form: fields with text/email/textarea + required validation",
+      "Settings form: toggles + select + dependsOn for conditional fields",
+      "Multi-column: columns=2, span='full' for wide fields like textarea",
+      "Conditional: dependsOn: { field: 'type', value: 'business' } shows company field",
+      "Formsubmit.co export: action='https://formsubmit.co/your@email', hiddenFields={ _subject, _next, _captcha }, honeypot=true"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "contact",
+      "title": "Contact form",
+      "code": "DynamicForm({ config: { fields: [{ name: 'name', type: 'text', label: 'Name', required: true }, { name: 'email', type: 'email', label: 'Email', required: true, validation: [{ type: 'email', message: 'Invalid email' }] }, { name: 'message', type: 'textarea', label: 'Message', span: 'full' }], submitLabel: 'Send' }, columns: 2, onSubmit: console.log })",
+      "assertions": [
+        "renders 3 fields",
+        "email field validates on submit",
+        "message spans full width",
+        "submit button labeled 'Send'"
+      ]
+    },
+    {
+      "id": "conditional",
+      "title": "Conditional field",
+      "code": "DynamicForm({ config: { fields: [{ name: 'type', type: 'select', label: 'Type', options: [{ label: 'Personal', value: 'personal' }, { label: 'Business', value: 'business' }] }, { name: 'company', type: 'text', label: 'Company', dependsOn: { field: 'type', value: 'business' } }] }, onSubmit: console.log })",
+      "assertions": [
+        "company field hidden initially",
+        "company appears when type=business",
+        "hidden field excluded from validation"
+      ]
+    },
+    {
+      "id": "formsubmit",
+      "title": "Formsubmit.co contact form (zero backend)",
+      "code": "DynamicForm({ config: { fields: [{ name: 'name', type: 'text', label: 'Name', required: true }, { name: 'email', type: 'email', label: 'Email', required: true }, { name: 'message', type: 'textarea', label: 'Message', required: true, span: 'full' }], submitLabel: 'Send', hiddenFields: { _subject: 'New contact', _next: 'https://example.com/thanks', _captcha: 'false' }, honeypot: true }, columns: 2, action: 'https://formsubmit.co/owner@example.com' })",
+      "assertions": [
+        "form has action=formsubmit.co",
+        "hidden inputs rendered for _subject/_next/_captcha",
+        "honeypot _honey field wrapped in display:none container",
+        "validation runs before native submission",
+        "filled honeypot silently rejects"
+      ]
+    }
+  ],
+
+  "designGuidance": {
+    "surface": "No surface styling on the form itself — child atoms provide all visual feedback.",
+    "depth": "None — transparent container.",
+    "borders": "None.",
+    "interactivity": "Submit button uses Button solid/primary variant with loading state during async submit. data-submitting on form reduces opacity and blocks pointer events.",
+    "bestPractices": "Use DynamicForm for AI-generated or config-driven forms. Use columns for side-by-side layout. Use span='full' for fields that need full width (textarea, long text). Use dependsOn for conditional visibility. Always set required on mandatory fields — auto-generates the 'X is required' validation rule."
+  }
+}

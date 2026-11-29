@@ -1,0 +1,154 @@
+/// Navbar menu contents — list, items, links, actions
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use 'navbar-layout';
+
+// ============================================
+// Menu contents
+// ============================================
+
+.ui-navbar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs); // Lovers — stacked list items
+  margin: 0;
+  // Self-contained reset: the list must never render <li> markers or the
+  // default list indent, regardless of whether the host app ships a global
+  // list reset. Without this the nav leaks disc bullets in apps that don't.
+  padding: 0;
+  list-style: none;
+}
+
+// Visible by default; the mobile staggered entrance is layered on below
+// so desktop never inherits the opacity:0 baseline.
+.ui-navbar-item {
+  opacity: 1;
+  translate: 0 0;
+}
+
+// Scoped to mobile layout so desktop items are unaffected.
+@include navbar-layout.mobile {
+  .ui-navbar-item {
+    @include a11y.motion-safe {
+      opacity: 0;
+      // Slide from the trailing edge — same direction as the drawer.
+      translate: var(--motion-distance-subtle) 0;
+      transition:
+        opacity var(--motion-duration-normal) var(--motion-easing-entrance),
+        translate var(--motion-duration-normal) var(--motion-easing-entrance);
+      // Base delay lets the drawer settle before items start appearing.
+      // Each li picks up its stagger index from inline --_i.
+      transition-delay: calc(
+        var(--motion-duration-normal) + var(--_i, 0) *
+          var(--motion-duration-fast) / 2
+      );
+    }
+    @include a11y.motion-reduced {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  .ui-navbar-menu:is(:popover-open, :target) .ui-navbar-item {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  // Full-width rows with a leading accent bar on active — premium drawer
+  // pattern. Hover uses state-background so both light/dark read correctly.
+  .ui-navbar-link {
+    position: relative;
+    justify-content: flex-start;
+    inline-size: 100%;
+    min-block-size: var(--control-min-touch);
+    padding-inline-start: var(--space-md);
+    padding-inline-end: var(--space-md);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--_navbar-drawer-link-ls);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 50%;
+      translate: 0 -50%;
+      inline-size: var(--border-width-medium);
+      block-size: 0;
+      border-radius: var(--radius-pill);
+      background-color: var(--color-primary);
+      @include a11y.motion-safe {
+        transition: block-size var(--motion-duration-fast)
+          var(--motion-easing-standard);
+      }
+    }
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: none;
+      @include a11y.state-background(hover, var(--color-text));
+    }
+    &[data-current='page'],
+    &.router-link-active {
+      color: var(--color-primary);
+      font-weight: var(--font-weight-semibold);
+
+      &::before {
+        block-size: 1.5rem;
+      }
+    }
+
+    @include a11y.forced-colors {
+      &::before {
+        background-color: Highlight;
+      }
+    }
+  }
+}
+
+// Compound selector (specificity 0,2,0) outranks the shared .ui-nav-link
+// underline/primary-color rule regardless of stylesheet load order.
+.ui-navbar .ui-navbar-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-min-touch);
+  padding-inline: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text);
+  white-space: nowrap;
+  @include a11y.touch-optimize;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-text);
+  }
+
+  &:active {
+    @include a11y.state-background(pressed, var(--color-text));
+  }
+
+  &.router-link-active {
+    color: var(--color-primary);
+  }
+
+  // Placeholder items (`disabled: true`): dimmed, no pointer response, so
+  // neither the desktop slide-underline nor the drawer hover wash can fire.
+  @include a11y.state-disabled;
+
+  &[aria-disabled='true'] {
+    @include a11y.forced-colors {
+      color: GrayText;
+    }
+  }
+}
+
+.ui-navbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md); // Friends — related but distinct buttons
+}

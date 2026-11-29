@@ -1,0 +1,54 @@
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-nav-link {
+  // Overridable base/hover/active colors — sections can set these to inherit
+  // contextual colors (e.g. --color-text-muted in footer, --color-text in contact)
+  --_nav-color: var(--color-primary);
+  --_nav-color-hover: var(--color-primary-hover);
+  --_nav-color-active: var(--color-primary-active);
+
+  color: var(--_nav-color);
+  text-decoration: underline;
+  text-decoration-color: var(--_nav-color);
+  text-decoration-thickness: var(--border-width-hairline);
+  text-underline-offset: 0.15em;
+  text-decoration-skip-ink: auto;
+
+  // Allow utility classes to opt out of underline (e.g. card NavLinks)
+  &.u-no-underline {
+    text-decoration: none;
+  }
+
+  &:hover {
+    color: var(--_nav-color-hover);
+    text-decoration: none;
+  }
+
+  &:active {
+    color: var(--_nav-color-active);
+  }
+
+  &:focus-visible {
+    color: var(--_nav-color-hover);
+    @include a11y.focus-ring;
+  }
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color),
+      text-decoration-color var(--motion-duration-normal)
+        var(--motion-easing-standard);
+  }
+
+  @include a11y.forced-colors {
+    color: LinkText;
+    text-decoration-color: LinkText;
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+      color: LinkText;
+      text-decoration: underline;
+    }
+  }
+}

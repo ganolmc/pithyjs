@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "paths": {
+      "@pithyjs/compiler/*": ["./src/*"],
+      "@pithyjs/core/*": ["../core/src/*"],
+      "@pithyjs/vite-plugin/*": ["../vite/src/*"]
+    },
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "types"]
+}

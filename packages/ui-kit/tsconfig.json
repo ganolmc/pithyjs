@@ -1,0 +1,36 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@pithyjs/core": ["../core/src/index.ts"],
+      "@pithyjs/core/*": ["../core/src/*"],
+      "@pithyjs/signals": ["../signals/src/index.ts"],
+      "@pithyjs/signals/*": ["../signals/src/*"],
+      "@pithyjs/compiler": ["../compiler/src/index.ts"],
+      "@pithyjs/router": ["../router/src/index.ts"],
+      "@pithyjs/router/*": ["../router/src/*"],
+      "@pithyjs/shared": ["../shared/src/index.ts"],
+      "@pithyjs/shared/*": ["../shared/src/*"],
+      "@pithyjs/design-system": ["../design-system/src/index.ts"],
+      "@pithyjs/design-system/*": ["../design-system/src/*"]
+    },
+    "types": ["vite/client"],
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.json"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../signals" },
+    { "path": "../compiler" },
+    { "path": "../router" },
+    { "path": "../shared" },
+    { "path": "../design-system" }
+  ]
+}

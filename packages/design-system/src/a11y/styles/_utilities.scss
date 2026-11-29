@@ -1,0 +1,181 @@
+/// A11y Utility Classes
+/// Generated accessibility utility classes using SCSS loops
+///
+/// @group a11y
+
+@use 'sass:map';
+@use 'sass:list';
+@use 'mixins' as *;
+@use 'tokens' as *;
+
+// ============================================
+// Configuration Maps
+// ============================================
+
+/// Control sizes to generate
+$_control-sizes: (sm, md, lg);
+
+/// A11y presets
+$_presets: (default, strict, compact);
+
+/// State classes
+/// NOTE: For proper a11y, also add `disabled` attribute to buttons/inputs
+/// or `tabindex="-1"` and `aria-disabled="true"` to other elements.
+/// CSS alone cannot prevent keyboard focus - use `inert` attribute when possible.
+$_states: (
+  'disabled': (
+    opacity: var(--state-disabled-opacity),
+    cursor: not-allowed,
+    pointer-events: none,
+  ),
+  'disabled-surface': (
+    opacity: var(--state-disabled-surface-opacity),
+    pointer-events: none,
+  ),
+);
+
+// Beats equal-specificity display overrides in components.
+[hidden] {
+  display: none !important;
+}
+
+// ============================================
+// Screen Reader Utilities
+// ============================================
+
+.u-sr-only {
+  @include visually-hidden;
+}
+
+.u-sr-only-focusable {
+  @include visually-hidden;
+
+  &:focus,
+  &:focus-visible {
+    @include visually-hidden-undo;
+  }
+}
+
+.u-skip-link {
+  @include skip-link;
+}
+
+// ============================================
+// Focus Ring Utilities (Generated)
+// ============================================
+
+.u-focus-ring {
+  @include focus-ring-visible;
+}
+
+.u-focus-ring-always {
+  &:focus {
+    @include focus-ring;
+  }
+}
+
+.u-focus-ring-inset {
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+}
+
+.u-focus-none {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// ============================================
+// Control Size Utilities (Generated)
+// ============================================
+
+@each $size in $_control-sizes {
+  .u-control-#{$size} {
+    @include control-size($size);
+  }
+}
+
+.u-control {
+  @include control-size-dynamic;
+}
+
+.u-touch-target {
+  @include touch-target;
+}
+
+// ============================================
+// State Utilities (Generated)
+// ============================================
+
+@each $name, $props in $_states {
+  .u-is-#{$name} {
+    @each $prop, $value in $props {
+      #{$prop}: #{$value};
+    }
+
+    // Remove focus ring from disabled elements
+    // (in case element receives keyboard focus without proper tabindex="-1")
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+  }
+}
+
+// ============================================
+// Motion Utilities
+// ============================================
+
+.u-motion-safe {
+  @include motion-reduced {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.u-motion-none {
+  animation: none !important;
+  transition: none !important;
+}
+
+// ============================================
+// High Contrast Utilities
+// ============================================
+
+.u-forced-colors-visible {
+  @include forced-colors-visible;
+}
+
+// ============================================
+// Interactive Element Base
+// ============================================
+
+.u-interactive {
+  @include control-size-dynamic;
+  @include focus-ring-visible;
+  @include interactive-states(var(--color-primary, currentColor));
+  @include safe-transition(background-color, opacity);
+}
+
+// ============================================
+// Preset Data Attributes (Generated)
+// ============================================
+
+@each $preset in $_presets {
+  [data-a11y-preset='#{$preset}'] {
+    @if $preset == 'default' {
+      @include preset-default;
+    } @else if $preset == 'strict' {
+      @include preset-strict;
+    } @else if $preset == 'compact' {
+      @include preset-compact;
+    }
+  }
+}
+
+[data-a11y-focus='always'] {
+  --a11y-focus-visible-always: 1;
+}

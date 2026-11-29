@@ -1,0 +1,116 @@
+/// Shared SCSS tokens for UI Kit components.
+/// Single source of truth for color scheme lists, fluid layout constraints,
+/// and content measures.
+///
+/// @group shared
+
+$semantic-colors: (
+  primary,
+  secondary,
+  tertiary,
+  success,
+  info,
+  warning,
+  danger
+) !default;
+$control-sizes: (sm, md, lg) !default;
+
+// -- Control font-size map ----------------------------------------------------
+// Controls use one font-size step below the control size for compact text.
+$control-font-sizes: (
+  sm: var(--font-size-xs),
+  md: var(--font-size-sm),
+  lg: var(--font-size-body),
+) !default;
+
+// -- Control icon-size map ----------------------------------------------------
+// Icons inside controls scale with the control size.
+$control-icon-sizes: (
+  sm: var(--icon-size-xs),
+  md: var(--icon-size-sm),
+  lg: var(--icon-size-md),
+) !default;
+
+// -- Control indicator size map -----------------------------------------------
+// Visual indicators rendered inline with control labels (checkbox box, radio
+// dot, toggle thumb). Derived from font-size tokens so indicators scale
+// proportionally when the site builder theme changes typography — slightly
+// smaller than --icon-size-* so the indicator reads as part of the text run.
+$control-indicator-sizes: (
+  sm: calc(var(--font-size-xs) * 1.25),
+  md: calc(var(--font-size-sm) * 1.25),
+  lg: calc(var(--font-size-body) * 1.25),
+) !default;
+
+// -- Control inline-button size map -------------------------------------------
+// Interactive buttons inside form controls (clear ×, password toggle) need
+// a visible hit area slightly larger than the icon itself. The invisible 44×44
+// touch target (in the form-inline-button mixin) handles WCAG 2.5.8 AAA.
+$control-btn-sizes: (
+  sm: 1.25rem,
+  md: 1.5rem,
+  lg: 1.75rem,
+) !default;
+
+// -- Label letter-spacing -----------------------------------------------------
+// Slight positive tracking for compact label text (badges, tags) at small sizes.
+// Sits between the design-system "normal" (0) and "wide" (0.025em) scale steps;
+// --body-letter-spacing (0.02em) is too wide for single-word badge labels.
+$label-letter-spacing: 0.01em !default;
+
+// -- Checked-glow shadow opacity ----------------------------------------------
+// When a form control (checkbox, radio, toggle) is checked, the box-shadow is
+// tinted with the accent color at this opacity. Kept as a SCSS variable so all
+// form atoms share a single source of truth; the value is baked into the
+// `color-mix()` call at build time.
+$checked-glow-opacity: 45% !default;
+
+// -- Spinner layout -----------------------------------------------------------
+// Inset for the loading spinner ring inside square indicators (checkbox, radio).
+// Toggle uses explicit sizing instead because its pill-shaped track would create
+// an oval with a percentage inset.
+$spinner-inset: 15% !default;
+
+// Opacity for the spinner's reduced-motion fallback (full ring, dimmed).
+// Shared across all form atoms that render a loading spinner.
+$spinner-reduced-opacity: 0.5 !default;
+
+// -- Ghost dot preview --------------------------------------------------------
+// When hovering an unchecked radio, a faint ghost of the inner dot appears to
+// preview what the checked state will look like. These tokens control its
+// opacity and scale. Kept here so all radio-like controls share the same
+// preview affordance values.
+$ghost-dot-opacity: 0.25 !default;
+$ghost-dot-scale: 0.6 !default;
+
+// -- Focus ring offset --------------------------------------------------------
+// Offset between the control indicator border and the focus ring. Shared across
+// form atoms that render a custom focus ring via borders.ring().
+$focus-ring-offset: 2px !default;
+
+// -- Disabled desaturation ----------------------------------------------------
+// Disabled form controls are dimmed (via --state-disabled-opacity) *and*
+// desaturated so colors look properly deactivated, not just transparent.
+$disabled-saturation: 0.4 !default;
+
+// -- Form control placeholder opacity -----------------------------------------
+// Placeholder text is subtler than input text — shared across Input, Select, etc.
+$placeholder-opacity: 0.8 !default;
+
+// -- Scrollbar thumb width ----------------------------------------------------
+// Thin scrollbar for scrollable form controls (Textarea, Select listbox).
+// Derived from spacing tokens so scrollbar sizing stays design-system driven.
+$scrollbar-thumb-size: calc(var(--space-sm) * 0.75) !default;
+
+// -- Fluid layout constraints -------------------------------------------------
+// Children use `flex: 1 1 $min-column` so they wrap naturally when the
+// container can no longer fit two columns — no @container breakpoints needed.
+$min-column: 18rem !default; // Min inline-size for a content column (text, info, cards)
+$min-column-wide: 24rem !default; // Min inline-size for wide content (forms with field rows)
+
+// -- Content measure constraints ----------------------------------------------
+$measure-content: 48rem !default; // Max inline-size for centered content blocks
+$measure-text: 60ch !default; // Max inline-size for readable text lines
+$measure-half: 24rem !default; // Max inline-size for a "half-column" block (see fluid-center mixin)
+$measure-tooltip: 16rem !default; // Max inline-size for a tooltip / hint bubble
+$card-media-max-block: 18rem !default; // Max block-size for card media so it never dominates a wide card

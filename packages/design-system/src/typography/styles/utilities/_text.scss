@@ -1,0 +1,597 @@
+/**
+ * PithyJS Typography - Utilities
+ *
+ * Utility classes for common typography patterns and overrides.
+ * All utilities use the `u-` prefix for consistency with the design system.
+ *
+ * Usage:
+ *   <p class="u-text-large">Large body text</p>
+ *   <div class="u-font-mono">Monospace text</div>
+ */
+
+@use 'sass:list';
+@use 'sass:map';
+@use '../../_generated/tokens' as tokens;
+@use '../../../a11y/styles/mixins' as a11y;
+
+/* ============================================
+   FONT FAMILY UTILITIES
+   ============================================ */
+
+@each $name in tokens.$font-family-keys {
+  .u-font-#{$name} {
+    font-family: var(--font-family-#{$name});
+  }
+}
+
+/* ============================================
+   FONT SIZE UTILITIES
+
+   All sizes use CSS variables for fluid typography support.
+   The --font-size-* variables are set by the TypographyManager
+   and scale with viewport width when fluid mode is enabled.
+   ============================================ */
+
+// Font sizes use CSS variables for fluid support - can't use static generated values
+$font-size-config: (
+  'xs': (
+    var(--font-size-xs),
+    var(--line-height-xs, 1.5),
+  ),
+  'sm': (
+    var(--font-size-sm),
+    var(--line-height-sm, 1.5),
+  ),
+  'base': (
+    var(--font-size-body),
+    var(--line-height-body, 1.5),
+  ),
+  'lg': (
+    var(--font-size-lg),
+    var(--line-height-lg, 1.5),
+  ),
+  'xl': (
+    var(--font-size-xl),
+    var(--line-height-xl, 1.4),
+  ),
+  '2xl': (
+    var(--font-size-2xl),
+    var(--line-height-2xl, 1.35),
+  ),
+  '3xl': (
+    var(--font-size-3xl, 1.875rem),
+    var(--line-height-3xl, 1.3),
+  ),
+  '4xl': (
+    var(--font-size-4xl, 2.25rem),
+    var(--line-height-4xl, 1.25),
+  ),
+);
+
+@each $name, $props in $font-size-config {
+  .u-text-#{$name} {
+    font-size: list.nth($props, 1);
+    line-height: list.nth($props, 2);
+  }
+}
+
+/* ============================================
+   FONT WEIGHT UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $weight in tokens.$font-weights {
+  .u-font-#{$name} {
+    font-weight: $weight;
+  }
+}
+
+/* ============================================
+   LINE HEIGHT UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $height in tokens.$line-heights {
+  .u-leading-#{$name} {
+    line-height: $height;
+  }
+}
+
+/* ============================================
+   LETTER SPACING UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $spacing in tokens.$letter-spacings {
+  .u-tracking-#{$name} {
+    letter-spacing: $spacing;
+  }
+}
+
+/* ============================================
+   TEXT ALIGNMENT UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $align in tokens.$text-align-keys {
+  .u-text-#{$align} {
+    text-align: #{$align};
+  }
+}
+
+/* ============================================
+   TEXT TRANSFORM UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $value in tokens.$text-transforms {
+  .u-#{$name} {
+    text-transform: $value;
+  }
+}
+
+/* ============================================
+   TEXT DECORATION UTILITIES
+   ============================================ */
+
+.u-underline {
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625em;
+  text-underline-offset: 0.125em;
+}
+
+.u-line-through {
+  text-decoration: line-through;
+}
+
+.u-no-underline {
+  text-decoration: none;
+}
+
+/* ============================================
+   TEXT WRAP UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $value in tokens.$text-wraps {
+  .u-text-#{$name} {
+    text-wrap: $value;
+    @if $name == 'nowrap' {
+      white-space: nowrap;
+    }
+  }
+}
+
+/* ============================================
+   TRUNCATION UTILITIES
+   ============================================ */
+
+.u-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================
+   LINE CLAMP UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $value in tokens.$line-clamps {
+  .u-line-clamp-#{$name} {
+    display: -webkit-box;
+    -webkit-line-clamp: $value;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* ============================================
+   WHITESPACE UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $value in tokens.$whitespaces {
+  .u-whitespace-#{$name} {
+    white-space: $value;
+  }
+}
+
+/* ============================================
+   WORD BREAK UTILITIES
+   ============================================ */
+
+.u-break-normal {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.u-break-words {
+  overflow-wrap: break-word;
+}
+
+.u-break-all {
+  word-break: break-all;
+}
+
+/* ============================================
+   VERTICAL ALIGNMENT UTILITIES
+   Uses generated tokens from tokens.json
+   ============================================ */
+
+@each $name, $value in tokens.$vertical-aligns {
+  .u-align-#{$name} {
+    vertical-align: $value;
+  }
+}
+
+/* ============================================
+   PROSE UTILITIES
+   ============================================ */
+
+/**
+ * .u-prose - For long-form content (articles, blog posts, documentation)
+ * Provides optimal reading experience with proper spacing and hierarchy.
+ *
+ * WHY THE RHYTHM IS IN `em` AND NOT `--space-*` TOKENS — do not "fix" this:
+ * every rhythm value is relative to the prose container's OWN font-size, so
+ * `.u-prose-sm` / `-lg` / `-xl` get proportionally tighter/looser spacing for
+ * free. A rem- or token-based scale would hold the rhythm fixed while the type
+ * grew, flattening the vertical proportions at the larger measures. Colors,
+ * borders, radii, weights and the mono family DO use design tokens — only the
+ * rhythm (and the two relative type sizes) is em-based. This is also why
+ * `packages/design-system/**` sits outside stylelint's tokens-only override:
+ * see `stylelint.config.mjs`, whose only `overrides` entry targets
+ * `packages/ui-kit/**`.
+ *
+ * SPECIFICITY: every descendant selector is wrapped in `:where()`, so a rule
+ * costs no more than the `.u-prose` class itself — a component's own rule
+ * always wins on any property it actually declares.
+ *
+ * BLEED: specificity alone is NOT enough, because prose also sets properties a
+ * component never declares (border, radius, block margin, overflow). Browser
+ * verification caught exactly that: a nested `<CodeBlock>`'s `<pre>` picked up
+ * prose's hairline border, radius and 1.5em block margin on top of its own
+ * chrome. So BOTH mechanisms are load-bearing: `:where()` for the properties a
+ * component does declare, and `$_prose-exclude` for the ones it does not.
+ * Do not "simplify" either away.
+ *
+ * Read `$_prose-exclude` carefully before touching it — each of its three
+ * shapes fixes a distinct real defect (see the comment on the variable).
+ *
+ * MIRROR: apps consuming utilities through `virtual:pithy-design-system` get
+ * these rules from the JIT generator, not from this file. Keep the two in
+ * sync — `packages/vitePlugins/src/designSystemPlugin/patterns/typography.ts`
+ * (the `prose` pattern).
+ */
+
+/// Subtrees prose keeps its hands off: anything marked `.u-not-prose`, plus any
+/// nested ui-kit component ROOT and its internals — a component owns its own
+/// box. Prose's own `.ui-prose` hook is exempted; it IS the prose root.
+///
+/// Five shapes, each closing a distinct defect. Do not collapse them:
+///
+/// 1. ANCHORED with a leading `.u-prose ` — EVERY term, including the
+///    `.u-not-prose` ones. The terms must only match inside prose. Unanchored,
+///    `[class^="ui-"] *` also matches when a ui-kit component is an ANCESTOR of
+///    the prose root, so `<Card><Prose>` silently rendered COMPLETELY unstyled;
+///    unanchored, `.u-not-prose *` did the same to any `<Prose>` rendered
+///    anywhere inside a `.u-not-prose` region (a shared layout that knows
+///    nothing about the marker) — all 30+ rules failed silently.
+/// 2. Both a BARE term and a `*` term — the descendant term alone never covered
+///    the component's own root element, so e.g. `<a class="ui-nav-link">` inside
+///    prose still picked up prose's underline offset/thickness and focus ring.
+/// 3. PREFIX-anchored attribute match (`^="ui-"` / `*=" ui-"`) rather than
+///    `*="ui-"` — an unanchored substring also matches `my-gui-panel`,
+///    `build-ui-x`, `aqui-*` … and silently excluded them from prose.
+/// 4. `:not(:has(.u-prose))` on the DESCENDANT terms only — a component that
+///    hosts a nested `<Prose>` must not exclude that prose's own content.
+///    Without it, `<Prose><Tabs><Prose>` matched `.u-prose [class^="ui-"] *`
+///    through the OUTER root (`:not(.ui-prose)` spares the component root's own
+///    match, not an ancestor component's `*` term) and the inner document lost
+///    every element rule. The component ROOT terms stay unguarded: a nested
+///    component root always owns its own box, prose inside it or not.
+/// 5. Depth: `:has()` looks all the way down, so a component nested inside that
+///    inner prose (`<Prose><Tabs><Prose><CodeBlock>`) still excludes its own
+///    internals — the CodeBlock hosts no prose. The one accepted bleed is raw
+///    markup that is a SIBLING of a nested prose inside the same component: it
+///    is no longer excluded. Prose's rules are `:where()`-wrapped, so only
+///    properties the component never declares (block margins) can reach it.
+///
+/// Covered by `packages/ui-kit/tests/prose-selectors.test.ts`, which asserts
+/// these semantics against real DOM shapes and pins this exact string in both
+/// this file and the JIT mirror.
+$_prose-exclude: '.u-prose .u-not-prose, .u-prose .u-not-prose *, .u-prose [class^="ui-"]:not(.ui-prose), .u-prose [class*=" ui-"]:not(.ui-prose), .u-prose [class^="ui-"]:not(.ui-prose):not(:has(.u-prose)) *, .u-prose [class*=" ui-"]:not(.ui-prose):not(:has(.u-prose)) *';
+
+/// Emit a prose descendant rule at zero added specificity, excluding the
+/// subtrees above. Private to this module.
+@mixin _prose-el($selector) {
+  & :where(#{$selector}):not(:where(#{$_prose-exclude})) {
+    @content;
+  }
+}
+
+.u-prose {
+  max-inline-size: 65ch;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  // Deliberately NO `color` here: prose INHERITS its text colour from context,
+  // as it always has. Forcing `--color-text` would silently break every
+  // existing `.u-prose` block sitting on an inverted or tinted surface.
+
+  // --- Vertical rhythm ------------------------------------------------
+  @include _prose-el('h1') {
+    margin-block-start: 0;
+    margin-block-end: 0.75em;
+  }
+
+  @include _prose-el('h2') {
+    margin-block-start: 1.5em;
+    margin-block-end: 0.75em;
+  }
+
+  @include _prose-el('h3') {
+    margin-block-start: 1.25em;
+    margin-block-end: 0.5em;
+  }
+
+  @include _prose-el('h4, h5, h6') {
+    margin-block-start: 1em;
+    margin-block-end: 0.5em;
+  }
+
+  @include _prose-el('p') {
+    margin-block-end: 1.25em;
+  }
+
+  @include _prose-el('ul, ol') {
+    margin-block-end: 1.25em;
+    padding-inline-start: 1.5em;
+  }
+
+  @include _prose-el('li') {
+    margin-block-end: 0.5em;
+  }
+
+  // A nested list belongs to its parent item — full block spacing here would
+  // double the gap and visually detach the sub-list from its own bullet.
+  @include _prose-el('li > ul, li > ol') {
+    margin-block: 0.5em;
+  }
+
+  @include _prose-el('hr') {
+    margin-block: 2.5em;
+    border: 0;
+    border-block-start: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-divider);
+  }
+
+  // --- Inline ---------------------------------------------------------
+  @include _prose-el('a') {
+    @include a11y.link-underline(
+      var(--color-primary),
+      var(--color-primary-hover)
+    );
+
+    // `link-underline` ends in `focus-ring`, which draws the indicator as a
+    // box-shadow over a literal `outline: none`. Forced-colors drops the
+    // box-shadow and does NOT restore the suppressed outline, so the link would
+    // have no visible focus indicator at all (WCAG 2.4.7). The global
+    // `a:focus-visible` outline in `typography/styles/base/_elements.scss`
+    // cannot cover it either: this rule is (0,2,0) and outranks it (0,1,1).
+    &:focus-visible {
+      @include a11y.forced-colors {
+        outline: var(--focus-ring-width) solid Highlight;
+        outline-offset: var(--focus-ring-offset);
+      }
+    }
+  }
+
+  @include _prose-el('strong, b') {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @include _prose-el('em, i') {
+    font-style: italic;
+  }
+
+  // Inline code. The --inline-code-* tokens are themselves em-based, so the
+  // chrome tracks the surrounding text at every prose size.
+  @include _prose-el('code') {
+    font-family: var(--font-family-mono);
+    font-size: var(--inline-code-font-size);
+    padding-block: var(--inline-code-padding-block);
+    padding-inline: var(--inline-code-padding-inline);
+    margin-inline: var(--inline-code-margin-inline);
+    background-color: var(--color-surface-variant);
+    border: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-border);
+    border-radius: var(--radius-xs);
+    overflow-wrap: break-word;
+  }
+
+  // A code *block* already owns its chrome — never double it up. This is also
+  // what keeps a nested <CodeBlock> from growing an inline-code border inside
+  // its own <pre>.
+  @include _prose-el('pre code') {
+    padding: 0;
+    margin-inline: 0;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+
+  // --- Blocks ---------------------------------------------------------
+  @include _prose-el('pre') {
+    margin-block: 1.5em;
+    padding-block: 1em;
+    padding-inline: 1.25em;
+    font-family: var(--font-family-mono);
+    font-size: 0.875em;
+    background-color: var(--color-surface-variant);
+    border: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-border);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+  }
+
+  @include _prose-el('blockquote') {
+    margin-block: 1.5em;
+    margin-inline: 0;
+    padding-block: 0.25em;
+    padding-inline-start: 1.25em;
+    border-inline-start: var(--border-width-medium) var(--border-style-solid)
+      var(--color-primary);
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  @include _prose-el('blockquote > :last-child') {
+    margin-block-end: 0;
+  }
+
+  @include _prose-el('img, video') {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin-block: 1.5em;
+    border-radius: var(--radius-md);
+  }
+
+  @include _prose-el('figure') {
+    margin-block: 1.5em;
+    margin-inline: 0;
+  }
+
+  // The figure already carries the block spacing — the media inside it must not
+  // add a second gap.
+  @include _prose-el('figure > img, figure > video') {
+    margin-block: 0;
+  }
+
+  @include _prose-el('figcaption') {
+    margin-block-start: 0.75em;
+    font-size: 0.875em;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  // --- Tables ---------------------------------------------------------
+  @include _prose-el('table') {
+    inline-size: 100%;
+    margin-block: 1.5em;
+    border-collapse: collapse;
+  }
+
+  @include _prose-el('caption') {
+    margin-block-end: 0.5em;
+    color: var(--color-text-muted);
+    font-size: 0.875em;
+    text-align: start;
+  }
+
+  @include _prose-el('th, td') {
+    padding-block: 0.5em;
+    padding-inline: 0.75em;
+    border-block-end: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  @include _prose-el('thead th') {
+    border-block-end: var(--border-width-thin) var(--border-style-solid)
+      var(--color-border);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // The table's own block margin closes the group — a trailing cell rule would
+  // read as a stray line under it.
+  @include _prose-el('tbody tr:last-child > *') {
+    border-block-end: 0;
+  }
+
+  // --- Description lists ----------------------------------------------
+  @include _prose-el('dl') {
+    margin-block-end: 1.25em;
+  }
+
+  @include _prose-el('dt') {
+    margin-block-start: 1em;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @include _prose-el('dd') {
+    margin-block-start: 0.25em;
+    margin-inline-start: 1.5em;
+    color: var(--color-text-muted);
+  }
+
+  // --- Container edges (MUST STAY LAST) --------------------------------
+  // The container's own box owns the outer spacing; the first/last flow child
+  // must not add to it.
+  //
+  // Not routed through `_prose-el` (that mixin emits a DESCENDANT selector;
+  // these must stay direct-child), so the opt-out is applied by hand.
+  //
+  // ORDER IS LOAD-BEARING. These are (0,1,0) — `:where()` contributes 0 and
+  // `:not(:where(…))` inherits 0 — and so is every `_prose-el` rule above, so
+  // the LATER rule wins. Placed before them (as they were), a leading `<pre>`,
+  // `<blockquote>`, `<figure>`, `<img>` or `<table>` had its `margin-block`
+  // re-applied by its own element rule and sat with a top gap instead of flush,
+  // contradicting both this comment and the PIDL `spacing.container-edges`
+  // contract. Only `<p>`/lists/headings — declared before the reset — worked.
+  > :where(:first-child):not(:where(.u-not-prose)) {
+    margin-block-start: 0;
+  }
+
+  > :where(:last-child):not(:where(.u-not-prose)) {
+    margin-block-end: 0;
+  }
+}
+
+// Prose size variants - driven by generated tokens
+@each $name, $props in tokens.$prose-sizes {
+  .u-prose-#{$name} {
+    font-size: map.get($props, font-size);
+    max-inline-size: map.get($props, max-width);
+  }
+}
+
+/* ============================================
+   DISPLAY UTILITIES
+   ============================================ */
+
+// Display size variants - driven by generated tokens
+@each $num, $props in tokens.$display-sizes {
+  .u-display-#{$num} {
+    font-size: map.get($props, font-size);
+    line-height: map.get($props, line-height);
+    font-weight: map.get($props, font-weight);
+    letter-spacing: map.get($props, letter-spacing);
+  }
+}
+
+/* ============================================
+   UTILITY COMBINATIONS
+   ============================================ */
+
+.u-text-muted {
+  opacity: 0.7;
+}
+
+.u-text-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.u-antialiased {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.u-subpixel-antialiased {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}

@@ -1,0 +1,245 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.spacing.scss-tokens",
+///   "title": "Spacing SCSS Tokens",
+///   "category": "feature"
+/// }
+
+@use 'sass:map';
+@use 'sass:string';
+
+// Import generated token values (single source of truth: tokens.json)
+@use '../_generated/tokens' as gen;
+
+// =============================================================================
+// SPACING TOKENS
+// Container-driven fluid spacing system with density control
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Configuration Maps (from generated)
+// -----------------------------------------------------------------------------
+
+/// Default spacing scale values (in rem)
+/// Used as fallbacks when CSS variables are not available
+$spacing-defaults: gen.$spacing-defaults !default;
+
+/// Density ratio presets
+$density-ratios: gen.$density-ratios !default;
+
+/// Fluid token components (base, min, max, fluid per level)
+$spacing-fluid: gen.$spacing-fluid !default;
+
+/// Semantic spacing mappings
+$spacing-semantics: gen.$spacing-semantics !default;
+
+// -----------------------------------------------------------------------------
+// Spacing Function (Primary API)
+// -----------------------------------------------------------------------------
+
+/// Get spacing value with fluid token preference and fallback chain
+/// @param {String} $size - Size level: xs, sm, md, lg, xl
+/// @return {String} CSS variable with fallbacks
+/// @example
+///   padding: space(md); // var(--space-md, var(--spacing-md, 1rem))
+@function space($size) {
+  $default: map.get($spacing-defaults, $size);
+
+  @if not $default {
+    @error "Unknown spacing size: #{$size}. Use xs, sm, md, lg, xl.";
+  }
+
+  // Prefer fluid token (--space-*), fall back to static (--spacing-*), then literal
+  @return var(--space-#{$size}, var(--spacing-#{$size}, #{$default}));
+}
+
+/// Get negative spacing value
+/// @param {String} $size - Size level: xs, sm, md, lg, xl
+/// @return {String} Negative CSS variable calculation
+/// @example
+///   margin-left: space-neg(sm); // calc(var(--space-sm) * -1)
+@function space-neg($size) {
+  @return calc(#{space($size)} * -1);
+}
+
+// -----------------------------------------------------------------------------
+// Semantic Spacing Functions
+// -----------------------------------------------------------------------------
+
+/// Horizontal spacing between inline elements
+/// @return {String} CSS variable
+@function space-inline() {
+  @return var(--space-inline, #{space(sm)});
+}
+
+/// Vertical spacing between block elements
+/// @return {String} CSS variable
+@function space-stack() {
+  @return var(--space-stack, #{space(md)});
+}
+
+/// Equal padding inside containers (tighter than stack per "internal ≤ external" rule)
+/// @return {String} CSS variable (single value)
+@function space-inset() {
+  @return var(--space-inset, #{space(sm)});
+}
+
+/// Compact padding (less vertical than horizontal) - 1:4 ratio for button-like padding
+/// @return {String} CSS variable (two values: vertical horizontal)
+@function space-squish() {
+  @return var(--space-squish, #{space(sm)} #{space(lg)});
+}
+
+/// Tall padding (more vertical than horizontal)
+/// @return {String} CSS variable (two values: vertical horizontal)
+@function space-stretch() {
+  @return var(--space-stretch, #{space(md)} #{space(sm)});
+}
+
+/// Grid/layout gutters
+/// @return {String} CSS variable
+@function space-gutter() {
+  @return var(--space-gutter, #{space(lg)});
+}
+
+/// Large section spacing
+/// @return {String} CSS variable
+@function space-section() {
+  @return var(--space-section, #{space(xl)});
+}
+
+// -----------------------------------------------------------------------------
+// Root Variables (CSS-only defaults)
+// -----------------------------------------------------------------------------
+
+/// Mixin to output root spacing variables
+/// Call this in :root or use the preset mixins below
+@mixin spacing-root-variables {
+  // Density control
+  --space-density-ratio: 1;
+
+  // Base tokens (backward compatible) - from generated maps
+  @each $level, $value in $spacing-defaults {
+    --spacing-#{$level}: #{$value};
+  }
+
+  // Fluid intermediate variables - from generated maps
+  @each $level, $props in $spacing-fluid {
+    --space-#{$level}-base: #{map.get($props, base)};
+    --space-#{$level}-min: #{map.get($props, min)};
+    --space-#{$level}-max: #{map.get($props, max)};
+    --space-#{$level}-fluid: #{map.get($props, fluid)};
+  }
+
+  // Final fluid tokens (PUBLIC API)
+  // All three clamp values (min, preferred, max) scale with density ratio
+  @each $level, $props in $spacing-fluid {
+    $min: map.get($props, min);
+    $base: map.get($props, base);
+    $max: map.get($props, max);
+    --space-#{$level}: clamp(
+      calc(#{$min} * var(--space-density-ratio)),
+      calc(
+        #{$base} * var(--space-density-ratio) + var(--space-#{$level}-fluid)
+      ),
+      calc(#{$max} * var(--space-density-ratio))
+    );
+  }
+
+  // Negative spacing
+  @each $level in map.keys($spacing-defaults) {
+    --space-#{$level}-neg: calc(var(--space-#{$level}) * -1);
+  }
+
+  // Semantic tokens - from generated maps
+  @each $semantic, $mapping in $spacing-semantics {
+    $h: map.get($mapping, horizontal);
+    $v: map.get($mapping, vertical);
+    @if $h == $v {
+      --space-#{$semantic}: var(--space-#{$h});
+    } @else {
+      --space-#{$semantic}: var(--space-#{$v}) var(--space-#{$h});
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Density Preset Mixins (using generated values)
+// -----------------------------------------------------------------------------
+
+/// Compact density preset (maintains 8px minimum for touch targets)
+@mixin spacing-density-compact {
+  --space-density-ratio: #{map.get($density-ratios, compact)};
+}
+
+/// Comfortable density preset (default)
+@mixin spacing-density-comfortable {
+  --space-density-ratio: #{map.get($density-ratios, comfortable)};
+}
+
+/// Spacious density preset (25% increase for marketing/landing pages)
+@mixin spacing-density-spacious {
+  --space-density-ratio: #{map.get($density-ratios, spacious)};
+}
+
+// -----------------------------------------------------------------------------
+// Container Query Fallback
+// -----------------------------------------------------------------------------
+
+/// Viewport-relative fallback for browsers without container query support
+@mixin spacing-viewport-fallback {
+  @each $level, $props in $spacing-fluid {
+    // Replace cqw with vw for fallback
+    $fluid: map.get($props, fluid);
+    // Convert to string for manipulation, then replace cqw with vw
+    $fluid-str: #{$fluid};
+    $vw-value: string.slice($fluid-str, 1, string.length($fluid-str) - 3) + vw;
+    --space-#{$level}-fluid: #{$vw-value};
+  }
+}
+
+/// Container-relative values (applied via @supports)
+@mixin spacing-container-units {
+  @each $level, $props in $spacing-fluid {
+    --space-#{$level}-fluid: #{map.get($props, fluid)};
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Combined Mixin
+// -----------------------------------------------------------------------------
+
+/// Apply all spacing tokens with comfortable density (default)
+/// @access public
+@mixin spacing-defaults {
+  @include spacing-root-variables;
+  @include spacing-viewport-fallback;
+}
+
+// -----------------------------------------------------------------------------
+// Root Application
+// -----------------------------------------------------------------------------
+
+:root {
+  @include spacing-defaults;
+}
+
+// Container query units when supported
+@supports (width: 1cqw) {
+  :root {
+    @include spacing-container-units;
+  }
+}
+
+// Preset selectors using data-spacing attribute
+[data-spacing='compact'] {
+  @include spacing-density-compact;
+}
+
+[data-spacing='comfortable'] {
+  @include spacing-density-comfortable;
+}
+
+[data-spacing='spacious'] {
+  @include spacing-density-spacious;
+}

@@ -1,0 +1,120 @@
+/// Navbar root element + skip-to-content
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/styles/glass' as glass;
+@use 'navbar-layout';
+
+// ============================================
+// Root
+// ============================================
+
+.ui-navbar {
+  // -- Component-scoped custom properties ------------------------------------
+  --_navbar-brand-dot: 0.55em;
+  --_navbar-brand-ls: -0.01em;
+  --_navbar-brand-ls-scrolled: -0.02em;
+  --_navbar-announcement-ls: 0.005em;
+  --_navbar-drawer-link-ls: -0.014em;
+  --_navbar-mask-fade: 0.75rem;
+
+  container: ui-navbar / inline-size;
+  contain: layout paint;
+  position: relative;
+  display: block;
+  inline-size: 100%;
+
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  // Prevents layout shift on hydration.
+  min-block-size: calc(
+    var(--control-padding-y-md) * 2 + var(--control-min-touch)
+  );
+
+  background-color: var(--color-surface);
+  border-block-end: var(--border-width-hairline) solid transparent;
+
+  @include a11y.motion-safe {
+    transition:
+      background-color var(--motion-duration-normal)
+        var(--motion-easing-standard),
+      border-block-end-color var(--motion-duration-normal)
+        var(--motion-easing-standard),
+      box-shadow var(--motion-duration-normal) var(--motion-easing-standard),
+      backdrop-filter var(--motion-duration-normal)
+        var(--motion-easing-standard),
+      min-block-size var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  &[data-density='compact'] {
+    min-block-size: calc(
+      var(--control-padding-y-sm) * 2 + var(--control-min-touch)
+    );
+  }
+
+  &[data-sticky='true'] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+  }
+
+  &[data-transparent='true'] {
+    background-color: transparent;
+  }
+
+  // Both variants converge on a tinted, blurred, hair-bordered surface once scrolled.
+  // The inset 1px highlight seals the frosted surface — the "Linear/Vercel" effect.
+  &[data-scrolled='true'] {
+    @include glass.glass-surface(
+      var(--color-surface),
+      80%,
+      backdrop,
+      var(--color-text),
+      6%,
+      var(--shadow-sm)
+    );
+    border-block-end-color: var(--color-border);
+  }
+
+  // Compact is already condensed; only comfortable shrinks on scroll.
+  &[data-density='comfortable'][data-scrolled='true'] {
+    min-block-size: calc(
+      var(--control-padding-y-sm) * 2 + var(--control-min-touch)
+    );
+  }
+
+  @include a11y.forced-colors {
+    border-block-end: 1px solid ButtonText;
+    background-color: Canvas;
+  }
+
+  // Nav is chrome, not content.
+  @media print {
+    display: none;
+  }
+
+  @include a11y.primary-selection;
+}
+
+@include navbar-layout.static-open {
+  container-type: normal;
+  contain: none;
+  z-index: var(--z-modal);
+}
+
+.ui-navbar[data-layout] .ui-navbar-static,
+.ui-navbar:not([data-layout])
+  :is(.ui-navbar-toggle, .ui-navbar-close):not(.ui-navbar-static) {
+  display: none;
+}
+
+// ============================================
+// Skip-to-content
+// ============================================
+
+.ui-navbar-skip {
+  @include a11y.skip-link;
+}

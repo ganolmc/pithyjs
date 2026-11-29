@@ -1,0 +1,20 @@
+/**
+ * Typography Variables
+ *
+ * Core constants for typography calculations.
+ * These values match the TypeScript constants in scales/constants.ts
+ */
+
+/**
+ * Default viewport bounds for fluid typography
+ * MIN: Mobile breakpoint (iPhone SE width)
+ * MAX: Desktop breakpoint (Full HD width)
+ */
+$viewport-min: 320px !default;
+$viewport-max: 1920px !default;
+
+/**
+ * Default base font size for rem calculations
+ * Browser default: 16px = 1rem
+ */
+$base-font-size: 16 !default;

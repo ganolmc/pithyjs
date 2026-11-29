@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src"
+  },
+  "include": ["src"],
+  "exclude": ["tests", "**/*.test.ts", "**/*.spec.ts"],
+  // Project references make tsc consume each dep's built .d.ts (dist) instead
+  // of following the src `paths` and pulling sibling source into this
+  // compilation (which would violate rootDir). Same pattern as ui-kit.
+  "references": [
+    { "path": "../core" },
+    { "path": "../signals" },
+    { "path": "../router" },
+    { "path": "../compiler" },
+    { "path": "../shared" },
+    { "path": "../design-system" }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "kind": "component",
+  "id": "ui.alert-dialog",
+  "name": "AlertDialog",
+  "displayName": "Alert Dialog",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "feedback",
+  "icon": "alert",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Confirmation dialog built on <Modal> with role='alertdialog'. A titled message with a tone-colored confirm action and an optional cancel — for destructive confirms and acknowledgements. Does not dismiss on backdrop click; Escape cancels.",
+
+  "props": [
+    {
+      "name": "open",
+      "label": "Open",
+      "type": "boolean | () => boolean",
+      "reactive": true,
+      "required": true,
+      "description": "Visibility state. Static boolean or a () => boolean accessor. The dialog mounts to <body> when true and unmounts when false."
+    },
+    {
+      "name": "title",
+      "label": "Title",
+      "type": "string",
+      "required": true,
+      "placeholder": "Clear page",
+      "description": "Accessible name and visible heading for the dialog."
+    },
+    {
+      "name": "message",
+      "label": "Message",
+      "type": "string | () => string",
+      "reactive": true,
+      "required": true,
+      "placeholder": "Remove all blocks from this page? You can undo this.",
+      "description": "Body copy explaining the action. Static string or a () => string accessor for reactive copy (e.g. a live count)."
+    },
+    {
+      "name": "tone",
+      "label": "Tone",
+      "type": "enum",
+      "enum": ["info", "warning", "danger"],
+      "default": "info",
+      "description": "Semantic tone — colors the confirm button and the icon (info, warning, danger)."
+    },
+    {
+      "name": "icon",
+      "label": "Icon",
+      "editor": { "tab": "settings" },
+      "type": "icon",
+      "required": false,
+      "description": "Optional icon shown beside the title, tinted by tone."
+    },
+    {
+      "name": "confirmLabel",
+      "label": "Confirm label",
+      "type": "string",
+      "required": false,
+      "placeholder": "Confirm",
+      "description": "Label for the confirm button. Defaults to 'Confirm' when onConfirm is set, else 'OK'."
+    },
+    {
+      "name": "cancelLabel",
+      "label": "Cancel label",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": "Cancel",
+      "description": "Label for the cancel button (shown only when onConfirm is provided)."
+    },
+    {
+      "name": "dialogId",
+      "label": "Dialog id",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Sets id on the dialog element — enables aria-controls on the trigger button."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onClose",
+      "description": "Requested close — fired on Escape, Cancel, or after Confirm. The consumer flips open to false."
+    },
+    {
+      "name": "onConfirm",
+      "description": "The user confirmed the action. When provided, a Cancel button is shown; onClose runs immediately after."
+    }
+  ],
+
+  "tokens": {
+    "color": "--color-info, --color-warning, --color-danger (tone), --color-text-muted (message)",
+    "spacing": "--space-sm (head gap, actions gap, content gap), --space-md (actions offset)",
+    "inherits": "surface, backdrop, radius, shadow, and layer from <Modal>"
+  },
+
+  "spacing": {
+    "head-icon": "--space-sm (close friends — icon ↔ title)",
+    "message-actions": "--space-md (actions sit below the message)"
+  },
+
+  "constraints": [
+    "Built on <Modal role='alertdialog'> — inherits focus trap, scroll lock, and portal-to-body",
+    "closeOnBackdrop is forced off: a destructive confirm requires an explicit choice (Escape still cancels)",
+    "Initial focus lands on Cancel when present, else the confirm button",
+    "Without onConfirm the dialog is acknowledge-only — a single confirm button (default label 'OK')"
+  ],
+
+  "a11y": [
+    "role='alertdialog' — screen readers announce the content immediately and expect a response",
+    "aria-labelledby wired to the visible title heading",
+    "Focus trapped inside the dialog and restored to the trigger on close (via Modal)",
+    "Backdrop click does not dismiss; Escape cancels"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "alert",
+      "confirm",
+      "confirmation",
+      "are you sure",
+      "destructive confirm",
+      "prompt"
+    ],
+    "avoid": [
+      "using a plain <Modal role='dialog'> for a destructive confirm — alertdialog is required so the message is announced immediately",
+      "omitting onConfirm when the action needs an explicit yes/no — that renders an acknowledge-only OK dialog",
+      "long paragraphs in message — keep it to the action and its consequence"
+    ],
+    "patterns": [
+      "Destructive confirm: <AlertDialog open=\"isOpen\" onClose=\"close\" onConfirm=\"clear\" tone=\"'danger'\" icon=\"'octagon-alert'\" title=\"'Clear page'\" message=\"'Remove all blocks? You can undo this.'\" confirmLabel=\"'Clear page'\" />",
+      "Acknowledge-only: <AlertDialog open=\"isOpen\" onClose=\"close\" title=\"'Saved'\" message=\"'Your changes are saved.'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Inherits the Modal surface and backdrop; the confirm button and icon carry the tone color.",
+    "depth": "Elevated as a Modal layer above the page.",
+    "borders": "Inherited from Modal (hairline; CanvasText in forced-colors).",
+    "interactivity": "Confirm runs the action then closes; Cancel/Escape dismiss; backdrop click is inert.",
+    "darkMode": "Adapts via --color-* tokens; tone colors resolve per theme."
+  },
+
+  "examples": [
+    {
+      "id": "confirm",
+      "title": "Destructive confirm",
+      "pithy": "<AlertDialog open=\"true\" onClose=\"close\" onConfirm=\"clear\" tone=\"'danger'\" title=\"'Clear page'\" message=\"'Remove all blocks?'\" confirmLabel=\"'Clear page'\" />",
+      "assertions": [
+        "renders role='alertdialog'",
+        "confirm button has data-color='danger'",
+        "a Cancel button is present"
+      ]
+    },
+    {
+      "id": "acknowledge",
+      "title": "Acknowledge-only",
+      "pithy": "<AlertDialog open=\"true\" onClose=\"close\" title=\"'Saved'\" message=\"'Your changes are saved.'\" />",
+      "assertions": [
+        "a single 'OK' button",
+        "no Cancel button",
+        "confirm button data-color='info'"
+      ]
+    }
+  ]
+}

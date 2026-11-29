@@ -1,0 +1,88 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Shadow base values
+$shadow-bases: (
+  light: (
+    color: (0, 0, 0),
+    blur: 4px,
+    offset-y: 2px,
+    offset-x: 0px,
+    spread: 0px,
+    opacity: 0.12,
+  ),
+  dark: (
+    color: (255, 255, 255),
+    blur: 6px,
+    offset-y: 0px,
+    offset-x: 0px,
+    spread: 1px,
+    opacity: 0.12,
+  ),
+) !default;
+
+// Shadow ratio presets
+$shadow-ratios: (
+  flat: (
+    depth: 0.3,
+    softness: 0.4,
+    spread: 0,
+    contrast: 0.5,
+  ),
+  soft: (
+    depth: 0.7,
+    softness: 2,
+    spread: 0.3,
+    contrast: 0.7,
+  ),
+  elevated: (
+    depth: 1,
+    softness: 1,
+    spread: 0,
+    contrast: 1,
+  ),
+  dramatic: (
+    depth: 2,
+    softness: 1.5,
+    spread: 0.1,
+    contrast: 2,
+  ),
+) !default;
+
+// Computed shadow values (light mode, '${config.defaultPreset}' preset)
+$shadow-defaults-light: (
+  xs: 0px 2px 4px 0px rgba(0, 0, 0, 0.120),
+  sm: 0px 4px 8px 0px rgba(0, 0, 0, 0.144),
+  md: 0px 6px 12px 0px rgba(0, 0, 0, 0.168),
+  lg: 0px 8px 16px 0px rgba(0, 0, 0, 0.192),
+  xl: 0px 10px 20px 0px rgba(0, 0, 0, 0.216),
+) !default;
+
+// Computed shadow values (dark mode, '${config.defaultPreset}' preset)
+$shadow-defaults-dark: (
+  xs: 0px 0px 6px 0px rgba(255, 255, 255, 0.120),
+  sm: 0px 0px 12px 0px rgba(255, 255, 255, 0.144),
+  md: 0px 0px 18px 0px rgba(255, 255, 255, 0.168),
+  lg: 0px 0px 24px 0px rgba(255, 255, 255, 0.192),
+  xl: 0px 0px 30px 0px rgba(255, 255, 255, 0.216),
+) !default;
+
+// Inset shadow values (light mode)
+$shadow-inset-light: (
+  xs: inset 0px 2px 4px 0px rgba(0, 0, 0, 0.120),
+  sm: inset 0px 4px 8px 0px rgba(0, 0, 0, 0.144),
+  md: inset 0px 6px 12px 0px rgba(0, 0, 0, 0.168),
+  lg: inset 0px 8px 16px 0px rgba(0, 0, 0, 0.192),
+  xl: inset 0px 10px 20px 0px rgba(0, 0, 0, 0.216),
+) !default;
+
+// Inset shadow values (dark mode)
+$shadow-inset-dark: (
+  xs: inset 0px 2px 6px 0px rgba(0, 0, 0, 0.300),
+  sm: inset 0px 4px 12px 0px rgba(0, 0, 0, 0.350),
+  md: inset 0px 6px 18px 0px rgba(0, 0, 0, 0.400),
+  lg: inset 0px 8px 24px 0px rgba(0, 0, 0, 0.450),
+  xl: inset 0px 10px 30px 0px rgba(0, 0, 0, 0.500),
+) !default;

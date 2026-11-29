@@ -1,0 +1,65 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: tokens.json
+// Run: pnpm generate:tokens
+
+
+// Default spacing values (base rem values)
+$spacing-defaults: (
+  xs: 0.25rem,
+  sm: 0.5rem,
+  md: 1rem,
+  lg: 2rem,
+  xl: 4rem,
+) !default;
+
+// Density ratios
+$density-ratios: (
+  compact: 0.9,
+  comfortable: 1,
+  spacious: 1.25,
+) !default;
+
+// Fluid token components
+$spacing-fluid: (
+  xs: (
+    base: 0.25rem,
+    min: 0.1875rem,
+    max: 0.375rem,
+    fluid: 0.15cqw,
+  ),
+  sm: (
+    base: 0.5rem,
+    min: 0.375rem,
+    max: 0.75rem,
+    fluid: 0.3cqw,
+  ),
+  md: (
+    base: 1rem,
+    min: 0.75rem,
+    max: 1.5rem,
+    fluid: 0.45cqw,
+  ),
+  lg: (
+    base: 2rem,
+    min: 1.5rem,
+    max: 3rem,
+    fluid: 0.6cqw,
+  ),
+  xl: (
+    base: 4rem,
+    min: 3rem,
+    max: 6rem,
+    fluid: 0.75cqw,
+  ),
+) !default;
+
+// Semantic mappings
+$spacing-semantics: (
+  inline: (horizontal: sm, vertical: sm),
+  stack: (horizontal: md, vertical: md),
+  inset: (horizontal: sm, vertical: sm),
+  squish: (horizontal: lg, vertical: sm),
+  stretch: (horizontal: sm, vertical: md),
+  gutter: (horizontal: lg, vertical: lg),
+  section: (horizontal: xl, vertical: xl),
+) !default;

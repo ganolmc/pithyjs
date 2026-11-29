@@ -1,0 +1,121 @@
+/// Gauge chart styles.
+/// The half-circle arc is drawn by the component (geometry in
+/// chart/geometry/gauge.ts); this layer supplies colour, weight, the value
+/// transition and the centre label.
+///
+/// @group atoms/data
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-gauge {
+  // A half circle is wider than it is tall — 120 × 76 user units.
+  --_chart-aspect: 120 / 76;
+  --_gauge-track-color: var(--color-surface-variant);
+  --_gauge-percent-color: var(--color-text);
+  --_gauge-caption-color: var(--color-text-muted);
+}
+
+// ============================================
+// Arc
+// ============================================
+
+.ui-gauge-track {
+  stroke: var(--_gauge-track-color);
+}
+
+.ui-gauge-value {
+  stroke: var(--_chart-mark-color);
+
+  // The value path is reused across renders, so the dash length genuinely
+  // interpolates — the needle sweeps rather than jumping.
+  @include a11y.motion-safe {
+    transition: stroke-dasharray var(--motion-duration-normal)
+      var(--motion-easing-standard);
+  }
+}
+
+@include chart.stroke-colors('.ui-gauge-value');
+
+// ============================================
+// Centre label
+// ============================================
+// Bottom-aligned to the arc's baseline (58 of 76 viewBox units down), so the
+// number sits inside the arc at every rendered size without a magic offset.
+
+.ui-gauge-center {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: chart.$gauge-baseline-ratio * 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  // Percentage ↔ caption: Lovers.
+  gap: var(--space-xs);
+  text-align: center;
+  pointer-events: none;
+}
+
+.ui-gauge-percent {
+  font-family: var(--font-family-mono);
+  @include chart.fluid-label(var(--font-size-lg));
+  font-weight: var(--font-weight-bold);
+  color: var(--_gauge-percent-color);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ui-gauge-caption {
+  font-size: var(--font-size-xs);
+  color: var(--_gauge-caption-color);
+  letter-spacing: shared.$label-letter-spacing;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+// ============================================
+// Size steps
+// ============================================
+// Same mechanism as donut.scss — see `chart.fluid-label`. The gauge breaks
+// EARLIER and harder than the donut, because its label sits on the arc's
+// baseline rather than inside a ring: as the arc shrinks under a fixed-size
+// label, the percentage collides with both the caption and the arc itself.
+// Observed at roughly 150px — "55%" overprinting "CONFIDENCE".
+
+.ui-gauge[data-size='sm'] .ui-gauge-percent {
+  @include chart.fluid-label(var(--font-size-body));
+}
+
+.ui-gauge[data-size='lg'] .ui-gauge-percent {
+  @include chart.fluid-label(var(--font-size-2xl));
+}
+
+// The gauge needs the caption drop more than the donut does: in Gliora its
+// caption is a full sentence ("Concentrated: 6 in 10 atoms come from
+// conversations"), which cannot wrap inside a 96px arc at any font size. One
+// threshold for every size, because a sentence's minimum width has nothing to
+// do with how big the chart was asked to be.
+@include chart.caption-drop('.ui-gauge-caption');
+
+// ============================================
+// Forced colours
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-gauge-track {
+    stroke: GrayText;
+  }
+
+  .ui-gauge-percent,
+  .ui-gauge-caption {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

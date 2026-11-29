@@ -1,0 +1,239 @@
+{
+  "$comment": "Questions app authors ask, with the fact (a regex) the named skill must state. Checked by src/usefulness.test.ts.",
+  "questions": [
+    {
+      "skill": "pithy-signals",
+      "question": "I pushed to the array in my signal and the list did not update. Why?",
+      "answer": "mutating an object or array in place never notifies"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "How do I store a callback function in a signal?",
+      "answer": "onSave\\.set\\(\\(\\) => handler\\)"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "Can I call set() on a computed?",
+      "answer": "`computed\\(\\)` is read-only"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "Why does my effect run twice when I update two signals?",
+      "answer": "Group related writes; the effect runs once when the outermost batch ends"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "How do I read a signal in an effect without re-running when it changes?",
+      "answer": "untrack\\(\\(\\) => filter\\(\\)\\)"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "Does subscribe() fire right away?",
+      "answer": "calls `fn` immediately with the current value"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "My value read at the top of the component never changes.",
+      "answer": "one-time snapshot"
+    },
+    {
+      "skill": "pithy-signals",
+      "question": "Where do I clear an interval an effect started?",
+      "answer": "onCleanup\\(\\(\\) => clearInterval\\(id\\)\\)"
+    },
+
+    {
+      "skill": "pithy-router",
+      "question": "Should my route file be called +page.ts?",
+      "answer": "with no `\\+` prefix"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "How do I protect a route and redirect to login?",
+      "answer": "export const guards = \\[signedIn\\]"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "What should a guard return to redirect?",
+      "answer": "a path string or `\\{ redirect, replace\\? \\}`"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "How does a loader cancel its fetch when the user navigates away?",
+      "answer": "fetch\\(`/api/products/\\$\\{params\\.id\\}`, \\{ signal \\}\\)"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "My loader data is stale after going back. How do I disable caching?",
+      "answer": "strategy: 'no-store'"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "router.mount throws 'Outlet not found'. What do I add?",
+      "answer": "<div @routerOutlet></div>"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "How does a page component get its route params?",
+      "answer": "receives its route params and `loaderData`"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "How do I prefetch a page on hover?",
+      "answer": "data-prefetch=\"hover\""
+    },
+    {
+      "skill": "pithy-router",
+      "question": "How do I read the current path reactively?",
+      "answer": "router\\.path\\(\\)\\(\\)"
+    },
+
+    {
+      "skill": "pithy-directives",
+      "question": "What is the index variable in @for? Is it $index?",
+      "answer": "There is no `\\$index`"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "hidden=\"{{ open() }}\" always hides my element. Why?",
+      "answer": "any text turns `hidden` on"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "What goes in the track attribute of @for?",
+      "answer": "the loop variable is the raw item"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "Can I put @if and @for on the same element?",
+      "answer": "`@for` cannot share an element with `@if`"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "Children of my @switch that are not @case disappear.",
+      "answer": "`@switch` renders only its `@case` and `@default` children"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "What do I pass to @bind?",
+      "answer": "`@bind=\"email\"`, not `@bind=\"email\\(\\)\"`"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "How do I lazy-load a heavy component when it scrolls into view?",
+      "answer": "@defer=\"visible\" @load=\"Chart\""
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "Every variable in my html template is undefined.",
+      "answer": "htmlTransformPlugin\\(\\)"
+    },
+    {
+      "skill": "pithy-directives",
+      "question": "Can I write <div /> in a template?",
+      "answer": "`<div />` or `<span />` is an open tag"
+    },
+
+    {
+      "skill": "pithy-ui-kit",
+      "question": "as=\"strong\" on Text throws ReferenceError. Why?",
+      "answer": "as=\"'strong'\""
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "Should I write level=\"'3'\" on Heading?",
+      "answer": "Never quote a number or boolean"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "My Button loading state does not update.",
+      "answer": "`loading=\"saving\"`, not `loading=\"saving\\(\\)\"`"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "Long text in a Badge is cut off.",
+      "answer": "`Badge` is for short labels and counts"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "How do I give an icon-only button an accessible name?",
+      "answer": "`ariaLabel` prop"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "What are the loop variables inside <For>?",
+      "answer": "exposes `item\\(\\)` and `index\\(\\)`"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "What variants does Button have?",
+      "answer": "variant: 'solid' \\| 'outline' \\| 'ghost' \\| 'link'"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "Can I use a raw <button> in my page?",
+      "answer": "`Button` for `<button>`"
+    },
+
+    {
+      "skill": "pithy-design-tokens",
+      "question": "Is there a --font-size-md token?",
+      "answer": "There is no `--font-size-md`"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "How many pixels is --space-md?",
+      "answer": "fluid `clamp\\(\\)` values"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "Can I use margin-left?",
+      "answer": "Use logical properties only"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "Which z-index tokens exist?",
+      "answer": "`--z-sticky`"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "How do I tint a success background?",
+      "answer": "tone\\.fill\\(var\\(--color-success\\), var\\(--color-surface\\)\\)"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "state-background(active) does nothing. Why?",
+      "answer": "the mixin state is `pressed`"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "How do I respect reduced motion in a transition?",
+      "answer": "a11y\\.motion-safe"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "How do I switch to dark mode at runtime?",
+      "answer": "A second initTheme\\(\\) replaces the manager.[\\s\\S]*getThemeManager\\(\\)\\.toggleMode\\(\\)"
+    },
+    {
+      "skill": "pithy-design-tokens",
+      "question": "getThemeManager() throws 'Theme manager not initialized'. Why?",
+      "answer": "throw `Theme manager not initialized` until `initTheme\\(\\)` runs"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "My guard in src/routes/admin/config.ts does not protect /admin/users.",
+      "answer": "does not cover its child routes"
+    },
+    {
+      "skill": "pithy-router",
+      "question": "bootstrap() returns nothing. How do I get the router to navigate?",
+      "answer": "getGlobalRouter\\(\\)\\?\\.navigate"
+    },
+    {
+      "skill": "pithy-ui-kit",
+      "question": "<Show when=\"() => open\"> always shows its children.",
+      "answer": "a plain arrow function is always truthy"
+    }
+  ]
+}

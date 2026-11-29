@@ -1,0 +1,201 @@
+{
+  "kind": "component",
+  "id": "ui.badge",
+  "name": "Badge",
+  "displayName": "Badge",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "tag",
+  "bidi": true,
+  "description": "Inline status badge for counts, labels, and dot indicators. Renders a <span> with semantic color, size, and variant styling. In dot mode renders a compact colored circle with role='status'.",
+
+  "props": [
+    {
+      "name": "text",
+      "reactive": true,
+      "label": "Text",
+      "type": "string | Signal<string>",
+      "placeholder": "New",
+      "description": "Visible badge text. Rendered as a text node inside the badge. Ignored in dot mode. When omitted, the component falls back to slot content.",
+      "editor": { "visibleWhen": { "prop": "dot", "equals": false } }
+    },
+    {
+      "name": "iconStart",
+      "reactive": true,
+      "label": "Leading icon",
+      "type": "icon",
+      "editor": { "visibleWhen": { "prop": "dot", "equals": false } },
+      "description": "Icon shown before the badge text. Ignored in dot mode."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "success",
+        "info",
+        "warning",
+        "danger"
+      ],
+      "default": "primary",
+      "description": "Semantic color — maps to --color-* design tokens via --_badge-* custom properties."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg"],
+      "default": "md",
+      "description": "Badge size — controls font-size and padding"
+    },
+    {
+      "name": "variant",
+      "label": "Variant",
+      "type": "enum",
+      "enum": ["filled", "outline", "subtle"],
+      "default": "filled",
+      "description": "Display variant — filled (solid bg), outline (border only), subtle (tinted bg)"
+    },
+    {
+      "name": "dot",
+      "label": "Dot",
+      "type": "boolean",
+      "default": false,
+      "description": "Dot-only mode — renders a small colored circle with no text. Requires label for accessibility."
+    },
+    {
+      "name": "pulse",
+      "label": "Pulse",
+      "type": "boolean",
+      "default": false,
+      "description": "Pulsing animation for dot mode — live indicator (respects prefers-reduced-motion)"
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "required": false,
+      "description": "Accessible label. Required when dot is true. Optional for text badges (visible content is the accessible name)."
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "color": "--color-{color}, --color-on-{color} (via --_badge-color, --_badge-on-color)",
+    "size": "--font-size-{xs|sm|body}, --space-{xs|sm|md}",
+    "radius": "--radius-pill (pill shape)",
+    "border": "--border-width-thin (outline variant, 40% opacity)",
+    "shadow": "--shadow-xs (filled variant depth)",
+    "motion": "--motion-duration-deliberate, --motion-easing-standard (pulse animation)"
+  },
+
+  "spacing": {
+    "badge-to-text": "--space-xs (lovers — badge inline with label)",
+    "badges-in-group": "--space-xs (lovers — related badges side by side)"
+  },
+
+  "constraints": [
+    "label is required when dot is true — DEV warning when missing",
+    "Dot mode ignores children, variant, and size — always renders as a solid colored circle sized by --space-sm token",
+    "Text badges use visible content as accessible name unless label overrides it",
+    "Colors are semantic only (primary/secondary/tertiary/success/info/warning/danger) — no text colors",
+    "Text truncates with ellipsis at max-inline-size 12rem (~20 chars at body font-size)",
+    "size has no effect in dot mode — DEV warning when set to a non-default size",
+    "Pulse animation respects prefers-reduced-motion (static opacity fallback)",
+    "pulse without dot has no effect — DEV warning when set on text badges",
+    "user-select: none — badges are labels, not selectable content"
+  ],
+
+  "a11y": [
+    "Dot mode: role='status' + aria-label for live-region semantics",
+    "Text badges: visible text content serves as accessible name",
+    "Explicit label prop overrides visible text via aria-label",
+    "Forced-colors: border fallback ensures visibility in high-contrast mode"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "badge",
+      "tag",
+      "chip",
+      "label",
+      "pill",
+      "status indicator",
+      "count"
+    ],
+    "avoid": [
+      "div for badges — use <Badge> component",
+      "raw background colors — use color prop",
+      "hardcoded pill radius — component handles it",
+      "span with manual styling — use variant prop"
+    ],
+    "patterns": [
+      "Status badge: <Badge color=\"'success'\">Active</Badge>",
+      "Count badge: <Badge color=\"'danger'\" size=\"'sm'\">3</Badge>",
+      "Outline badge: <Badge variant=\"'outline'\" color=\"'info'\">Beta</Badge>",
+      "Subtle badge: <Badge variant=\"'subtle'\" color=\"'warning'\">Pending</Badge>",
+      "Dot indicator: <Badge dot=\"true\" color=\"'danger'\" label=\"'3 unread'\" />",
+      "Pulsing live dot: <Badge dot=\"true\" pulse=\"true\" color=\"'success'\" label=\"'Online'\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Filled uses solid semantic color bg with on-color text + inner glass highlight. Outline uses 40% opacity border. Subtle uses 18% tinted bg. Outline and subtle text mix the accent 25% toward --color-text so it meets AA at 12px in both modes.",
+    "depth": "Filled has shadow-xs + inner highlight for subtle depth. Outline/subtle are flat.",
+    "borders": "Outline variant uses thin inset box-shadow at 40% opacity. Filled has inner glass highlight.",
+    "interactivity": "Badges are non-interactive (no hover/focus states). Use Button with badge styling for clickable tags.",
+    "darkMode": "Colors adapt automatically via --color-* custom properties. Dark-mode semantic tokens use higher lightness with dark on-colors for WCAG AA contrast.",
+    "inlineUsage": "Badges use vertical-align: super for notification-count positioning inline with text. min-inline-size guarantees circles for single-char content (counts). margin-inline-start provides optical spacing from preceding text."
+  },
+
+  "examples": [
+    {
+      "id": "filled",
+      "title": "Filled status badge",
+      "pithy": "<Badge color=\"'success'\">Active</Badge>",
+      "assertions": [
+        "has ui-badge class",
+        "data-variant='filled'",
+        "data-color='success'"
+      ]
+    },
+    {
+      "id": "outline",
+      "title": "Outline badge",
+      "pithy": "<Badge variant=\"'outline'\" color=\"'info'\">Beta</Badge>",
+      "assertions": ["data-variant='outline'", "data-color='info'"]
+    },
+    {
+      "id": "subtle",
+      "title": "Subtle badge",
+      "pithy": "<Badge variant=\"'subtle'\" color=\"'warning'\">Pending</Badge>",
+      "assertions": ["data-variant='subtle'", "data-color='warning'"]
+    },
+    {
+      "id": "dot",
+      "title": "Dot indicator",
+      "pithy": "<Badge dot=\"true\" color=\"'danger'\" label=\"'Unread messages'\" />",
+      "assertions": [
+        "has ui-badge-dot class",
+        "role='status'",
+        "aria-label='Unread messages'"
+      ]
+    },
+    {
+      "id": "pulsing-dot",
+      "title": "Pulsing live indicator",
+      "pithy": "<Badge dot=\"true\" pulse=\"true\" color=\"'success'\" label=\"'Online'\" />",
+      "assertions": [
+        "has ui-badge-pulse class",
+        "role='status'",
+        "aria-label='Online'"
+      ]
+    }
+  ]
+}

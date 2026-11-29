@@ -1,0 +1,10 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.typography.scss-tokens",
+///   "title": "Typography SCSS Tokens",
+///   "category": "feature"
+/// }
+
+// Public SCSS surface for typography token maps (source of truth: tokens.json).
+// Consumers: `@use '@pithyjs/design-system/typography/styles/tokens' as font-tokens;`
+@forward '../_generated/tokens';

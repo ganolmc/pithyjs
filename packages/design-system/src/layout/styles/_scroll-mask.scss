@@ -1,0 +1,34 @@
+/// Scroll-driven fade mask
+/// Fades top/bottom edges of a scrollable container using scroll-driven
+/// animations. Engines without `animation-timeline: scroll()` get crisp edges.
+///
+/// @group layout
+
+// ============================================
+// Scroll Fade Mask
+// ============================================
+
+/// Apply scroll-driven fade mask to a scrollable container.
+/// Uses `@property` for smooth interpolation and `animation-timeline: scroll()`
+/// to drive the mask stops. The caller owns the keyframes that animate
+/// `--{prefix}-mask-top` / `--{prefix}-mask-bottom`, so fade distance is
+/// controlled there rather than through a parameter.
+///
+/// @param {String} $prefix - Unique prefix for CSS custom properties and keyframe names
+/// @access public
+@mixin scroll-fade-mask($prefix) {
+  --#{$prefix}-mask-top: 0px;
+  --#{$prefix}-mask-bottom: 0px;
+
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      black var(--#{$prefix}-mask-top),
+      black calc(100% - var(--#{$prefix}-mask-bottom)),
+      transparent 100%
+    );
+    animation: #{$prefix}-edge-fade auto linear both;
+    animation-timeline: scroll(self);
+  }
+}

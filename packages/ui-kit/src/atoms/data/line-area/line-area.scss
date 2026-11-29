@@ -1,0 +1,239 @@
+/// Filled line chart styles.
+///
+/// The plot is SVG and the axis under it is DOM, so this layer does two
+/// different jobs: it paints the marks by token, and it clears the width cap a
+/// wide chart must not obey. The axis row itself, the grid rules, the figure
+/// shell, the skeleton, the status region and the data table all come from
+/// `chart-base` — they are shared with `<Line>` and must not be copied.
+///
+/// @group atoms/data
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Layout constants
+// ============================================
+
+/// How solid the wash under the line is.
+///
+/// An opacity rather than a lighter token, because the fill has to work with
+/// EVERY colour the palette can hand it, in both themes: a fixed tint would be
+/// right for one hue and muddy for the next. 0.13 is the design source's value
+/// and is the point at which the wash reads as belonging to the line above it
+/// rather than as a second colour.
+///
+/// A raw number is allowed here for the reason CLAUDE.md names — a
+/// component-specific opacity is not a token family the design system has.
+$line-area-fill-opacity: 0.13 !default;
+
+/// Block extent the non-ready skeleton reserves, as a ratio of the chart's
+/// inline extent.
+///
+/// Unlike `<Bars>`, this is not a guess: the plot's aspect is its viewBox, and
+/// the viewBox is fixed. 540 by 140 plus the axis row beneath it lands near
+/// 3.4:1, so the skeleton reserves the height the drawing will actually take
+/// and the page does not jump when data arrives.
+$line-area-placeholder-aspect: 3.4 !default;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-line-area {
+  --_chart-aspect: #{$line-area-placeholder-aspect};
+  --_chart-placeholder-radius: var(--radius-md);
+  --_line-area-fill-opacity: #{$line-area-fill-opacity};
+  --_line-area-caption-color: var(--color-text-muted);
+  --_chart-axis-type-size: var(--font-size-xs);
+}
+
+// A LINE CHART IS WIDTH-AGNOSTIC, like `<Bars>` and unlike the circular charts.
+//
+// `.ui-chart` caps its inline extent per size step because a donut and a gauge
+// ARE their inline extent — they are round, so width is size. A line chart's
+// width is its TIME AXIS: capping it at `md`'s 12rem puts twelve weekly
+// readings 16px apart, which does not make the chart smaller, it makes the
+// trend unreadable. So the cap is cleared and `data-size` is left to mean what
+// it can mean here — the type scale of the axis and the caption, below.
+//
+// `.ui-chart.ui-line-area[data-size]` rather than `.ui-line-area`: the per-size
+// caps in `_chart-base.scss` are written `.ui-chart[data-size='md']`, at
+// (0,2,0), so a bare class at (0,1,0) would lose and a two-class selector would
+// merely TIE and depend on `@use` order. Three compound parts wins outright.
+// The `chart-css` suite asserts exactly this ordering.
+.ui-chart.ui-line-area[data-size] {
+  --_chart-cap: none;
+
+  max-inline-size: none;
+}
+
+// ============================================
+// Plot
+// ============================================
+
+.ui-line-area-svg {
+  // The peak's marker is drawn ON the top grid rule when an explicit `max`
+  // equals the highest reading, so half of it sits outside the viewBox. The
+  // design source does the same and lets it paint — the alternative is insetting
+  // the plot by the marker's radius, which would move every grid rule off the
+  // edges it is meant to rule. The overflow is at most one marker radius of 540
+  // user units, well under a device pixel of the figure at any real width.
+  overflow: visible;
+}
+
+.ui-line-area-fill {
+  // A wash, never a second colour: see $line-area-fill-opacity.
+  fill-opacity: var(--_line-area-fill-opacity);
+  // The fallback for a chart whose EXPLICIT colour is not a recognised token —
+  // it arrives with no data-color at all, and a neutral makes that visible
+  // rather than silently substituting a palette slot.
+  fill: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    // THE SAME TRANSITION AS THE STROKE, and that is the whole point.
+    //
+    // The line carried one and the fill under it did not, so on every data
+    // change the wash held its old shape for `--motion-duration-slow` while the
+    // stroke moved off it — the chart briefly showing an area whose top edge
+    // was not its own line. A detached wash reads as a second, wrong series
+    // rather than as an animation, and jsdom runs no transitions so nothing in
+    // the unit suite could see it.
+    transition: d var(--motion-duration-slow) var(--motion-easing-emphasized);
+  }
+}
+
+@include chart.mark-colors('.ui-line-area-fill', fill);
+
+.ui-line-area-line {
+  fill: none;
+  stroke: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    // The one animation this chart has: the line easing to its new shape when
+    // the data changes. `d` is animatable wherever interpolation is possible —
+    // same point count, same subpath structure — and simply snaps when it is
+    // not, which is the correct behaviour for a chart whose shape changed.
+    transition: d var(--motion-duration-slow) var(--motion-easing-emphasized);
+  }
+}
+
+@include chart.stroke-colors('.ui-line-area-line');
+
+.ui-line-area-dot {
+  fill: var(--_chart-mark-color);
+  // Reads as a terminus of the line rather than as a separate mark sitting on
+  // it. The surface, not the line's own colour: a same-colour ring would be
+  // invisible, and this is what separates the marker from the stroke behind it.
+  stroke: var(--color-surface);
+  stroke-width: var(--border-width-thin);
+
+  @include a11y.motion-safe {
+    // `cx`/`cy` are the marker's `d`: the component writes them as attributes,
+    // which map into the cascade as presentation attributes and so transition
+    // exactly as `d` does. Without this the marker jumped to its new reading
+    // while the line was still easing toward it, leaving the terminus visibly
+    // detached from the line it terminates. Same duration and easing, because
+    // anything else is the same desync with extra steps.
+    // Gated on `d`, because the ONLY reason this transition exists is to keep
+    // the markers with the line. CSS `d` is Chromium-only (MDN: Limited
+    // availability, not Baseline); `cx` and `cy` are Baseline since July 2020.
+    // Ungated, Firefox and Safari glided every marker while the line beneath it
+    // snapped — the same desync this was added to fix, reintroduced by browser
+    // rather than by declaration. Where `d` does not animate, nothing should.
+    @supports (d: path('M0 0')) {
+      transition:
+        cx var(--motion-duration-slow) var(--motion-easing-emphasized),
+        cy var(--motion-duration-slow) var(--motion-easing-emphasized);
+    }
+  }
+}
+
+@include chart.mark-colors('.ui-line-area-dot', fill);
+
+// The readout's marker. No transition: it jumps to the point being read.
+.ui-line-area-inspect-dot {
+  fill: var(--_chart-mark-color);
+  stroke: var(--color-surface);
+  stroke-width: var(--border-width-thin);
+}
+
+@include chart.mark-colors('.ui-line-area-inspect-dot', fill);
+
+// ============================================
+// Caption
+// ============================================
+
+.ui-line-area-caption {
+  margin: 0;
+  // Plot ↔ the word naming its unit: Close Friends. One reads as a caption of
+  // the other, and the axis row sits between them already.
+  margin-block-start: var(--space-sm);
+  font-size: var(--_line-area-caption-size, var(--font-size-xs));
+  color: var(--_line-area-caption-color);
+  text-align: center;
+}
+
+// Words stop fitting below 8rem whatever the chart was asked to be — the number
+// on the axis carries the reading and the data table names the unit either way.
+@include chart.caption-drop('.ui-line-area-caption');
+
+// ============================================
+// Size steps
+// ============================================
+// `data-size` here is TYPE, not width — see the cap note above. The plot's own
+// proportions come from its viewBox and do not vary.
+//
+// TWO effective steps, not three, and that is a floor rather than an omission.
+// The design system's smallest step is `--font-size-xs` (12px), which is
+// already as small as a tabular axis can be read at; `sm` therefore shares it
+// with `md` rather than inventing a token below the scale. `lg` steps up. The
+// circular charts get three distinct steps because their labels have a much
+// larger ceiling to work down from, not because three is a rule.
+
+.ui-line-area[data-size='lg'] {
+  --_chart-axis-type-size: var(--font-size-sm);
+  --_line-area-caption-size: var(--font-size-sm);
+}
+
+// ============================================
+// Forced colours
+// ============================================
+// The shared partial opts the DRAWING out of colour substitution and its rule
+// selects `.ui-chart-graphic > svg`, which this chart HAS — so the line, the
+// fill and the marker are already covered. What is restated here is the wash:
+// at 13% opacity against a forced Canvas it disappears entirely, and a line
+// chart that loses its area is still a correct line chart, so the fill is
+// dropped outright rather than left as a band of noise. The stroke is the
+// encoding and keeps its colour.
+
+@include a11y.forced-colors {
+  // `[data-color]` is load-bearing, and this is the only place in the kit
+  // where a forced-colors declaration collides with a `mark-colors` rule on the
+  // same property. Those are `.ui-line-area-fill[data-color=…]`, specificity
+  // (0,2,0), against this rule's (0,1,0) — and a media query adds no
+  // specificity, so the brand colour won and the wash was NEVER removed.
+  // Measured under forced-colors emulation: `fill` computed to the categorical
+  // token while the grid line and the marker beside it took CanvasText and
+  // Canvas correctly. `resolveSeriesColor` always resolves a slot, so the
+  // attribute is always there; the bare selector stays for the case where it
+  // is not.
+  .ui-line-area-fill,
+  .ui-line-area-fill[data-color] {
+    fill: none;
+  }
+
+  .ui-line-area-dot,
+  .ui-line-area-inspect-dot {
+    // Canvas, not the surface token: the marker's job here is to stay separate
+    // from the stroke it sits on, and only a system colour is guaranteed to
+    // contrast with the forced background.
+    stroke: Canvas;
+  }
+
+  .ui-line-area-caption {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

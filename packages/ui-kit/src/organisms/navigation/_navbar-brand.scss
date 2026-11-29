@@ -1,0 +1,80 @@
+/// Navbar brand (logo + wordmark)
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use 'navbar-layout';
+
+// ============================================
+// Brand
+// ============================================
+
+.ui-navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — logo ↔ wordmark
+  // Allows truncation instead of growth when space runs out.
+  min-inline-size: 0;
+  max-inline-size: 60%;
+  // WCAG 2.5.8 Target Size — ensure the tap target meets 44px minimum.
+  min-block-size: var(--control-min-touch);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-body);
+  letter-spacing: var(--_navbar-brand-ls);
+  text-decoration: none;
+  flex-shrink: 1;
+
+  // Default dot mark — suppressed when a logo image is provided.
+  &:not(:has(.ui-navbar-brand-logo))::before {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;
+    inline-size: var(--_navbar-brand-dot);
+    block-size: var(--_navbar-brand-dot);
+    background: var(--color-primary);
+    border-radius: var(--radius-pill);
+  }
+
+  @include a11y.motion-safe {
+    transition:
+      color var(--motion-duration-fast) var(--motion-easing-standard),
+      opacity var(--motion-duration-fast) var(--motion-easing-standard),
+      letter-spacing var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  // Animates letter-spacing (not weight) so it works with every loaded font.
+  .ui-navbar[data-scrolled='true'] & {
+    letter-spacing: var(--_navbar-brand-ls-scrolled);
+  }
+
+  &:hover {
+    color: var(--color-primary);
+  }
+  &:focus-visible {
+    @include a11y.focus-ring;
+    border-radius: var(--radius-sm);
+  }
+}
+
+.ui-navbar-brand-logo {
+  block-size: var(--icon-size-lg);
+  inline-size: auto;
+  flex-shrink: 0;
+}
+
+.ui-navbar-brand-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+
+@include navbar-layout.mobile {
+  .ui-navbar-brand {
+    max-inline-size: none;
+  }
+
+  .ui-navbar-toggle {
+    flex-shrink: 0;
+  }
+}

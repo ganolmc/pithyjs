@@ -1,0 +1,62 @@
+/// Navbar announcement bar (optional, above container)
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Announcement bar (optional, above container)
+// ============================================
+
+.ui-navbar-announcement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding-inline: var(--space-md);
+  padding-block: var(--space-xs);
+  min-block-size: calc(var(--control-min-touch) * 0.6);
+  background: linear-gradient(
+    to right,
+    color-mix(in oklch, var(--color-primary) 8%, var(--color-surface)),
+    color-mix(in oklch, var(--color-primary) 14%, var(--color-surface)),
+    color-mix(in oklch, var(--color-primary) 8%, var(--color-surface))
+  );
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--_navbar-announcement-ls);
+  text-align: center;
+  border-block-end: var(--border-width-hairline) solid
+    color-mix(in oklch, var(--color-border) 60%, transparent);
+
+  // Dot separators between direct child elements. Consumers passing a single
+  // string or a single wrapper get no dot; multiple siblings get the bullet.
+  > * + *::before {
+    content: '';
+    display: inline-block;
+    inline-size: var(--border-width-medium);
+    block-size: var(--border-width-medium);
+    border-radius: var(--radius-pill);
+    background-color: currentColor;
+    opacity: 0.4;
+    margin-inline-end: var(--space-md);
+    vertical-align: middle;
+  }
+
+  a {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    @include a11y.slide-underline;
+
+    &:focus-visible {
+      @include a11y.focus-ring;
+    }
+  }
+
+  @include a11y.forced-colors {
+    background: Canvas;
+    border-block-end: 1px solid ButtonText;
+  }
+}

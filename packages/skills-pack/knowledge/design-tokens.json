@@ -1,0 +1,113 @@
+{
+  "items": [
+    {
+      "kind": "gotcha",
+      "rule": "There is no `--font-size-md`; body text is `--font-size-body`.",
+      "why": "An unknown custom property is not an error in CSS: `var(--font-size-md)` silently falls back to the inherited size.",
+      "fix": "Pick only names listed under Token names below; the scale is `xs`, `sm`, `body`, `lg`, `xl`, `2xl`–`4xl`, plus `h1`–`h6`.",
+      "source": {
+        "file": "packages/design-system/src/manifest/_generated/token-names.json",
+        "anchor": "\"--font-size-body\""
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Spacing tokens are fluid `clamp()` values scaled by `--space-density-ratio`, not fixed pixel sizes, and the scale starts at `--space-xs` (there is no `--space-0`).",
+      "why": "Code that assumes `--space-md` is a fixed number breaks at other viewport widths and densities. Use `0` for no space.",
+      "source": {
+        "file": "packages/design-system/src/spacing/tokens.ts",
+        "anchor": "var(--space-density-ratio, 1)"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Use logical properties only: `margin-inline-start`, `padding-inline`, `inset-inline-end`, `border-inline-start`, `text-align: start`, never `left`/`right` forms.",
+      "why": "Physical properties break right-to-left layouts.",
+      "source": {
+        "file": "stylelint.config.mjs",
+        "anchor": "Use logical property instead of"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Pressed-state colors are named differently in tokens and mixins: the token is `--color-primary-active`, the mixin state is `pressed`.",
+      "why": "`state-background(active, …)` reads a `--state-active-opacity` that does not exist; the states are `hover`, `pressed`, `selected`, `dragged` and `disabled`.",
+      "source": {
+        "file": "packages/design-system/src/a11y/styles/_mixins.scss",
+        "anchor": "@param {String} $state - State name (hover, pressed, selected, dragged, disabled)"
+      }
+    },
+    {
+      "kind": "gotcha",
+      "rule": "Tint a surface with ui-kit's `tone.fill()` or `tone.alpha()`, which mix in oklab; never hand-write `color-mix(in oklch, …)` against a neutral surface.",
+      "why": "oklch interpolates hue toward the neutral surface's hue 0, dragging every tint toward pink.",
+      "example": "@use \"@pithyjs/ui-kit/shared/feedback-tone\" as tone;\n\n.notice {\n  background-color: tone.fill(var(--color-success), var(--color-surface));\n  border-color: tone.alpha(var(--color-success), 40%);\n}",
+      "lang": "scss",
+      "source": {
+        "file": "packages/ui-kit/src/shared/_feedback-tone.scss",
+        "anchor": "MUST interpolate in"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Every color, font size, font weight, radius, shadow, duration and z-index is a token: `var(--color-primary)`, `var(--radius-md)`, `var(--z-sticky)`.",
+      "why": "Raw values do not follow the theme or dark mode. Plain `0`, `50%` for a circle, `line-height: 1` and forced-colors system colors (`ButtonText`, `GrayText`) are the exceptions.",
+      "source": {
+        "file": "stylelint.config.mjs",
+        "anchor": "Use a design system token (var(--*)) instead of raw value for"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Choose spacing by how related two elements are: `--space-xs` for an icon and its label, `--space-sm` for a label and its input, `--space-md` for fields or cards in a group, `--space-lg` between groups, `--space-xl` between page sections.",
+      "source": {
+        "file": "CLAUDE.md",
+        "anchor": "Choose spacing tokens based on element relationships"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Import the accessibility mixins once per stylesheet, wrap every transition in `a11y.motion-safe`, and give custom controls a forced-colors fallback that includes a focus outline: forced colors drop the `box-shadow` that `a11y.focus-ring` draws.",
+      "example": "@use \"@pithyjs/design-system/a11y/styles/mixins\" as a11y;\n\n.chip {\n  color: var(--color-text);\n  border-radius: var(--radius-pill);\n  padding-inline: var(--space-sm);\n\n  @include a11y.motion-safe {\n    transition: var(--motion-transition-background), var(--motion-transition-color);\n  }\n  &:hover { @include a11y.state-background(hover, var(--color-primary)); }\n  &:active { @include a11y.state-background(pressed, var(--color-primary)); }\n  &:focus-visible { @include a11y.focus-ring; }\n  @include a11y.forced-colors {\n    border: var(--border-width-hairline) solid ButtonText;\n    &:focus-visible { @include a11y.focus-outline(Highlight); }\n  }\n}",
+      "lang": "scss",
+      "source": {
+        "file": "packages/design-system/package.json",
+        "anchor": "\"./a11y/styles/mixins\""
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Stack with the `--z-*` scale; for one layer above another, use `calc(var(--z-above) + 1)` rather than a raw number.",
+      "source": {
+        "file": "stylelint.config.mjs",
+        "anchor": "// Stacking — must use --z-* tokens"
+      }
+    },
+    {
+      "kind": "decision",
+      "rule": "Change the theme at runtime through the theme manager, after `initTheme()` has created it, never by writing `--color-*` properties yourself.",
+      "why": "`getThemeManager()` and `setColor()` throw `Theme manager not initialized` until `initTheme()` runs; `bootstrap()` runs it for you when `config.designSystem` is set. The manager keeps a value per mode and writes the variables for the mode on screen. `setColor()` accepts a hex string, an rgb string or an OKLCH object, and changes the current mode's value.",
+      "example": "import { getThemeManager, setColor } from '@pithyjs/design-system/colors';\n\n// After bootstrap() with config.designSystem; without bootstrap(), call\n// initTheme() once at startup. A second initTheme() replaces the manager.\nsetColor('primary', '#3b82f6');\nconst mode = getThemeManager().toggleMode(); // 'light' | 'dark'",
+      "source": {
+        "file": "packages/design-system/src/colors/theme-manager.ts",
+        "anchor": "Theme manager not initialized. Call initTheme() first."
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "`a11y.motion-safe` applies its content only under `prefers-reduced-motion: no-preference`; `a11y.forced-colors` only under `forced-colors: active`.",
+      "source": {
+        "file": "packages/design-system/src/a11y/styles/_mixins.scss",
+        "anchor": "@media (prefers-reduced-motion: no-preference) {"
+      }
+    },
+    {
+      "kind": "invariant",
+      "rule": "The same token name holds the right value in light and dark mode; `setMode()` and `toggleMode()` rewrite the values, not the names.",
+      "source": {
+        "file": "packages/design-system/src/colors/theme-manager.ts",
+        "anchor": "Set theme mode and update CSS variables"
+      }
+    }
+  ]
+}

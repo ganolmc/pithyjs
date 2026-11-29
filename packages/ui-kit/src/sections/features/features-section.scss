@@ -1,0 +1,188 @@
+/// FeaturesSection styles
+/// Feature grid with card containment, proper spacing relationships.
+/// Friendship: icon↔title = Lovers (xs), title↔description = Close Friends (sm),
+/// header↔grid = Acquaintances (lg).
+///
+/// @group sections
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+@use '../../shared/tokens' as shared;
+
+// ============================================
+// Layout
+// ============================================
+
+.ui-features-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg); // Header ↔ grid: Acquaintances
+}
+
+// ============================================
+// Section header
+// ============================================
+
+.ui-features-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-sm); // Heading ↔ subheading: Close Friends
+}
+
+.ui-features-header .ui-heading {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-2xl);
+  letter-spacing: map.get(map.get(typo.$display-sizes, '4'), letter-spacing);
+  text-wrap: balance;
+}
+
+.ui-features-header .ui-text {
+  max-inline-size: shared.$measure-text;
+}
+
+// ============================================
+// Grid
+// ============================================
+
+.ui-features-grid {
+  display: grid;
+  gap: var(--space-md); // Cards in a grid: Friends
+  // Intrinsically fluid — cards wrap naturally when they can't fit at min-column
+  // width. `min(100%, …)` clamps the track floor to the container so a single
+  // column can shrink below min-column on viewports narrower than it (phones) —
+  // without it, `minmax(18rem, 1fr)` forces an 18rem track that overflows.
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, #{shared.$min-column}), 1fr)
+  );
+
+  // Fewer columns → wider cards. The wide floor (24rem) is larger than a phone
+  // viewport, so the `min(100%, …)` clamp is REQUIRED here to avoid horizontal
+  // overflow when a 2-column grid collapses to one column on mobile.
+  &[data-columns='2'] {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, #{shared.$min-column-wide}), 1fr)
+    );
+  }
+}
+
+// ============================================
+// Feature card — containment + subtle surface
+// ============================================
+
+.ui-features-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs); // Icon ↔ title: Lovers
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-lg);
+  background-color: var(--color-surface-variant, var(--color-surface));
+  border-radius: var(--radius-lg);
+  border: var(--border-width-hairline) solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-shadow),
+      var(--motion-transition-border),
+      translate var(--motion-duration-normal) var(--motion-easing-standard);
+  }
+
+  &:hover,
+  &:focus-within {
+    box-shadow: var(--shadow-lg);
+    border-color: color-mix(
+      in oklch,
+      var(--color-primary) 30%,
+      var(--color-border)
+    );
+  }
+
+  @include a11y.motion-safe {
+    &:hover,
+    &:focus-within {
+      translate: 0 calc(-1 * var(--motion-distance-subtle));
+    }
+  }
+}
+
+// Icon with tinted pill background
+.ui-features-card .ui-icon {
+  // `.ui-icon` is a fixed border-box; content-box makes the padding grow the pill instead of shrinking the glyph.
+  box-sizing: content-box;
+  color: var(--color-primary);
+  background-color: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  border-radius: var(--radius-md);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm);
+}
+
+// Title ↔ description: Close Friends (sm)
+.ui-features-card .ui-text {
+  margin-block-start: calc(var(--space-sm) - var(--space-xs));
+}
+
+// ============================================
+// Numbered ("steps") mode
+// ============================================
+
+// Grid renders as an <ol> in numbered mode — strip the native list affordances
+// (marker + inset) so the grid layout is unchanged from icon mode.
+.ui-features-grid[data-variant='numbered'] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// Step number reuses the icon-pill visual treatment: tinted primary background,
+// rounded, primary text — sized up to a display ordinal.
+.ui-features-card .ui-features-step {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: calc(1em + 2 * var(--space-sm));
+  font-size: var(--font-size-2xl);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  background-color: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  border-radius: var(--radius-md);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@include a11y.forced-colors {
+  .ui-features-card .ui-features-step {
+    border: var(--border-width-thin) solid CanvasText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+}
+
+// ============================================
+// Slot — collapse when empty to avoid flex gap
+// ============================================
+
+.ui-features-layout > [data-slot]:empty {
+  display: none;
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-features-card {
+    border: var(--border-width-thin) solid CanvasText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+  }
+
+  .ui-features-card:hover,
+  .ui-features-card:focus-within {
+    box-shadow: none;
+  }
+}

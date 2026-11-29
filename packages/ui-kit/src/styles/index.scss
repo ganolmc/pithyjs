@@ -1,0 +1,105 @@
+/// UI Kit Component Styles
+/// Aggregates all component SCSS files.
+/// Import once in your app: `import '@pithyjs/ui-kit/styles'`
+
+// Design-system base — provides [hidden]{display:none!important} and other resets
+@use '@pithyjs/design-system/a11y/styles/utilities' as a11y-utilities;
+
+// Design-system typography utilities — the SINGLE source of `.u-prose` (and the
+// `.u-prose-{size}` measures), which <Prose> applies but deliberately does not
+// re-declare: `prose.scss` carries only the component-level hook.
+//
+// Without this, a consumer who installs `@pithyjs/ui-kit` from npm and imports
+// `@pithyjs/ui-kit/styles` got <Prose> at BROWSER DEFAULTS. The design-system
+// Vite plugin cannot rescue them either: `resolveUiKitDir()` needs an
+// exact-string `@pithyjs/ui-kit` alias, its `walk()` skips `dist`, and the
+// package ships `"files": ["dist"]` — there is no `src` left to scan. Every
+// other component degrades only in token VALUES; prose degraded to no rules at
+// all. Forwarding the real partial keeps one source of truth (the rules are
+// already mirrored once, in the JIT generator — a third copy here would be one
+// too many), and Sass dedupes `@use` by module URL, so an app that also pulls
+// the design-system typography layer itself compiles it exactly once.
+//
+// Both design-system pulls carry an explicit namespace: their default
+// namespaces would both be `utilities`, which is a hard Sass error.
+@use '@pithyjs/design-system/typography/styles/utilities' as
+  typography-utilities;
+
+// Atoms
+@use '../atoms/actions/button/button';
+@use '../atoms/actions/segmented-control/segmented-control';
+@use '../atoms/actions/icon-group/icon-group';
+@use '../atoms/actions/icon-button/icon-button';
+@use '../atoms/feedback/tooltip/tooltip';
+@use '../atoms/content/text/text';
+@use '../atoms/content/heading/heading';
+@use '../atoms/content/image/image';
+@use '../atoms/content/icon/icon';
+@use '../atoms/content/badge/badge';
+@use '../atoms/content/stat/stat';
+@use '../atoms/content/callout/callout';
+@use '../atoms/content/prose/prose';
+@use '../atoms/content/tile/tile';
+@use '../atoms/content/action-tile/action-tile';
+@use '../atoms/content/code-block/code-block';
+@use '../atoms/content/tabs/tabs';
+
+// Atoms — data visualisation
+@use '../atoms/data/chart/chart-base';
+@use '../atoms/data/donut/donut';
+@use '../atoms/data/gauge/gauge';
+@use '../atoms/data/bars/bars';
+@use '../atoms/data/stacked-bar/stacked-bar';
+@use '../atoms/data/line-area/line-area';
+@use '../atoms/data/line/line';
+@use '../atoms/data/metric-frame/metric-frame';
+@use '../atoms/data/stat-tile/stat-tile';
+@use '../atoms/data/source-status-list/source-status-list';
+
+// Atoms — forms
+@use '../atoms/forms/input/input';
+@use '../atoms/forms/select/select';
+@use '../atoms/forms/textarea/textarea';
+@use '../atoms/forms/checkbox/checkbox';
+@use '../atoms/forms/radio/radio';
+@use '../atoms/forms/toggle/toggle';
+@use '../atoms/forms/slider/slider';
+@use '../atoms/forms/form-field/form-field';
+@use '../atoms/forms/file-picker/file-picker';
+@use '../atoms/forms/search-input/search-input';
+
+// Organisms — forms
+@use '../organisms/forms/form';
+@use '../organisms/forms/dynamic-form';
+@use '../organisms/forms/subscribe-form';
+
+// Organisms — navigation
+@use '../organisms/navigation/navbar';
+@use '../organisms/navigation/docs-sidebar';
+@use '../organisms/navigation/table-of-contents';
+@use '../organisms/navigation/command-palette';
+
+// Organisms — content
+@use '../organisms/content/card';
+@use '../organisms/content/accordion';
+
+// Organisms — feedback
+@use '../organisms/feedback/modal';
+@use '../organisms/feedback/alert-dialog';
+@use '../organisms/feedback/popover';
+@use '../organisms/feedback/toast';
+
+// Shared — slot media sizing (data-media-fit)
+@use '../shared/media-fit';
+
+// Structural
+@use '../structural/nav-link';
+
+// Sections
+@use '../sections/section-base';
+@use '../sections/hero/hero-section';
+@use '../sections/features/features-section';
+@use '../sections/cta/cta-section';
+@use '../sections/contact/contact-section';
+@use '../sections/faq/faq-section';
+@use '../sections/footer/footer-section';

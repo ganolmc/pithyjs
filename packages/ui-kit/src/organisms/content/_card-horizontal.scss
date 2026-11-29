@@ -1,0 +1,88 @@
+/// Card horizontal orientation — @container upgrade
+/// @group organisms/content
+
+@use 'card-tokens' as tokens;
+
+// ============================================
+// Horizontal orientation — mobile-first @container upgrade
+// ============================================
+//
+// Below $card-horizontal-min the layout stays vertical (base rules win).
+// At or above the threshold, horizontal cards switch the layout element
+// to a 2-column grid: media spans the full block-size on the inline-start,
+// header/body/footer stack on the inline-end.
+
+@container (min-inline-size: #{tokens.$card-horizontal-min}) {
+  .ui-card[data-orientation='horizontal'] > .ui-card-layout {
+    display: grid;
+    grid-template-columns:
+      clamp(
+        #{tokens.$card-media-min},
+        #{tokens.$card-media-preferred},
+        #{tokens.$card-media-max}
+      )
+      1fr;
+    // Explicit 3-row track: header (auto) | body (1fr fills extra space) |
+    // footer (auto, pinned at the bottom by the track order alone). This
+    // produces the editorial layout: header+body hug the block-start while
+    // footer always sits flush to the card's block-end, no matter how tall
+    // the media side is.
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--space-md); // media ↔ body: Friends
+    row-gap: 0;
+    align-items: stretch;
+  }
+
+  .ui-card[data-orientation='horizontal'] > .ui-card-layout > .ui-card-media {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    // Media fills the grid cell edge-to-edge. Any aspect-ratio set on the
+    // media slot loses meaning here because the cell's block-size is driven
+    // by the layout; the inner img/video relies on object-fit: cover (from
+    // base .ui-card-media rules) to crop gracefully.
+    aspect-ratio: auto;
+    inline-size: auto;
+    block-size: auto;
+  }
+
+  .ui-card[data-orientation='horizontal'] > .ui-card-layout > .ui-card-header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ui-card[data-orientation='horizontal'] > .ui-card-layout > .ui-card-body {
+    grid-column: 2;
+    grid-row: 2;
+    // Content hugs the block-start of the 1fr track instead of centre-
+    // stretching across the extra space.
+    align-self: start;
+  }
+
+  .ui-card[data-orientation='horizontal'] > .ui-card-layout > .ui-card-footer {
+    grid-column: 2;
+    grid-row: 3;
+    // Row 3 is auto-sized and placed after the 1fr row → footer naturally
+    // pins to the block-end. The base `margin-block-start: auto` rule is a
+    // no-op in grid context and doesn't interfere here.
+  }
+
+  // Padded horizontal: media kisses the leading + block edges.
+  .ui-card[data-orientation='horizontal']:not([data-padding='none'])
+    > .ui-card-layout
+    > .ui-card-media {
+    margin-block: calc(-1 * var(--_card-padding));
+    margin-inline-start: calc(-1 * var(--_card-padding));
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  // Zero-padding horizontal: only the trailing corners need squaring.
+  .ui-card[data-orientation='horizontal'][data-padding='none']
+    > .ui-card-layout
+    > .ui-card-media {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}

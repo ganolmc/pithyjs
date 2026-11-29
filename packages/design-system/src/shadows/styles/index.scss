@@ -1,0 +1,10 @@
+/// Shadow System Styles
+/// Entry point for CSS-only shadow usage
+///
+/// @example
+///   @use '@pithyjs/design-system/shadows/styles';
+///
+/// @group shadows
+
+@forward 'tokens';
+@forward 'utilities';

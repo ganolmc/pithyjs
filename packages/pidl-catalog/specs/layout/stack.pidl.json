@@ -1,0 +1,153 @@
+{
+  "kind": "component",
+  "id": "ui.stack",
+  "name": "Stack",
+  "displayName": "Stack",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "layout",
+  "icon": "layout-rows",
+  "bidi": true,
+  "description": "Flexbox layout atom that arranges children in a vertical or horizontal stack. Maps props to design-system utility classes — no custom CSS required.",
+
+  "props": [
+    {
+      "name": "direction",
+      "label": "Direction",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["vertical", "horizontal"],
+      "default": "vertical",
+      "description": "Stack direction — vertical (column) or horizontal (row)"
+    },
+    {
+      "name": "gap",
+      "label": "Gap",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "md",
+      "description": "Gap between children — maps to u-gap-* utilities"
+    },
+    {
+      "name": "align",
+      "label": "Align",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "center", "end", "stretch", "baseline"],
+      "default": "stretch",
+      "description": "Cross-axis alignment — maps to u-items-* utilities"
+    },
+    {
+      "name": "wrap",
+      "label": "Wrap",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Whether children wrap to next line"
+    },
+    {
+      "name": "reverse",
+      "label": "Reverse",
+      "editor": { "tab": "layout" },
+      "type": "boolean",
+      "default": false,
+      "description": "Reverse the stacking order"
+    },
+    {
+      "name": "minChildWidth",
+      "label": "Min child width",
+      "editor": { "tab": "layout" },
+      "type": "string",
+      "description": "Minimum child width (CSS value, e.g. '200px'). Only applies to horizontal stacks — injects a <style> with flex-basis/min-inline-size per child."
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": [
+        "div",
+        "section",
+        "article",
+        "aside",
+        "header",
+        "footer",
+        "main",
+        "nav",
+        "ul",
+        "ol",
+        "fieldset"
+      ],
+      "default": "div",
+      "description": "HTML tag to render"
+    }
+  ],
+
+  "events": [],
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "gap": "--space-{gap} (via u-gap-*)",
+    "align": "u-items-{align}",
+    "direction": "u-vstack | u-hstack"
+  },
+
+  "spacing": {
+    "between-children": "--space-{gap} (friendship model — choose gap based on child relationship)"
+  },
+
+  "constraints": [
+    "Never use raw margin/padding between children — use gap prop",
+    "Use logical properties only (handled automatically via utility classes)",
+    "Choose gap value using the friendship spacing model"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML via as prop — choose correct element for context",
+    "No ARIA attributes needed — layout is presentational"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "flex column",
+      "flex row",
+      "vertical layout",
+      "horizontal layout",
+      "vstack",
+      "hstack"
+    ],
+    "avoid": [
+      "nested divs with margin — use <Stack> with gap prop",
+      "manual flexbox styling — use <Stack> component"
+    ],
+    "patterns": [
+      "Form field group: <Stack gap=\"'sm'\"><label>Name</label><input/></Stack>",
+      "Button row: <Stack direction=\"'horizontal'\" gap=\"'md'\" align=\"'center'\"><Button>Save</Button><Button variant=\"'ghost'\">Cancel</Button></Stack>",
+      "Page layout: <Stack gap=\"'xl'\" as=\"'main'\"><section>...</section></Stack>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "vertical-stack",
+      "title": "Basic vertical stack",
+      "pithy": "<Stack gap=\"'md'\"><Text>Item 1</Text><Text>Item 2</Text></Stack>",
+      "assertions": [
+        "renders <div>",
+        "has u-vstack class",
+        "has u-gap-md class"
+      ]
+    },
+    {
+      "id": "horizontal-stack",
+      "title": "Horizontal button row",
+      "pithy": "<Stack direction=\"'horizontal'\" gap=\"'sm'\" align=\"'center'\"><Button>Save</Button><Button variant=\"'ghost'\">Cancel</Button></Stack>",
+      "assertions": [
+        "has u-hstack class",
+        "has u-gap-sm class",
+        "has u-items-center class"
+      ]
+    }
+  ]
+}

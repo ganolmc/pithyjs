@@ -1,0 +1,97 @@
+/// Navbar drawer header + close button (mobile only)
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Drawer header (mobile only) — brand wordmark + close
+// ============================================
+
+.ui-navbar-drawer-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-block-end: var(--space-lg);
+  border-block-end: var(--border-width-hairline) solid var(--color-divider);
+  margin-block-end: var(--space-md);
+}
+
+.ui-navbar-drawer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: var(--control-min-touch);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--_navbar-brand-ls-scrolled);
+  text-decoration: none;
+  overflow: hidden;
+  white-space: nowrap;
+
+  &:not(:has(.ui-navbar-brand-logo))::before {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;
+    inline-size: var(--_navbar-brand-dot);
+    block-size: var(--_navbar-brand-dot);
+    background: var(--color-primary);
+    border-radius: var(--radius-pill);
+  }
+
+  &:hover {
+    color: var(--color-primary);
+  }
+  &:focus-visible {
+    @include a11y.focus-ring;
+    border-radius: var(--radius-sm);
+  }
+}
+
+// ============================================
+// In-drawer close (mobile only)
+// ============================================
+
+.ui-navbar-close {
+  appearance: none;
+  background-color: var(--color-surface-variant);
+  border: var(--border-width-hairline) solid var(--color-border);
+  color: var(--color-text);
+  cursor: pointer;
+  @include a11y.touch-optimize;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: var(--control-min-touch);
+  block-size: var(--control-min-touch);
+  border-radius: var(--radius-pill);
+  padding: 0;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background);
+  }
+
+  &:hover {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--color-text));
+  }
+  &:active {
+    @include a11y.state-background(pressed, var(--color-text));
+  }
+  &:focus-visible {
+    @include a11y.focus-ring;
+  }
+
+  svg {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+  }
+
+  @include a11y.forced-colors {
+    border: 1px solid ButtonText;
+  }
+}

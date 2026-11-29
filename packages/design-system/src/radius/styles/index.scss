@@ -1,0 +1,15 @@
+/// Border Radius System Styles
+/// Entry point for CSS-only radius usage
+///
+/// @example
+///   @use '@pithyjs/design-system/radius/styles';
+///
+/// @example
+///   // Or import individual files
+///   @use '@pithyjs/design-system/radius/styles/tokens';
+///   @use '@pithyjs/design-system/radius/styles/utilities';
+///
+/// @group radius
+
+@forward 'tokens';
+@forward 'utilities';

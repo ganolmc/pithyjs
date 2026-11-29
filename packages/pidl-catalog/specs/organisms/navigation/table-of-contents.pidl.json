@@ -1,0 +1,206 @@
+{
+  "kind": "component",
+  "id": "ui.table-of-contents",
+  "name": "TableOfContents",
+  "displayName": "Table of contents",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "navigation",
+  "icon": "list",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Docs sidebar listing the headings of the current page, highlighting the one the reader is at and updating on scroll. Pairs with <Prose>, whose .u-prose article is the default heading source. Renders a <nav> landmark around a real nested <ul>/<li> list of <a href=\"#id\"> links; the active entry carries aria-current=\"location\". studioReady is FALSE on purpose: the component derives its entire content from the live page DOM at construction, so there is nothing meaningful to author or preview on a studio canvas — an empty article yields an empty (hidden) nav. It is registered fully so the catalog and docs tooling can see it; it is simply not canvas-droppable.",
+
+  "props": [
+    {
+      "name": "container",
+      "label": "Container",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "default": ".u-prose",
+      "placeholder": ".u-prose",
+      "description": "Where the headings live. Defaults to '.u-prose', the design-system utility <Prose> applies to its root — so a bare <TableOfContents /> beside a <Prose> document needs no configuration. The TypeScript API additionally accepts an HTMLElement (for callers that already hold the container) or a () => HTMLElement | null getter (for a container built after the ToC, e.g. a router outlet). A selector that matches nothing renders the empty state and DEV-warns rather than throwing."
+    },
+    {
+      "name": "minLevel",
+      "label": "Shallowest heading",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "default": 2,
+      "description": "Shallowest heading level to list, 1-6. Default 2 — h1 is normally the page title, which the reader is already looking at. Values are clamped to 1-6, and an inverted minLevel/maxLevel pair is re-ordered rather than collecting nothing."
+    },
+    {
+      "name": "maxLevel",
+      "label": "Deepest heading",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "default": 3,
+      "description": "Deepest heading level to list, 1-6. Default 3. Headings deeper than this are ignored entirely — a four-level table of contents is longer than the page it indexes."
+    },
+    {
+      "name": "label",
+      "label": "Label",
+      "type": "string",
+      "default": "On this page",
+      "placeholder": "On this page",
+      "description": "Accessible name for the <nav> landmark. Always applied (never optional): a docs page typically holds several <nav> elements — site header, docs sidebar, this — and the name is what lets a screen-reader user tell them apart in a landmark list. A whitespace-only value falls back to the default rather than producing an empty accessible name."
+    },
+    {
+      "name": "smoothScroll",
+      "label": "Smooth scroll",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": true,
+      "description": "Animate the jump to a heading when a link is clicked. ALWAYS overridden by prefers-reduced-motion: reduce, which forces an instant jump regardless of this value — the media query is read at click time, not at construction, so a mid-session preference change takes effect immediately."
+    },
+    {
+      "name": "class",
+      "label": "Extra classes",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Extra class names appended after 'ui-toc'."
+    },
+    {
+      "name": "id",
+      "label": "Element id",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "id for the <nav> element — useful as a skip-link target."
+    }
+  ],
+
+  "tokens": {
+    "typography": "--font-size-sm + --line-height-body (list text), --font-weight-semibold (current entry)",
+    "color": "--color-text-muted (rest), --color-text (hover + current), --color-primary via --_toc-accent (current rail + hover tint), --color-divider via --_toc-rail (rest rail), --color-border via --_toc-rail-hover",
+    "spacing": "--space-xs (entry gap, link block padding, sublist offset), --space-sm (link inline padding, sublist indent), --space-lg (sticky offset)",
+    "border": "--border-width-medium + --border-style-solid (the inline-start rail on every link)",
+    "radius": "--radius-xs (inline-end corners of the link box, so the rail stays square against the track)",
+    "focus": "--focus-ring-width / --focus-ring-offset / --ring-color via the a11y focus-ring mixin on :focus-visible",
+    "motion": "--motion-transition-color / --motion-transition-background / --motion-transition-border, inside prefers-reduced-motion: no-preference"
+  },
+
+  "spacing": {
+    "entry-gap": "--space-xs (Lovers) — sibling entries read as one continuous track, not as separate items",
+    "sublist-indent": "--space-sm inline (Close Friends) — a sub-entry belongs to the heading above it; depth reads from the indent, never from a size or colour change",
+    "link-padding": "--space-xs block / --space-sm inline — enough hit area without turning the list into a button stack",
+    "sticky-offset": "--space-lg (Acquaintances) — the gap between the ToC and the top of the viewport when it sticks"
+  },
+
+  "constraints": [
+    "Derives its content from the page DOM, not from props — it takes NO children and declares NO slot",
+    "The document is scanned ONCE, at construction; mount the ToC after the content it describes and re-create it on navigation",
+    "A heading that already has an id keeps it, always — that id may be the target of links elsewhere on the site",
+    "Generated ids are content-derived slugs (slugifyHeadingText), de-duplicated with -2/-3/… against BOTH the slugs this pass generated AND ids already present in the document",
+    "Non-latin letters survive slugification; only latin diacritics are stripped. Reducing to [a-z0-9] would erase a Japanese or Cyrillic heading and collapse a whole document into section, section-2, section-3",
+    "A slug starting with a digit is prefixed 'section-': #2024-notes is a legal fragment but an invalid CSS selector, so querySelector('#' + id) would throw",
+    "Empty and punctuation-only headings fall back to 'section' — the empty string is not a usable id",
+    "Long slugs are truncated at a word boundary (64 chars) and never end in a hyphen",
+    "h3 entries nest inside the preceding h2's <li>; an h3 with no preceding h2 is promoted to the top level rather than being dropped",
+    "Zero headings renders a real <nav hidden data-empty=\"true\"> with NO list. `hidden` resolves to display:none, so the element leaves BOTH layout and the accessibility tree — it does not hold a space in the caller's layout. It is still returned so the { el, destroy } handle contract holds and the caller can mount it unconditionally",
+    "The active entry is recomputed from the FULL observer state on every batch, never patched from the delta — that is what makes overlapping and rapid-fire batches converge deterministically",
+    "Several headings on screen at once resolve to the first in DOCUMENT order, not the first in the entry batch (the browser does not order entries)",
+    "A heading the observer has not reported on yet is at an unknown position, tracked as +Infinity — treating it as 0 would read as 'exactly at the viewport top' and hand the active state to the last heading in the document",
+    "The bottom-of-page fallback (the final heading may be too close to the document end ever to reach the viewport top) is gated on the document actually being scrollable — otherwise a page shorter than the viewport would pin the last entry permanently",
+    "Without IntersectionObserver the list still renders and still navigates; only the highlight is inert",
+    "destroy() disconnects the observer, removes the scroll/resize listeners and every click listener, removes ONLY the tabindex it added, and empties the nav; a second call is a no-op"
+  ],
+
+  "a11y": [
+    "Renders a <nav> landmark with an always-present accessible name (default 'On this page') — a docs page holds several <nav> elements and the name is what distinguishes them in a landmark list",
+    "The entries are a REAL <ul>/<li> list with a nested <ul> per sub-level, so assistive tech announces the count and the depth; a stack of <div>s would announce neither",
+    "Links are real <a href=\"#id\"> elements — Tab, Enter, middle-click, ctrl/cmd-click and 'copy link address' all keep their native behaviour. The click handler bails out on any modified click",
+    "The current entry is marked aria-current=\"location\", NOT aria-current=\"page\": every link here points inside the page the reader is already on",
+    "Exactly one link carries aria-current at a time",
+    "The current state is never conveyed by colour alone (WCAG 1.4.1): the entry gains --font-weight-semibold AND a solid accent rail on top of the muted rail every entry carries",
+    "Clicking an entry moves FOCUS to the target heading, so keyboard and screen-reader users land where sighted users are looking. tabindex=\"-1\" is added only when the heading has none of its own, and removed again on destroy",
+    "focus() is called with preventScroll so it does not jump instantly and defeat the smooth scroll",
+    "Smooth scrolling is gated on prefers-reduced-motion: reduce, which forces behavior: 'auto'; matchMedia is read at click time and guarded for being absent",
+    "CSS transitions are wrapped in prefers-reduced-motion: no-preference via the a11y motion-safe mixin",
+    "Forced colours redraws the rail (GrayText at rest, Highlight when current/hovered) and restores the focus outline — a11y.focus-ring draws its indicator as a box-shadow over `outline: none`, and forced-colors discards box-shadow without reinstating the suppressed outline (WCAG 2.4.7)",
+    "The empty state is <nav hidden>, which removes the nameless, link-less landmark from the accessibility tree instead of leaving a dead focus stop"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "table of contents",
+      "toc",
+      "on this page",
+      "page outline",
+      "in this article",
+      "jump links",
+      "anchor nav",
+      "heading index",
+      "scroll spy",
+      "docs sidebar right rail"
+    ],
+    "avoid": [
+      "using <TableOfContents> for site navigation between pages — it only ever links within the current document; use <Navbar> or a docs sidebar for cross-page links",
+      "mounting it before the content it describes exists — the scan happens once, at construction, and an empty container yields a hidden, empty nav",
+      "pointing it at a container that holds the page chrome as well as the article — every h2/h3 in range is collected, including a heading inside a card or a form",
+      "setting maxLevel to 4+ on a long page — the outline becomes longer than the section it indexes",
+      "hand-rolling anchor links next to a <Prose> document — the ids, de-duplication, nesting, scroll-spy and reduced-motion handling are exactly what this component exists to own"
+    ],
+    "patterns": [
+      "Beside a Prose document, zero config: <TableOfContents /> then <Prose as=\"'article'\">…</Prose>",
+      "Explicit container: <TableOfContents container=\"'#docs-body'\" />",
+      "Deeper outline: <TableOfContents minLevel=\"2\" maxLevel=\"4\" />",
+      "Custom landmark name: <TableOfContents label=\"'Contents'\" />",
+      "Instant jumps for a dense reference page: <TableOfContents smoothScroll=\"false\" />"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Transparent — the ToC sits on whatever surface the page gives it and adds no fill of its own. The only painted area is the hover tint, a --color-primary wash at the design-system hover opacity. Text is --color-text-muted at rest so the list recedes behind the article it indexes, and steps up to --color-text for the hovered and current entries.",
+    "depth": "Flat. No shadow, no elevation. A table of contents is a wayfinding aid beside the content, not a panel floating over it.",
+    "borders": "One border, used as a rail: a --border-width-medium inline-start edge on every link. It is present at all times (muted --color-divider at rest) so activation changes a colour rather than a box size — no reflow as the reader scrolls — and so the rail reads as a continuous track down the list. Only the inline-end corners are rounded, keeping the rail square against the track.",
+    "interactivity": "Every entry is a link, and nothing else is interactive. Hover raises the text colour, brightens the rail and adds the primary tint; :focus-visible surfaces the design-system focus ring. The current entry is the only persistent state, and it is doubled up (weight + accent rail) so it never depends on colour.",
+    "motion": "Colour, background and border transitions only, all inside prefers-reduced-motion: no-preference. The click-to-heading scroll is smooth by default and instant under reduced motion — that switch is read at click time, so a preference change mid-session takes effect immediately.",
+    "darkMode": "Nothing to do: every value is a --color-* token, so the muted/rest/current relationship inverts with the theme. The forced-colours block is the separate case — there the rail is redrawn with GrayText/Highlight because author colours are discarded outright.",
+    "bestPractices": "Reach for it on any page long enough that the reader needs to know where they are: docs, guides, changelogs, long-form posts. Pair it with <Prose> and leave `container` alone — the default '.u-prose' already points at the article. Keep the default 2-3 level window; a deeper outline competes with the page. The component is `position: sticky` with its own max block size, so drop it straight into a docs layout column and it will follow the reader and scroll internally when the outline is long. If the page is short enough to read without scrolling, prefer no ToC at all — the component will render one, but a two-entry outline is chrome, not navigation."
+  },
+
+  "examples": [
+    {
+      "id": "default",
+      "title": "Beside a Prose document",
+      "pithy": "<TableOfContents />",
+      "assertions": [
+        "renders <nav class='ui-toc' aria-label='On this page'>",
+        "collects h2 and h3 from the default .u-prose container",
+        "each entry is an <a href='#id'> inside an <li> inside a <ul>"
+      ]
+    },
+    {
+      "id": "nesting",
+      "title": "Nested outline",
+      "pithy": "<TableOfContents minLevel=\"2\" maxLevel=\"3\" />",
+      "assertions": [
+        "h3 entries render in a nested <ul> inside the preceding h2's <li>",
+        "an h3 before any h2 is promoted to the top level",
+        "each link records its source level on data-level"
+      ]
+    },
+    {
+      "id": "scroll-spy",
+      "title": "Scroll-spy",
+      "pithy": "<TableOfContents />",
+      "assertions": [
+        "the intersecting heading's link gains aria-current='location'",
+        "with several headings on screen the first in document order wins",
+        "the final heading becomes current once a scrollable page bottoms out",
+        "exactly one link carries aria-current at a time"
+      ]
+    },
+    {
+      "id": "custom-container",
+      "title": "Explicit container and label",
+      "pithy": "<TableOfContents container=\"'#docs-body'\" label=\"'Contents'\" />",
+      "assertions": [
+        "accepts a selector, an HTMLElement, or a () => HTMLElement getter",
+        "a container that matches nothing renders <nav hidden data-empty='true'> and DEV-warns"
+      ]
+    }
+  ]
+}

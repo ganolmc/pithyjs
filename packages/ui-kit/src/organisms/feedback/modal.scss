@@ -1,0 +1,118 @@
+/// Modal component styles
+/// Viewport-level dialog: a centered surface over a dimming backdrop, or a
+/// full-height drawer docked to the inline-end edge (`data-placement="end"`).
+/// Portals to <body>; focus trap and scroll lock come from @pithyjs/core.
+/// Fades use the design-system keyframes; `data-state="closing"` plays the
+/// exit, and Modal.ts removes the element when it ends.
+///
+/// @group organisms/feedback
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+.ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: rgba(var(--color-overlay-rgb), 0.55);
+
+  &[hidden] {
+    display: none;
+  }
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-in) var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+
+  &[data-state='closing'] {
+    pointer-events: none;
+
+    // As long as the drawer's slide, which fades with it as a descendant.
+    @include a11y.motion-safe {
+      animation: var(--motion-animation-fade-out) var(--motion-duration-normal)
+        var(--motion-easing-exit) forwards;
+    }
+
+    > .ui-modal {
+      @include a11y.motion-safe {
+        animation: var(--motion-animation-fade-out) var(--motion-duration-fast)
+          var(--motion-easing-exit) forwards;
+      }
+    }
+  }
+}
+
+.ui-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  inline-size: min(100%, 32rem);
+  max-block-size: min(90vh, 44rem);
+  max-block-size: min(90dvh, 44rem);
+  overflow-y: auto;
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-scale-in)
+      var(--motion-duration-normal) var(--motion-easing-entrance);
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) var(--border-style-solid) CanvasText;
+  }
+}
+
+.ui-modal-backdrop[data-placement='end'] {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+
+  > .ui-modal {
+    --_modal-slide: 100%;
+
+    inline-size: min(100%, 34rem);
+    max-block-size: none;
+    border-block: none;
+    border-inline-end: none;
+    border-radius: 0;
+
+    &:dir(rtl) {
+      --_modal-slide: -100%;
+    }
+
+    @include a11y.motion-safe {
+      animation: ui-modal-drawer-in var(--motion-duration-slow)
+        var(--motion-easing-entrance);
+    }
+  }
+
+  &[data-state='closing'] > .ui-modal {
+    @include a11y.motion-safe {
+      animation: ui-modal-drawer-out var(--motion-duration-normal)
+        var(--motion-easing-exit) forwards;
+    }
+  }
+}
+
+// No design-system keyframe travels the full panel width.
+@keyframes ui-modal-drawer-in {
+  from {
+    transform: translateX(var(--_modal-slide));
+  }
+}
+
+@keyframes ui-modal-drawer-out {
+  to {
+    transform: translateX(var(--_modal-slide));
+  }
+}

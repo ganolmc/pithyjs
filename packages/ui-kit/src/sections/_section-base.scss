@@ -1,0 +1,218 @@
+/// Shared section base styles
+/// Contains the containment container, eyebrow, entrance animations, and common resets.
+///
+/// @group sections
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+@use '@pithyjs/design-system/spacing/styles/tokens' as spacing;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+
+// ============================================
+// Selection color (primary-tinted text selection)
+// ============================================
+
+// All section roots share .ui-section for base styles.
+// Individual section classes (.ui-hero, .ui-cta, etc.) layer on top.
+.ui-section {
+  container-type: inline-size;
+  contain: paint;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @include a11y.primary-selection;
+}
+
+%content-band {
+  max-inline-size: map.get(layout.$container-breakpoints, 'xl');
+  margin-inline: auto;
+  padding-inline: var(--space-md);
+}
+
+.ui-section-container {
+  @extend %content-band;
+}
+
+// The export inserts `main.ui-page-content` around a page's middle run when the
+// page opens with a header or closes with a footer, so the document outline can
+// be header/main/footer siblings. It opts out of the band itself
+// (`data-full-bleed`) and passes it to its children, which are the real blocks.
+.ui-page > :not([data-full-bleed]),
+.ui-page > .ui-page-content > :not([data-full-bleed]) {
+  @extend %content-band;
+}
+
+// Root blocks with no band padding of their own (Studio's `data-root-band`) get
+// the section scale as a gap. Margin, not padding, so controls keep their size;
+// relies on `.ui-page` being block flow so adjacent margins collapse.
+.ui-page > [data-root-band],
+.ui-page > .ui-page-content > [data-root-band] {
+  margin-block: spacing.space-section();
+}
+
+// ============================================
+// Eyebrow label
+// ============================================
+
+.ui-section-eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: map.get(typo.$letter-spacings, 'widest');
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+// CTA inherits its section color
+.ui-cta .ui-section-eyebrow {
+  color: var(--_cta-color, var(--color-primary));
+}
+
+// ============================================
+// Entrance animations (scroll-triggered via JS)
+// ============================================
+// Three presets controlled by CSS classes:
+//   .ui-section-enter-subtle     → fade only
+//   .ui-section-enter            → fade + slide up (standard)
+//   .ui-section-enter-expressive → fade + slide up + scale
+
+// -- Subtle: fade only (no translate) ----------------------------------------
+
+.ui-section-enter-subtle {
+  opacity: 0;
+}
+
+.ui-section-enter-subtle.ui-section-visible {
+  opacity: 1;
+}
+
+@include a11y.motion-safe {
+  .ui-section-enter-subtle {
+    transition: opacity var(--motion-duration-normal)
+      var(--motion-easing-standard);
+  }
+}
+
+@include a11y.motion-reduced {
+  .ui-section-enter-subtle {
+    opacity: 1;
+  }
+}
+
+// -- Standard: fade + slide up -----------------------------------------------
+
+.ui-section-enter {
+  opacity: 0;
+  translate: 0 var(--motion-distance-medium);
+}
+
+.ui-section-enter.ui-section-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@include a11y.motion-safe {
+  .ui-section-enter {
+    transition:
+      opacity var(--motion-duration-slow) var(--motion-easing-entrance),
+      translate var(--motion-duration-slow) var(--motion-easing-entrance);
+  }
+}
+
+@include a11y.motion-reduced {
+  .ui-section-enter {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+// -- Expressive: fade + slide up + scale (premium) ---------------------------
+
+.ui-section-enter-expressive {
+  opacity: 0;
+  translate: 0 var(--motion-distance-medium);
+  scale: var(--motion-scale-subtle);
+}
+
+.ui-section-enter-expressive.ui-section-visible {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+@include a11y.motion-safe {
+  .ui-section-enter-expressive {
+    transition:
+      opacity var(--motion-duration-deliberate) var(--motion-easing-entrance),
+      translate var(--motion-duration-deliberate) var(--motion-easing-entrance),
+      scale var(--motion-duration-deliberate) var(--motion-easing-emphasized);
+  }
+}
+
+@include a11y.motion-reduced {
+  .ui-section-enter-expressive {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+// ============================================
+// Stagger children (cards, list items)
+// ============================================
+// Applied in standard and expressive presets.
+// Each child delays slightly for a cascade effect.
+
+.ui-section-stagger > * {
+  opacity: 0;
+  translate: 0 var(--motion-distance-subtle);
+}
+
+.ui-section-stagger.ui-section-visible > * {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@include a11y.motion-safe {
+  .ui-section-stagger > * {
+    transition:
+      opacity var(--motion-duration-normal) var(--motion-easing-entrance),
+      translate var(--motion-duration-normal) var(--motion-easing-entrance);
+  }
+
+  // Standard preset: 100ms stagger delay per child (up to 6)
+  @for $i from 1 through 6 {
+    .ui-section-stagger.ui-section-visible > *:nth-child(#{$i}) {
+      transition-delay: #{($i - 1) * 100}ms;
+    }
+  }
+
+  // Expressive preset: 120ms stagger + scale per child
+  [data-entrance='expressive'] .ui-section-stagger > * {
+    scale: var(--motion-scale-subtle);
+    transition:
+      opacity var(--motion-duration-slow) var(--motion-easing-entrance),
+      translate var(--motion-duration-slow) var(--motion-easing-entrance),
+      scale var(--motion-duration-slow) var(--motion-easing-emphasized);
+  }
+
+  [data-entrance='expressive'] .ui-section-stagger.ui-section-visible > * {
+    scale: 1;
+  }
+
+  @for $i from 1 through 6 {
+    [data-entrance='expressive']
+      .ui-section-stagger.ui-section-visible
+      > *:nth-child(#{$i}) {
+      transition-delay: #{($i - 1) * 120}ms;
+    }
+  }
+}
+
+@include a11y.motion-reduced {
+  .ui-section-stagger > * {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

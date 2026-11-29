@@ -1,0 +1,184 @@
+{
+  "kind": "component",
+  "id": "ui.heading",
+  "name": "Heading",
+  "displayName": "Heading",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "heading",
+  "bidi": true,
+  "description": "Semantic heading component for page titles and section headers. Renders the correct <h1>-<h6> tag based on level prop. Size and weight can be overridden independently of heading level.",
+
+  "props": [
+    {
+      "name": "text",
+      "reactive": true,
+      "label": "Text",
+      "type": "string | Signal<string>",
+      "placeholder": "Your heading",
+      "description": "Visible heading text. Rendered as a text node inside the h1-h6 tag. When omitted, the component falls back to slot content."
+    },
+    {
+      "name": "level",
+      "label": "Level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 2,
+      "description": "Heading level — determines the HTML tag <h1>-<h6>. Non-integers are rounded, out-of-range values are clamped to 1-6."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "editor": { "type": "token-font" },
+      "type": "enum",
+      "enum": ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"],
+      "description": "Font size override — maps to u-text-* utilities. When omitted, uses native heading level size from browser defaults + typography scale."
+    },
+    {
+      "name": "weight",
+      "label": "Weight",
+      "type": "enum",
+      "enum": [
+        "thin",
+        "light",
+        "normal",
+        "medium",
+        "semibold",
+        "bold",
+        "extrabold"
+      ],
+      "description": "Font weight override — maps to u-font-* utilities. When omitted, uses native heading weight (semibold)."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "text",
+        "text-muted",
+        "text-inverse",
+        "primary",
+        "secondary",
+        "tertiary"
+      ],
+      "default": "text",
+      "description": "Text color — maps to --color-* design tokens. Status colors (success/info/warning/danger) are intentionally excluded — those belong on Badge/Button/Icon where the color carries semantic meaning, not on plain text."
+    },
+    {
+      "name": "align",
+      "label": "Align",
+      "type": "enum",
+      "enum": ["start", "center", "end", "justify"],
+      "description": "Text alignment — uses logical values (start/end, not left/right) for RTL support"
+    },
+    {
+      "name": "truncate",
+      "label": "Truncate",
+      "editor": { "tab": "layout", "type": "number" },
+      "type": "boolean | number",
+      "default": false,
+      "description": "Truncation — true for single-line ellipsis, number (1-4) for line-clamp"
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "color.default": "--color-text",
+    "color.muted": "--color-text-muted",
+    "color.inverse": "--color-text-inverse",
+    "color.brand": "--color-{primary|secondary|tertiary}",
+    "color.status": "--color-{success|info|warning|danger}",
+    "font-size": "--font-size-{size} (via u-text-* utility, optional override)",
+    "font-weight": "--font-weight-{weight} (via u-font-* utility, optional override)"
+  },
+
+  "spacing": {
+    "internal": "margin: 0 (reset) — external spacing controlled by parent layout",
+    "heading-to-content": "--space-sm (close friends — heading and its content are tightly coupled)",
+    "heading-to-heading": "--space-xs (lovers — main heading and subheading)",
+    "section-heading": "--space-lg (acquaintances — heading introducing a new section)"
+  },
+
+  "constraints": [
+    "Never skip heading levels — go from h1 to h2, not h1 to h3",
+    "Never use raw hex colors — use color prop with design token values",
+    "Never use physical CSS properties — alignment uses logical values (start/end, not left/right)",
+    "Use level for document hierarchy and size for visual override — they are independent",
+    "Must handle forced-colors mode — color: CanvasText",
+    "Must handle high-contrast mode — bump text-muted to full text color"
+  ],
+
+  "a11y": [
+    "Renders correct <h1>-<h6> tag — critical for document outline and screen reader navigation",
+    "Never skip heading levels in the document hierarchy",
+    "Visual size can differ from semantic level via the size prop",
+    "Forced-colors: uses CanvasText for visibility",
+    "High-contrast: text-muted upgraded to full text color"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "title",
+      "header",
+      "section title",
+      "page title",
+      "heading text",
+      "h1",
+      "h2",
+      "h3"
+    ],
+    "avoid": [
+      "div with font-size for headings — use <Heading> with correct level",
+      "skipping heading levels (h1 to h3) — always use consecutive levels",
+      "using level for visual size — use size prop for visual override",
+      "hardcoded font sizes or weights — use size/weight props"
+    ],
+    "patterns": [
+      "Page title: <Heading level=\"1\">Welcome</Heading>",
+      "Section heading: <Heading level=\"2\" color=\"'primary'\">Features</Heading>",
+      "Visually large h3: <Heading level=\"3\" size=\"'2xl'\">Big Section</Heading>",
+      "Centered subtitle: <Heading level=\"2\" size=\"'lg'\" align=\"'center'\" color=\"'text-muted'\">Our Mission</Heading>",
+      "Card title: <Heading level=\"3\" size=\"'lg'\" weight=\"'bold'\">Card Title</Heading>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "page-title",
+      "title": "Page title (h1)",
+      "pithy": "<Heading level=\"1\">Welcome to PithyJS</Heading>",
+      "assertions": [
+        "renders <h1> element",
+        "has class ui-heading",
+        "data-color='text'"
+      ]
+    },
+    {
+      "id": "styled-section",
+      "title": "Styled section heading",
+      "pithy": "<Heading level=\"2\" size=\"'xl'\" color=\"'primary'\" align=\"'center'\">Features</Heading>",
+      "assertions": [
+        "renders <h2>",
+        "has u-text-xl class",
+        "data-color='primary'",
+        "data-align='center'"
+      ]
+    },
+    {
+      "id": "visual-override",
+      "title": "Visual size independent of level",
+      "pithy": "<Heading level=\"4\" size=\"'2xl'\">Visually Large h4</Heading>",
+      "assertions": ["renders <h4> element", "has u-text-2xl class"]
+    },
+    {
+      "id": "truncated-heading",
+      "title": "Truncated heading",
+      "pithy": "<Heading level=\"3\" truncate=\"true\">Very Long Heading That Truncates</Heading>",
+      "assertions": ["has u-truncate class"]
+    }
+  ]
+}

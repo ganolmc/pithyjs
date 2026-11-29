@@ -1,0 +1,22 @@
+# This repository is a mirror; see CONTRIBUTING.md.
+# pull_request_target so it can comment on PRs from forks. It checks out
+# nothing and runs no code from the PR.
+name: Close pull requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close with a pointer to CONTRIBUTING.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr close "$PR" --comment "Thank you. This repository is a read-only mirror of the PithyJS packages, and each release replaces its contents, so a change merged here would be lost. Please open an issue describing the change instead; a patch in the issue is welcome. See CONTRIBUTING.md."

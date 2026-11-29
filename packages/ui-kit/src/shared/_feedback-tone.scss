@@ -1,0 +1,65 @@
+/// Feedback tone foundation — shared accent switching + tinting for tone-driven
+/// components (Callout, Toast, and future Alert/Banner/…). Keep the tone set in
+/// sync with `shared/feedback-tone.ts`.
+
+@use 'sass:map';
+///
+/// Usage — pass only the tones the component actually supports so no
+/// unreachable selectors are emitted:
+///   @use '../../shared/feedback-tone' as tone;
+///   .ui-thing {
+///     @include tone.accents(--_tone-accent, $tones: (tip, warning, danger));
+///     background: tone.fill(var(--_tone-accent), var(--color-surface));
+///     border-color: tone.alpha(var(--_tone-accent), 30%);
+///   }
+
+/// Accent token per tone. `tip` reuses the success accent — it is distinguished
+/// from `success` by its icon and label, not its hue. Mirrors TONE_COLOR in
+/// `shared/feedback-tone.ts`.
+$accent-tokens: (
+  info: var(--color-info),
+  success: var(--color-success),
+  tip: var(--color-success),
+  warning: var(--color-warning),
+  danger: var(--color-danger),
+);
+
+/// Set the tone accent custom property per tone attribute on the current
+/// selector. `$attr` is the attribute a component carries its tone in
+/// (`data-tone` for Callout, `data-variant` for Toast). `$tones` restricts the
+/// emitted selectors to the tones the component supports — emitting all five
+/// would ship a dead rule to every consumer (and one more with each future
+/// tone). `info` is the base value, so it needs no selector of its own.
+@mixin accents($prop: --_tone-accent, $attr: 'data-tone', $tones: null) {
+  #{$prop}: map.get($accent-tokens, info);
+
+  $emit: $tones;
+  @if $emit == null {
+    $emit: map.keys($accent-tokens);
+  }
+  @each $tone in $emit {
+    @if $tone != info {
+      $token: map.get($accent-tokens, $tone);
+      @if $token == null {
+        @error "Unknown feedback tone `#{$tone}` — expected one of #{map.keys($accent-tokens)}.";
+      }
+      &[#{$attr}='#{$tone}'] {
+        #{$prop}: $token;
+      }
+    }
+  }
+}
+
+/// Tinted fill: mix a tone accent into an OPAQUE surface. MUST interpolate in
+/// oklab — oklch interpolates the hue channel toward the neutral surface (whose
+/// hue is 0 = red), dragging every tone's tint to pink/red.
+@function fill($accent, $surface, $pct: 12%) {
+  @return color-mix(in oklab, #{$accent} $pct, #{$surface});
+}
+
+/// Translucent tone tint for borders, chips, and pills — accent mixed with
+/// transparent. Hue is safe in any space here, but oklab is kept for
+/// consistency with `fill()`.
+@function alpha($accent, $pct) {
+  @return color-mix(in oklab, #{$accent} $pct, transparent);
+}

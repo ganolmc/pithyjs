@@ -1,0 +1,111 @@
+/**
+ * PithyJS Design System - Color Utilities
+ * Generated utility classes for colors with .u- prefix
+ *
+ * Usage:
+ *   <div class="u-bg-primary u-text-on-primary">Primary Background</div>
+ *   <button class="u-bg-secondary u-hover:bg-secondary-hover">Hover Me</button>
+ */
+
+// Import token lists from generated file (single source of truth: tokens.json)
+@use '../../_generated/tokens' as gen;
+
+// Use generated token lists
+$color-tokens: gen.$color-tokens;
+$text-color-tokens: gen.$text-color-tokens;
+$state-variant-tokens: gen.$state-variant-tokens;
+$state-types: gen.$state-types;
+
+/* ========================================
+   Background Utilities
+   ======================================== */
+
+@each $token in $color-tokens {
+  .u-bg-#{$token} {
+    background-color: var(--color-#{$token}) !important;
+  }
+}
+
+/* ========================================
+   Text Color Utilities
+   ======================================== */
+
+// `$text-color-tokens`, NOT `$color-tokens`. The categorical data-visualisation
+// slots are deliberately absent.
+//
+// The list is "tokens we generate `.u-text-*` for", not "tokens that meet 4.5:1
+// as text" — most of its members are backgrounds and meet nothing of the sort.
+// It is the full token list minus the categories solved to a NON-text floor,
+// which is a narrower and checkable claim.
+//
+// A chart mark is a graphical object under WCAG 1.4.11 and is solved to 3:1
+// against every page surface. Body text needs 4.5:1 under WCAG 1.4.3, and
+// nothing measures these six for it — the light teal slot sits at 3.10:1 against
+// `surface-dim`. Generating `.u-text-categorical-3` would have the design system
+// ship, and by shipping bless, a utility whose only purpose is to set text to a
+// colour it was never measured for, in a file whose other 100-odd classes are
+// safe. That is a trap, not a feature.
+//
+// `.u-bg-categorical-*` and `.u-border-categorical-*` are still generated from
+// the full list: 3:1 is the right floor for a fill and for a border, so those
+// six are exactly as safe as every other token there.
+//
+// The exclusion lives in `tokens.json` as `"textSafe": false` on the category,
+// so it is one statement in the single source of truth rather than a filter
+// here that a future token category would have to remember to join.
+@each $token in $text-color-tokens {
+  .u-text-#{$token} {
+    color: var(--color-#{$token}) !important;
+  }
+}
+
+/* ========================================
+   Border Color Utilities
+   ======================================== */
+
+@each $token in $color-tokens {
+  .u-border-#{$token} {
+    border-color: var(--color-#{$token}) !important;
+  }
+}
+
+/* ========================================
+   State Variant Utilities
+   ======================================== */
+
+@each $token in $state-variant-tokens {
+  @each $state in $state-types {
+    // Background state utilities
+    @if $state == 'disabled' {
+      .u-#{$state}\:bg-#{$token} {
+        background-color: var(--color-#{$token}-#{$state}) !important;
+      }
+    } @else {
+      .u-#{$state}\:bg-#{$token}:#{$state}:not(:disabled) {
+        background-color: var(--color-#{$token}-#{$state}) !important;
+      }
+    }
+
+    // Text state utilities
+    @if $state == 'disabled' {
+      .u-#{$state}\:text-#{$token} {
+        color: var(--color-#{$token}-#{$state}) !important;
+      }
+    } @else {
+      .u-#{$state}\:text-#{$token}:#{$state}:not(:disabled) {
+        color: var(--color-#{$token}-#{$state}) !important;
+      }
+    }
+
+    // Border state utilities
+    @if $state == 'disabled' {
+      .u-#{$state}\:border-#{$token} {
+        border-color: var(--color-#{$token}-#{$state}) !important;
+      }
+    } @else {
+      .u-#{$state}\:border-#{$token}:#{$state}:not(:disabled) {
+        border-color: var(--color-#{$token}-#{$state}) !important;
+      }
+    }
+  }
+}

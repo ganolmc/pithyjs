@@ -1,0 +1,227 @@
+{
+  "kind": "component",
+  "id": "ui.text",
+  "name": "Text",
+  "displayName": "Text",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "text",
+  "bidi": true,
+  "description": "Typography wrapper for body text content. Maps props to design-system typography tokens and utility classes. Uses logical properties for RTL/LTR support. Supports 18 semantic HTML tags.",
+
+  "props": [
+    {
+      "name": "text",
+      "reactive": true,
+      "label": "Text",
+      "editor": { "tab": "content", "multiline": true },
+      "type": "string | Signal<string>",
+      "placeholder": "Body copy. Replace this with your own content.",
+      "description": "Visible body text. Rendered as text inside the element; newlines (\\n) become <br> so multi-line input preserves its line breaks. When omitted, the component falls back to slot content."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "editor": { "type": "token-font" },
+      "type": "enum",
+      "enum": ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"],
+      "default": "base",
+      "description": "Font size — maps to u-text-* typography utilities"
+    },
+    {
+      "name": "weight",
+      "label": "Weight",
+      "type": "enum",
+      "enum": [
+        "thin",
+        "light",
+        "normal",
+        "medium",
+        "semibold",
+        "bold",
+        "extrabold"
+      ],
+      "default": "normal",
+      "description": "Font weight — maps to u-font-* typography utilities. Semantic tags (strong, em) preserve native weight unless overridden."
+    },
+    {
+      "name": "color",
+      "label": "Color",
+      "editor": { "type": "token-color" },
+      "type": "enum",
+      "enum": [
+        "text",
+        "text-muted",
+        "text-inverse",
+        "primary",
+        "secondary",
+        "tertiary"
+      ],
+      "default": "text",
+      "description": "Text color — maps to --color-* design tokens. Status colors (success/info/warning/danger) are intentionally excluded — those belong on Badge/Button/Icon where the color carries semantic meaning, not on plain text."
+    },
+    {
+      "name": "align",
+      "label": "Align",
+      "type": "enum",
+      "enum": ["start", "center", "end", "justify"],
+      "description": "Text alignment — uses logical values (start/end, not left/right) for RTL support"
+    },
+    {
+      "name": "truncate",
+      "label": "Truncate",
+      "editor": { "tab": "layout", "type": "number" },
+      "type": "boolean | number",
+      "default": false,
+      "description": "Truncation — true for single-line ellipsis, number (1-4) for line-clamp"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": [
+        "p",
+        "span",
+        "div",
+        "small",
+        "strong",
+        "em",
+        "s",
+        "abbr",
+        "time",
+        "blockquote",
+        "figcaption",
+        "cite",
+        "q",
+        "mark",
+        "code",
+        "pre",
+        "kbd",
+        "samp"
+      ],
+      "default": "p",
+      "description": "HTML element tag — choose the semantically correct element"
+    },
+    {
+      "name": "title",
+      "label": "Title",
+      "editor": {
+        "tab": "settings",
+        "visibleWhen": { "prop": "as", "equals": "abbr" }
+      },
+      "type": "string",
+      "description": "Expansion text for <abbr> — sets the title attribute. Only used when as='abbr'. Required for accessibility."
+    },
+    {
+      "name": "datetime",
+      "label": "Datetime",
+      "editor": {
+        "tab": "settings",
+        "visibleWhen": { "prop": "as", "equals": "time" }
+      },
+      "type": "string",
+      "description": "Machine-readable date/time for <time> — sets the datetime attribute. Only used when as='time'."
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "color.default": "--color-text",
+    "color.muted": "--color-text-muted",
+    "color.inverse": "--color-text-inverse",
+    "color.brand": "--color-{primary|secondary|tertiary}",
+    "color.status": "--color-{success|info|warning|danger}",
+    "font-size": "--font-size-{size} (via u-text-* utility)",
+    "font-weight": "--font-weight-{weight} (via u-font-* utility)"
+  },
+
+  "spacing": {
+    "internal": "margin: 0 (reset) — external spacing controlled by parent layout",
+    "label-to-input": "--space-sm (close friends — label and input are tightly coupled)"
+  },
+
+  "constraints": [
+    "Never use raw hex colors — use color prop with design token values",
+    "Never use physical CSS properties — all alignment uses logical values (start/end, not left/right)",
+    "When as='abbr', the title prop is required for accessibility",
+    "When as='time', the datetime prop is required for machine-readability",
+    "Semantic tags (strong, em, small) preserve native browser styles unless weight/size explicitly overridden",
+    "Use logical properties only (margin-inline-start, not margin-left)",
+    "Must handle forced-colors mode — color: CanvasText",
+    "Must handle high-contrast mode — bump text-muted to full text color"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML elements — <p>, <strong>, <em>, <abbr>, <time>, etc.",
+    "<mark> and <s> include visually-hidden pseudo-elements for screen reader announcements ('[highlight start]', '[strikethrough start]')",
+    "<abbr> requires title attribute for expansion (dev warning if missing)",
+    "Forced-colors: all text uses CanvasText for visibility",
+    "High-contrast: text-muted is upgraded to full text color for readability"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "paragraph",
+      "body text",
+      "label",
+      "caption",
+      "description",
+      "copy"
+    ],
+    "avoid": [
+      "div for text content — use <Text> with correct as prop",
+      "hardcoded font sizes — use size prop",
+      "text-align: left/right — use align='start'/'end'",
+      "color as inline style — use color prop"
+    ],
+    "patterns": [
+      "Body paragraph: <Text>Lorem ipsum...</Text>",
+      "Muted caption: <Text size=\"'sm'\" color=\"'text-muted'\">Last updated</Text>",
+      "Bold inline: <Text as=\"'strong'\" color=\"'primary'\">Important</Text>",
+      "Centered heading subtitle: <Text size=\"'lg'\" align=\"'center'\" color=\"'text-muted'\">Subtitle</Text>",
+      "Truncated card description: <Text truncate=\"2\">Long text...</Text>",
+      "Code inline: <Text as=\"'code'\" size=\"'sm'\">const x = 1</Text>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic-paragraph",
+      "title": "Basic paragraph",
+      "pithy": "<Text>Hello, world!</Text>",
+      "assertions": [
+        "renders <p> element",
+        "has class ui-text",
+        "color is --color-text"
+      ]
+    },
+    {
+      "id": "styled-text",
+      "title": "Styled text with size and color",
+      "pithy": "<Text size=\"'lg'\" weight=\"'bold'\" color=\"'primary'\">Featured</Text>",
+      "assertions": [
+        "has u-text-lg class",
+        "has u-font-bold class",
+        "data-color='primary'"
+      ]
+    },
+    {
+      "id": "semantic-abbr",
+      "title": "Abbreviation with expansion",
+      "pithy": "<Text as=\"'abbr'\" title=\"'Hypertext Markup Language'\">HTML</Text>",
+      "assertions": [
+        "renders <abbr> element",
+        "title='Hypertext Markup Language'"
+      ]
+    },
+    {
+      "id": "truncated",
+      "title": "Multi-line truncation",
+      "pithy": "<Text truncate=\"3\">Long text that spans multiple lines...</Text>",
+      "assertions": ["has u-line-clamp-3 class"]
+    }
+  ]
+}

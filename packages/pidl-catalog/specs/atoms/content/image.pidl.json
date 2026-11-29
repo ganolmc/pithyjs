@@ -1,0 +1,236 @@
+{
+  "kind": "component",
+  "id": "ui.image",
+  "name": "Image",
+  "displayName": "Image",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "image",
+  "bidi": true,
+  "description": "Accessible, optimized image component. Mobile-first with lazy loading and async decoding by default. Enforces alt text for accessibility. Supports <picture> with multiple <source> elements for format negotiation (AVIF, WebP, fallback). Use width/height to prevent layout shift (CLS = 0).",
+
+  "props": [
+    {
+      "name": "src",
+      "reactive": true,
+      "label": "Image source",
+      "type": "string | Signal<string>",
+      "required": true,
+      "placeholder": "https://placehold.co/600x400?text=Replace+me",
+      "description": "Image source URL (required)",
+      "editor": { "type": "image" }
+    },
+    {
+      "name": "alt",
+      "reactive": true,
+      "label": "Alt text",
+      "type": "string | Signal<string>",
+      "kind": "alt-text",
+      "required": true,
+      "placeholder": "Replace this image and update the alt text",
+      "description": "Alt text for accessibility — REQUIRED. Use \"\" only for purely decorative images."
+    },
+    {
+      "name": "width",
+      "label": "Width",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Intrinsic width in pixels — prevents layout shift (CLS). Provide both width and height."
+    },
+    {
+      "name": "height",
+      "label": "Height",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Intrinsic height in pixels — prevents layout shift (CLS). Provide both width and height."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["lazy", "eager"],
+      "default": "lazy",
+      "description": "Loading strategy — use 'eager' for above-the-fold / LCP images"
+    },
+    {
+      "name": "decoding",
+      "label": "Decoding",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["async", "sync", "auto"],
+      "default": "async",
+      "description": "Decoding strategy — async by default for non-blocking rendering"
+    },
+    {
+      "name": "fetchPriority",
+      "label": "Fetch priority",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["high", "low", "auto"],
+      "default": "auto",
+      "description": "Fetch priority hint — use 'high' for LCP images, 'low' for below-fold images"
+    },
+    {
+      "name": "aspectRatio",
+      "label": "Aspect ratio",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["16/9", "4/3", "1/1", "3/2", "21/9", "3/4", "2/3", "9/16"],
+      "description": "Aspect ratio of the image box. Leave empty for the image's natural ratio."
+    },
+    {
+      "name": "sizing",
+      "label": "Sizing",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["auto", "fill"],
+      "default": "auto",
+      "description": "Width behaviour — 'auto' (natural size, capped at container) or 'fill' (full container width)"
+    },
+    {
+      "name": "fit",
+      "label": "Fit",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["contain", "cover", "fill", "none", "scale-down"],
+      "default": "cover",
+      "description": "Object-fit — how the image fills its container"
+    },
+    {
+      "name": "sizes",
+      "label": "Sizes",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Responsive sizes attribute (e.g. '(max-width: 600px) 100vw, 50vw')"
+    },
+    {
+      "name": "srcset",
+      "label": "Srcset",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Srcset for responsive resolution switching (e.g. 'img-400.jpg 400w, img-800.jpg 800w')"
+    },
+    {
+      "name": "sources",
+      "label": "Sources",
+      "editor": { "tab": "settings" },
+      "type": "ImageSource[]",
+      "description": "Additional <source> elements for <picture> — enables AVIF/WebP with fallback. Each source has src, type, media, and srcset."
+    },
+    {
+      "name": "rounded",
+      "label": "Rounded",
+      "editor": { "tab": "effects" },
+      "type": "boolean | RadiusLevel",
+      "default": "none",
+      "description": "Border radius — true for 'md', or explicit level: 'xs', 'sm', 'md', 'lg', 'xl'"
+    }
+  ],
+
+  "events": [],
+
+  "tokens": {
+    "border.forced-colors": "--border-width-hairline solid CanvasText",
+    "radius": "--radius-{rounded} (via u-radius-* utility)",
+    "max-inline-size": "100% (logical property, not max-width)"
+  },
+
+  "spacing": {
+    "internal": "No internal spacing — image fills wrapper",
+    "image-to-caption": "--space-sm (close friends — image and caption are tightly coupled)",
+    "image-in-card": "--space-md (friends — image and card content are related)"
+  },
+
+  "constraints": [
+    "alt prop is REQUIRED — TypeScript enforces this at build time",
+    "Use alt='' ONLY for purely decorative images (sets role='presentation')",
+    "Always provide width + height to prevent layout shift (CLS)",
+    "Use loading='eager' + fetchPriority='high' for LCP images — never lazy+high (contradictory)",
+    "Use logical CSS properties only (max-inline-size, not max-width; inline-size, not width; block-size, not height)",
+    "Must handle forced-colors mode — thin CanvasText border for visibility",
+    "Must handle reduced motion — pause CSS animations on images"
+  ],
+
+  "a11y": [
+    "alt text is required via TypeScript — build error if omitted",
+    "Decorative images (alt='') get role='presentation' for older screen readers",
+    "width/height prevent layout shift for sighted users and magnification users",
+    "Forced-colors: thin border ensures image boundaries are visible",
+    "Reduced motion: CSS animations on images are paused (does not stop GIF/APNG playback)"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "photo",
+      "picture",
+      "img",
+      "hero image",
+      "thumbnail",
+      "avatar image",
+      "banner"
+    ],
+    "avoid": [
+      "raw <img> tag — use <Image> component for optimization and a11y",
+      "missing alt text — always provide descriptive alt or alt='' for decorative",
+      "missing width/height — always provide both to prevent CLS",
+      "loading='lazy' with fetchPriority='high' — contradictory, use loading='eager'",
+      "hardcoded border-radius — use rounded prop with design system level"
+    ],
+    "patterns": [
+      "Hero image (LCP): <Image src=\"'/hero.jpg'\" alt=\"'Hero banner'\" width=\"1200\" height=\"600\" loading=\"'eager'\" fetchPriority=\"'high'\" aspectRatio=\"'16/9'\" />",
+      "Card thumbnail: <Image src=\"'/thumb.jpg'\" alt=\"'Product'\" width=\"400\" height=\"300\" rounded=\"'md'\" />",
+      "Avatar: <Image src=\"'/avatar.jpg'\" alt=\"'User photo'\" width=\"64\" height=\"64\" rounded=\"'xl'\" />",
+      "Multi-format (AVIF/WebP): <Image src=\"'/photo.jpg'\" alt=\"'Photo'\" width=\"800\" height=\"600\" sources=\"[{src:'/photo.avif',type:'image/avif'},{src:'/photo.webp',type:'image/webp'}]\" />",
+      "Decorative: <Image src=\"'/pattern.svg'\" alt=\"''\" width=\"48\" height=\"48\" />"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "basic",
+      "title": "Basic image with dimensions",
+      "pithy": "<Image src=\"'/photo.jpg'\" alt=\"'A sunset over the ocean'\" width=\"800\" height=\"600\" />",
+      "assertions": [
+        "has alt text",
+        "has width/height attributes",
+        "loading='lazy'",
+        "decoding='async'"
+      ]
+    },
+    {
+      "id": "lcp-hero",
+      "title": "LCP hero image (eager + high priority)",
+      "pithy": "<Image src=\"'/hero.jpg'\" alt=\"'Welcome banner'\" width=\"1200\" height=\"600\" loading=\"'eager'\" fetchPriority=\"'high'\" aspectRatio=\"'16/9'\" />",
+      "assertions": [
+        "loading='eager'",
+        "fetchpriority='high'",
+        "aspect-ratio set on wrapper"
+      ]
+    },
+    {
+      "id": "rounded-avatar",
+      "title": "Rounded avatar image",
+      "pithy": "<Image src=\"'/avatar.jpg'\" alt=\"'Jane Doe'\" width=\"100\" height=\"100\" rounded=\"'xl'\" />",
+      "assertions": ["has u-radius-xl class", "width=100", "height=100"]
+    },
+    {
+      "id": "picture-sources",
+      "title": "Multi-format with AVIF/WebP fallback",
+      "pithy": "<Image src=\"'/photo.jpg'\" alt=\"'Nature scene'\" width=\"800\" height=\"600\" sources=\"[{src:'/photo.avif',type:'image/avif'},{src:'/photo.webp',type:'image/webp'}]\" />",
+      "assertions": [
+        "renders <picture> element",
+        "has <source> for AVIF",
+        "has <source> for WebP",
+        "fallback <img> for JPEG"
+      ]
+    },
+    {
+      "id": "decorative",
+      "title": "Decorative image (hidden from AT)",
+      "pithy": "<Image src=\"'/pattern.svg'\" alt=\"''\" width=\"48\" height=\"48\" />",
+      "assertions": ["alt=''", "role='presentation'"]
+    }
+  ]
+}

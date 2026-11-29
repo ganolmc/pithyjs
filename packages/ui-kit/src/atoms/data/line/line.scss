@@ -1,0 +1,203 @@
+/// Multi-series line chart styles.
+///
+/// The plot is SVG and the axis under it is DOM. This layer paints the marks by
+/// token, clears the width cap a wide chart must not obey, and flags a series
+/// the palette had no slot for. The axis row, the grid rules, the figure shell,
+/// the key, the skeleton, the status region and the data table all come from
+/// `chart-base` — they are shared with `<LineArea>` and must not be copied.
+///
+/// @group atoms/data
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../chart/chart-base' as chart;
+
+// ============================================
+// Layout constants
+// ============================================
+
+/// Stroke width an emphasised line grows to, in viewBox user units.
+///
+/// Mirrors `LINE_STROKE_WIDTH` (1.8) in chart/geometry/series.ts, as
+/// `$donut-stroke-emphasis` mirrors the donut's. Half again: enough to pick the
+/// line out of six neighbours, small enough that the plot does not jump.
+/// Pinned against the TS constant in `chart-css.test.ts`.
+$line-stroke-emphasis: 2.7 !default;
+
+/// Marker radius an emphasised line's dots grow to, in viewBox user units.
+///
+/// Mirrors `LINE_DOT_RADIUS` (2.4), grown by the same ratio as the stroke.
+/// Pinned against the TS constant in `chart-css.test.ts`.
+$line-dot-emphasis: 3.6 !default;
+
+/// Dash pattern for a series past the last categorical slot, in user units.
+///
+/// `resolveSeriesColor` returns `null` at slot seven rather than cycling, and
+/// the component paints those series with the neutral mark colour. In a donut
+/// that is enough — two neutral ARCS sit in different places on a ring. Two
+/// neutral LINES cross each other, and the reader has no way to tell which
+/// reading belongs to which. A dash says "this series is off the palette"
+/// without inventing a seventh colour that would collide with the six real
+/// ones under one of the dichromacies.
+///
+/// User units rather than a token for the reason `LINE_STROKE_WIDTH` gives:
+/// inside a `viewBox` a device-pixel value is scaled by the viewBox transform.
+$line-overflow-dash: 6 4 !default;
+
+/// Block extent the non-ready skeleton reserves, as a ratio of the chart's
+/// inline extent. 540 by 130 plus the axis row lands near 3.6:1.
+$line-placeholder-aspect: 3.6 !default;
+
+// ============================================
+// Component custom properties
+// ============================================
+
+.ui-line {
+  --_chart-aspect: #{$line-placeholder-aspect};
+  --_chart-placeholder-radius: var(--radius-md);
+  --_chart-axis-type-size: var(--font-size-xs);
+}
+
+// A LINE CHART IS WIDTH-AGNOSTIC — same argument as `<LineArea>` and `<Bars>`,
+// and the same specificity requirement. The per-size caps in
+// `_chart-base.scss` are `.ui-chart[data-size='md']` at (0,2,0); a bare class
+// would lose and two classes would merely TIE and depend on `@use` order.
+// Three compound parts wins outright, and `chart-css` asserts it.
+//
+// This also reaches the key's case for free: with `data-legend` the cap moves
+// down onto `.ui-chart-graphic`, which reads `--_chart-cap` — set to `none`
+// here, inherited there, so the plot is uncapped whether there is a key or not.
+.ui-chart.ui-line[data-size] {
+  --_chart-cap: none;
+
+  max-inline-size: none;
+}
+
+// ============================================
+// Plot
+// ============================================
+
+.ui-line-svg {
+  // A marker on a reading at the very top or bottom of the domain is drawn
+  // half outside the viewBox. Letting it paint is what the design source does;
+  // insetting the plot instead would move every grid rule off the edge it
+  // rules. At most one marker radius of 540 user units.
+  overflow: visible;
+}
+
+.ui-line-path {
+  fill: none;
+  // The fallback for a series the palette had no slot for, and for one whose
+  // explicit colour is not a recognised token. Both arrive with no data-color.
+  stroke: var(--_chart-mark-color);
+
+  @include a11y.motion-safe {
+    // The one animation this chart has: each line easing to its new shape when
+    // the data changes. `d` interpolates where the point count and subpath
+    // structure match and snaps where they do not, which is the right
+    // behaviour for a chart whose shape changed rather than its values.
+    transition: d var(--motion-duration-slow) var(--motion-easing-emphasized);
+  }
+}
+
+@include chart.stroke-colors('.ui-line-path');
+
+// Hover emphasis: the hovered series thickens, and so do its markers.
+//
+// GROWTH, not dimming the others — the reason `<Donut>` gives. Dimming lowers a
+// mark's contrast against the surface and WCAG 1.4.11 wants 3:1 from every one
+// of them, hovered or not; growing changes no colour at all. It matters more
+// here than on a ring: several thin strokes of similar hue are genuinely hard
+// to match to a key by eye, which is the whole reason this chart has a key.
+.ui-line-path[data-emphasis] {
+  stroke-width: #{$line-stroke-emphasis};
+}
+
+// `[r]` is load-bearing. A hole's marker has its `r` REMOVED rather than
+// zeroed, precisely so nothing is painted for it — but a CSS `r` overrides an
+// absent presentation attribute, so an unqualified rule here re-inflated every
+// hole in the hovered series and `cx`/`cy` fell back to 0. Three markers stacked
+// in the plot's top-left corner, reading as a series that peaked at the scale
+// maximum. Gated on the attribute, the rule can only ever grow a marker the
+// component actually drew.
+.ui-line-dot[r][data-emphasis],
+.ui-line-dot[r][data-inspect] {
+  r: #{$line-dot-emphasis}px;
+}
+
+// Off the palette — see $line-overflow-dash. Written AFTER the palette include
+// so it cannot be overridden by a slot rule, and it sets only the dash, so a
+// series that later gains an explicit colour keeps the dash off along with the
+// attribute the component deletes.
+.ui-line-path[data-overflow] {
+  stroke-dasharray: #{$line-overflow-dash};
+}
+
+.ui-line-dot {
+  fill: var(--_chart-mark-color);
+  // Separates a marker from any line crossing behind it. The surface rather
+  // than the series' own colour, which would be invisible against its own line.
+  stroke: var(--color-surface);
+  stroke-width: var(--border-width-thin);
+
+  @include a11y.motion-safe {
+    // `cx`/`cy` are the marker's `d` — written as attributes, which map into
+    // the cascade as presentation attributes and transition exactly as `d`
+    // does. Without this every marker jumped to its new reading while its line
+    // was still easing toward it, so for `--motion-duration-slow` each dot sat
+    // off the line it belongs to. On a multi-series chart that is worse than on
+    // one: a marker adrift between two lines cannot be attributed to either,
+    // which is the one job a marker has at a crossing. jsdom runs no
+    // transitions, so only a browser could see this.
+    // Gated on `d`, because the ONLY reason this transition exists is to keep
+    // the markers with the line. CSS `d` is Chromium-only (MDN: Limited
+    // availability, not Baseline); `cx` and `cy` are Baseline since July 2020.
+    // Ungated, Firefox and Safari glided every marker while the line beneath it
+    // snapped — the same desync this was added to fix, reintroduced by browser
+    // rather than by declaration. Where `d` does not animate, nothing should.
+    @supports (d: path('M0 0')) {
+      transition:
+        cx var(--motion-duration-slow) var(--motion-easing-emphasized),
+        cy var(--motion-duration-slow) var(--motion-easing-emphasized);
+    }
+  }
+}
+
+@include chart.mark-colors('.ui-line-dot', fill);
+
+// ============================================
+// Size steps
+// ============================================
+// `data-size` here is TYPE, not width — see the cap note above.
+//
+// TWO effective steps, not three, and that is a floor rather than an omission:
+// `--font-size-xs` (12px) is the design system's smallest step and is already
+// as small as a tabular axis can be read at, so `sm` shares it with `md` rather
+// than inventing a token below the scale.
+
+.ui-line[data-size='lg'] {
+  --_chart-axis-type-size: var(--font-size-sm);
+}
+
+// ============================================
+// Forced colours
+// ============================================
+// The shared partial's `forced-color-adjust: none` selects
+// `.ui-chart-graphic > svg`, which this chart HAS, so the lines and markers
+// keep their colours — in a chart the colour IS the data, and flattening six
+// slots to one system colour would delete the key rather than raise contrast.
+//
+// What has to be restated is the marker's separator stroke: `--color-surface`
+// is substituted away in forced-colors and would stop separating anything.
+
+@include a11y.forced-colors {
+  .ui-line-dot {
+    stroke: Canvas;
+  }
+
+  // The dash is the only thing distinguishing an off-palette series once hue is
+  // no longer reliable, so it must survive substitution.
+  .ui-line-path[data-overflow] {
+    forced-color-adjust: none;
+  }
+}

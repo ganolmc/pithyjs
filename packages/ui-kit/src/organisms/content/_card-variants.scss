@@ -1,0 +1,31 @@
+/// Card variant token overrides
+/// @group organisms/content
+
+// ============================================
+// Variants — mutate the --_card-* tokens only
+// ============================================
+
+.ui-card[data-variant='outlined'] {
+  --_card-bg: var(--color-surface);
+  --_card-border-color: var(--color-border);
+  --_card-shadow: 0 0 transparent;
+}
+
+.ui-card[data-variant='elevated'] {
+  --_card-bg: var(--color-surface);
+  // Always carry a hairline — shadow is presence, border is edge.
+  --_card-border-color: var(--color-border);
+  --_card-shadow: var(--shadow-md);
+}
+
+.ui-card[data-variant='subtle'] {
+  --_card-bg: var(--color-surface-variant);
+  --_card-border-color: var(--color-border);
+  --_card-shadow: 0 0 transparent;
+}
+
+.ui-card[data-variant='ghost'] {
+  --_card-bg: transparent;
+  --_card-border-color: transparent;
+  --_card-shadow: 0 0 transparent;
+}

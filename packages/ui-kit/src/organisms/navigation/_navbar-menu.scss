@@ -1,0 +1,231 @@
+/// Navbar menu popover — mobile drawer + backdrop + scroll-mask
+/// @group organisms/navigation
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/styles/glass' as glass;
+@use '@pithyjs/design-system/layout/styles/scroll-mask' as scroll-mask;
+@use 'navbar-layout';
+
+// ============================================
+// Menu (popover)
+// ============================================
+
+// Suppress popover transitions while JS flips layout, otherwise the
+// allow-discrete display animation flashes items on desktop→mobile.
+.ui-navbar[data-layout-transitioning] .ui-navbar-menu,
+.ui-navbar[data-layout-transitioning] .ui-navbar-menu::backdrop {
+  transition: none !important;
+}
+
+.ui-navbar-menu {
+  border: none;
+  padding: var(--space-md);
+  // Clears the iOS home indicator / Android gesture bar.
+  padding-block-end: max(var(--space-md), env(safe-area-inset-bottom));
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  // Drawer-width on mobile: span full viewport minus gutters. Desktop
+  // layout resets to auto.
+  inline-size: calc(100vw - var(--space-md) * 2);
+  max-inline-size: calc(100vw - var(--space-md) * 2);
+
+  // JS publishes `--_menu-top` on open; CSS subtracts it so max-block-size
+  // can factor in env() + dvh, which JS can't read. 100vh is the fallback
+  // for engines without dvh.
+  max-block-size: calc(
+    100vh - var(--_menu-top, 0px) - env(safe-area-inset-bottom) - var(
+        --space-md
+      )
+  );
+  max-block-size: calc(
+    100dvh - var(--_menu-top, 0px) - env(safe-area-inset-bottom) - var(
+        --space-md
+      )
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  // Strong dim + meaningful blur so the drawer reads as modal on mobile.
+  // The menu's `overlay allow-discrete` transition keeps the backdrop in the
+  // render tree long enough to fade on close.
+  &::backdrop {
+    @include glass.glass-scrim(var(--color-text), 55%, glass);
+
+    @include a11y.motion-safe {
+      // Exit: quick fade — backdrop shouldn't linger after drawer is gone.
+      transition:
+        background-color var(--motion-duration-normal) var(--motion-easing-exit),
+        backdrop-filter var(--motion-duration-normal) var(--motion-easing-exit),
+        -webkit-backdrop-filter var(--motion-duration-normal)
+          var(--motion-easing-exit);
+
+      @starting-style {
+        background-color: transparent;
+        backdrop-filter: blur(0);
+        -webkit-backdrop-filter: blur(0);
+      }
+    }
+  }
+
+  // Entrance: slow fade matches the drawer slide-in for a cohesive feel.
+  &:popover-open::backdrop {
+    @include a11y.motion-safe {
+      transition:
+        background-color var(--motion-duration-slow)
+          var(--motion-easing-entrance),
+        backdrop-filter var(--motion-duration-slow)
+          var(--motion-easing-entrance),
+        -webkit-backdrop-filter var(--motion-duration-slow)
+          var(--motion-easing-entrance);
+    }
+  }
+
+  &:not(:popover-open)::backdrop {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
+  }
+
+  @include a11y.forced-colors {
+    border: 1px solid ButtonText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+// Mobile: full-height side-sheet anchored to the trailing edge (origin matches
+// the hamburger). JS skips the desktop anchor-positioning on mobile so CSS here
+// fully owns layout. Scoped so `:not(:popover-open)` doesn't bleed into desktop.
+@include navbar-layout.mobile {
+  .ui-navbar-menu {
+    --_ui-navbar-menu-inline-size: min(88vw, 22rem);
+
+    position: fixed;
+    inset-block-start: 0;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    inline-size: var(--_ui-navbar-menu-inline-size);
+    max-inline-size: var(--_ui-navbar-menu-inline-size);
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    padding-block: var(--space-lg);
+    padding-block-end: max(var(--space-lg), env(safe-area-inset-bottom));
+    padding-inline: var(--space-lg);
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    border-inline-start: var(--border-width-hairline) solid var(--color-border);
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    @include a11y.motion-safe {
+      opacity: 1;
+      translate: 0 0;
+      // Exit: responsive snap-out — fast enough to feel instant but visible.
+      transition:
+        opacity var(--motion-duration-normal) var(--motion-easing-exit),
+        translate var(--motion-duration-normal) var(--motion-easing-exit),
+        display var(--motion-duration-normal) allow-discrete,
+        overlay var(--motion-duration-normal) allow-discrete;
+
+      // Entrance: deliberate slide-in with deceleration for premium weight.
+      &:is(:popover-open, :target) {
+        transition:
+          opacity var(--motion-duration-slow) var(--motion-easing-entrance),
+          translate var(--motion-duration-slow) var(--motion-easing-entrance),
+          display var(--motion-duration-slow) allow-discrete,
+          overlay var(--motion-duration-slow) allow-discrete;
+      }
+
+      // Closed state: fully off-screen to the trailing edge.
+      &:not(:popover-open, :target) {
+        opacity: 0;
+        translate: 100% 0;
+      }
+
+      @starting-style {
+        &:is(:popover-open, :target) {
+          opacity: 0;
+          translate: 100% 0;
+        }
+      }
+    }
+  }
+
+  // Scroll-driven scroll-edge mask — Chromium 115+ / Safari 18+.
+  // Engines without scroll-driven animations get a crisp edge.
+  .ui-navbar-menu {
+    @include scroll-mask.scroll-fade-mask('_navbar-menu');
+  }
+}
+
+.ui-navbar-scrim {
+  display: none;
+}
+
+@include navbar-layout.static-open {
+  .ui-navbar-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    @include glass.glass-scrim(var(--color-text), 55%, glass);
+  }
+
+  .ui-navbar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    z-index: var(--z-modal);
+  }
+}
+
+body:has(.ui-navbar:not([data-layout]) .ui-navbar-menu:target:not([hidden] *))
+  :not(
+    :has(.ui-navbar-menu:target),
+    .ui-navbar-menu,
+    .ui-navbar-menu *,
+    .ui-navbar-scrim
+  ) {
+  @supports (interactivity: inert) {
+    interactivity: inert;
+  }
+
+  @supports not (interactivity: inert) {
+    visibility: hidden;
+  }
+}
+
+// Keyframes for the scroll-driven fade. 0% = both edges crisp (covers
+// "at top" and "no overflow" since scroll-timeline stays at 0%).
+@supports (animation-timeline: scroll()) {
+  @keyframes _navbar-menu-edge-fade {
+    0% {
+      --_navbar-menu-mask-top: 0px;
+      --_navbar-menu-mask-bottom: 0px;
+    }
+    2% {
+      --_navbar-menu-mask-top: 0px;
+      --_navbar-menu-mask-bottom: var(--_navbar-mask-fade);
+    }
+    5% {
+      --_navbar-menu-mask-top: var(--_navbar-mask-fade);
+      --_navbar-menu-mask-bottom: var(--_navbar-mask-fade);
+    }
+    95% {
+      --_navbar-menu-mask-top: var(--_navbar-mask-fade);
+      --_navbar-menu-mask-bottom: var(--_navbar-mask-fade);
+    }
+    100% {
+      --_navbar-menu-mask-top: var(--_navbar-mask-fade);
+      --_navbar-menu-mask-bottom: 0px;
+    }
+  }
+}

@@ -1,0 +1,177 @@
+/// Motion Tokens
+/// CSS variables for the motion system
+///
+/// @group motion
+
+@use 'sass:map';
+
+// Import generated token values (single source of truth)
+@use '../_generated/tokens' as gen;
+
+// ============================================
+// Duration Tokens
+// ============================================
+
+/// Duration values from generated tokens
+/// @type Map
+$motion-durations: gen.$motion-durations-gen !default;
+
+/// Apply duration tokens
+/// @access public
+@mixin motion-durations {
+  @each $level, $value in $motion-durations {
+    --motion-duration-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// Easing Tokens
+// ============================================
+
+/// Easing curves from generated tokens
+/// @type Map
+$motion-easings: gen.$motion-easings-gen !default;
+
+/// Apply easing tokens
+/// @access public
+@mixin motion-easings {
+  @each $name, $value in $motion-easings {
+    --motion-easing-#{$name}: #{$value};
+  }
+}
+
+// ============================================
+// Distance Tokens
+// ============================================
+
+/// Distance values from generated tokens
+/// @type Map
+$motion-distances: gen.$motion-distances-gen !default;
+
+/// Apply distance tokens
+/// @access public
+@mixin motion-distances {
+  @each $level, $value in $motion-distances {
+    --motion-distance-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// Scale Tokens
+// ============================================
+
+/// Scale ratios from generated tokens
+/// @type Map
+$motion-scales: gen.$motion-scales-gen !default;
+
+/// Apply scale tokens
+/// @access public
+@mixin motion-scales {
+  @each $level, $value in $motion-scales {
+    --motion-scale-#{$level}: #{$value};
+  }
+}
+
+// ============================================
+// Intensity
+// ============================================
+
+/// Default intensity multiplier (from smooth preset)
+/// @type Number
+$motion-intensity: map.get(gen.$motion-presets-gen, 'smooth') !default;
+
+/// Apply intensity token
+/// @access public
+@mixin motion-intensity {
+  --motion-intensity: #{$motion-intensity};
+}
+
+// ============================================
+// Transition Shorthands
+// ============================================
+
+/// Transition definitions from generated tokens
+/// @type Map
+$motion-transitions: gen.$motion-transitions-gen !default;
+
+/// Apply transition shorthand tokens
+/// @access public
+@mixin motion-transitions {
+  @each $name, $config in $motion-transitions {
+    $property: map.get($config, property);
+    $duration: map.get($config, duration);
+    $easing: map.get($config, easing);
+    --motion-transition-#{$name}: #{$property}
+      var(--motion-duration-#{$duration})
+      var(--motion-easing-#{$easing});
+  }
+}
+
+// ============================================
+// Animation Pattern Tokens
+// ============================================
+
+/// Animation names from generated tokens
+/// @type Map
+$motion-animations: gen.$motion-animations-gen !default;
+
+/// Apply animation pattern tokens (keyframe names)
+/// @access public
+@mixin motion-animations {
+  @each $pattern, $keyframe in $motion-animations {
+    --motion-animation-#{$pattern}: #{$keyframe};
+  }
+}
+
+// ============================================
+// View Transition Tokens
+// ============================================
+
+/// Apply view transition tokens (aliases)
+/// @access public
+@mixin motion-view-transitions {
+  --motion-duration-page-in: var(--motion-duration-slow);
+  --motion-duration-page-out: var(--motion-duration-normal);
+  --motion-easing-page: var(--motion-easing-entrance);
+}
+
+// ============================================
+// Combined Mixin
+// ============================================
+
+/// Apply all motion tokens
+/// @access public
+@mixin motion-tokens {
+  @include motion-intensity;
+  @include motion-durations;
+  @include motion-easings;
+  @include motion-distances;
+  @include motion-scales;
+  @include motion-transitions;
+  @include motion-animations;
+  @include motion-view-transitions;
+}
+
+// ============================================
+// Root Application
+// ============================================
+
+:root {
+  @include motion-tokens;
+}
+
+// ============================================
+// Reduced Motion
+// ============================================
+
+/// When user prefers reduced motion, set all durations to 0
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-intensity: 0;
+    --motion-duration-instant: 0ms;
+    --motion-duration-fast: 0ms;
+    --motion-duration-normal: 0ms;
+    --motion-duration-slow: 0ms;
+    --motion-duration-deliberate: 0ms;
+  }
+}

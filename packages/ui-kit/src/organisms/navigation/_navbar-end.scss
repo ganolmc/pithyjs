@@ -1,0 +1,27 @@
+/// Navbar end slot — stays in the bar in both layouts, before the toggle
+/// @group organisms/navigation
+
+@use 'navbar-layout';
+
+.ui-navbar-end {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--space-xs); // Lovers — a tight tool cluster
+}
+
+// Mobile: the menu leaves the row, so the end slot takes the auto margin (two
+// auto margins would split the space) and the toggle joins the tool cluster.
+@include navbar-layout.mobile {
+  .ui-navbar-container:has(> .ui-navbar-end) {
+    gap: var(--space-xs);
+  }
+
+  .ui-navbar-end {
+    margin-inline-start: auto;
+  }
+
+  .ui-navbar-end + .ui-navbar-toggle {
+    margin-inline-start: 0;
+  }
+}

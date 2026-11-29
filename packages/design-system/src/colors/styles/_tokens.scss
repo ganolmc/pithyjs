@@ -1,0 +1,10 @@
+/// @codex
+/// {
+///   "id": "pithy.design-system.colors.scss-tokens",
+///   "title": "Colors SCSS Tokens",
+///   "category": "feature"
+/// }
+
+// Public SCSS surface for color token maps (source of truth: tokens.json).
+// Consumers: `@use '@pithyjs/design-system/colors/styles/tokens' as color-tokens;`
+@forward '../_generated/tokens';

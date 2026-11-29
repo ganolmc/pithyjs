@@ -1,0 +1,108 @@
+// ⚠️ AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Source: src/colors/default-theme.ts (DEFAULT_THEME)
+// Run: pnpm generate:tokens
+
+@use './theme-colors' as colors;
+@use '../styles/mixins/colors' as color-mixins;
+
+:root:not([data-theme]),
+:root[data-theme='light'],
+[data-theme='light'] {
+  // State delta helpers (for CSS-only state handling)
+  @include color-mixins.state-deltas-light();
+
+  --color-bg-rgb: #{colors.$color-light-bg-rgb};
+  --color-bg: #{colors.$color-light-bg};
+  --color-surface-rgb: #{colors.$color-light-surface-rgb};
+  --color-surface: #{colors.$color-light-surface};
+  --color-surface-variant-rgb: #{colors.$color-light-surface-variant-rgb};
+  --color-surface-variant: #{colors.$color-light-surface-variant};
+  --color-surface-dim-rgb: #{colors.$color-light-surface-dim-rgb};
+  --color-surface-dim: #{colors.$color-light-surface-dim};
+  --color-surface-bright-rgb: #{colors.$color-light-surface-bright-rgb};
+  --color-surface-bright: #{colors.$color-light-surface-bright};
+  --color-overlay-rgb: #{colors.$color-light-overlay-rgb};
+  --color-overlay: #{colors.$color-light-overlay};
+  --color-text-rgb: #{colors.$color-light-text-rgb};
+  --color-text: #{colors.$color-light-text};
+  --color-text-muted-rgb: #{colors.$color-light-text-muted-rgb};
+  --color-text-muted: #{colors.$color-light-text-muted};
+  --color-text-inverse-rgb: #{colors.$color-light-text-inverse-rgb};
+  --color-text-inverse: #{colors.$color-light-text-inverse};
+  --color-primary-rgb: #{colors.$color-light-primary-rgb};
+  --color-primary: #{colors.$color-light-primary};
+  --color-primary-hover: oklch(45% 0.1273 250);
+  --color-primary-active: oklch(41% 0.116 250);
+  --color-primary-disabled: oklch(51.6% 0.08 250);
+  --color-secondary-rgb: #{colors.$color-light-secondary-rgb};
+  --color-secondary: #{colors.$color-light-secondary};
+  --color-secondary-hover: oklch(45% 0.0975 70);
+  --color-secondary-active: oklch(41% 0.0888 70);
+  --color-secondary-disabled: oklch(51.6% 0.07 70);
+  --color-tertiary-rgb: #{colors.$color-light-tertiary-rgb};
+  --color-tertiary: #{colors.$color-light-tertiary};
+  --color-tertiary-hover: oklch(39% 0.1074 150);
+  --color-tertiary-active: oklch(35% 0.0964 150);
+  --color-tertiary-disabled: oklch(47.4% 0.06 150);
+  --color-on-primary-rgb: #{colors.$color-light-on-primary-rgb};
+  --color-on-primary: #{colors.$color-light-on-primary};
+  --color-on-secondary-rgb: #{colors.$color-light-on-secondary-rgb};
+  --color-on-secondary: #{colors.$color-light-on-secondary};
+  --color-on-tertiary-rgb: #{colors.$color-light-on-tertiary-rgb};
+  --color-on-tertiary: #{colors.$color-light-on-tertiary};
+  --color-on-surface-rgb: #{colors.$color-light-on-surface-rgb};
+  --color-on-surface: #{colors.$color-light-on-surface};
+  --color-on-surface-variant-rgb: #{colors.$color-light-on-surface-variant-rgb};
+  --color-on-surface-variant: #{colors.$color-light-on-surface-variant};
+  --color-success-rgb: #{colors.$color-light-success-rgb};
+  --color-success: #{colors.$color-light-success};
+  --color-success-hover: oklch(39% 0.12 145);
+  --color-success-active: oklch(35% 0.1101 145);
+  --color-success-disabled: oklch(47.4% 0.06 145);
+  --color-info-rgb: #{colors.$color-light-info-rgb};
+  --color-info: #{colors.$color-light-info};
+  --color-info-hover: oklch(45% 0.1274 250);
+  --color-info-active: oklch(41% 0.1161 250);
+  --color-info-disabled: oklch(51.6% 0.07 250);
+  --color-warning-rgb: #{colors.$color-light-warning-rgb};
+  --color-warning: #{colors.$color-light-warning};
+  --color-warning-hover: oklch(42% 0.104 55);
+  --color-warning-active: oklch(38% 0.0941 55);
+  --color-warning-disabled: oklch(49.5% 0.08 55);
+  --color-danger-rgb: #{colors.$color-light-danger-rgb};
+  --color-danger: #{colors.$color-light-danger};
+  --color-danger-hover: oklch(45% 0.16 25);
+  --color-danger-active: oklch(41% 0.16 25);
+  --color-danger-disabled: oklch(51.6% 0.08 25);
+  --color-on-success-rgb: #{colors.$color-light-on-success-rgb};
+  --color-on-success: #{colors.$color-light-on-success};
+  --color-on-info-rgb: #{colors.$color-light-on-info-rgb};
+  --color-on-info: #{colors.$color-light-on-info};
+  --color-on-warning-rgb: #{colors.$color-light-on-warning-rgb};
+  --color-on-warning: #{colors.$color-light-on-warning};
+  --color-on-danger-rgb: #{colors.$color-light-on-danger-rgb};
+  --color-on-danger: #{colors.$color-light-on-danger};
+  --color-border-rgb: #{colors.$color-light-border-rgb};
+  --color-border: #{colors.$color-light-border};
+  --color-divider-rgb: #{colors.$color-light-divider-rgb};
+  --color-divider: #{colors.$color-light-divider};
+  --color-focus-ring-rgb: #{colors.$color-light-focus-ring-rgb};
+  --color-focus-ring: #{colors.$color-light-focus-ring};
+  --color-on-focus-ring-rgb: #{colors.$color-light-on-focus-ring-rgb};
+  --color-on-focus-ring: #{colors.$color-light-on-focus-ring};
+  --color-categorical-1-rgb: #{colors.$color-light-categorical-1-rgb};
+  --color-categorical-1: #{colors.$color-light-categorical-1};
+  --color-categorical-2-rgb: #{colors.$color-light-categorical-2-rgb};
+  --color-categorical-2: #{colors.$color-light-categorical-2};
+  --color-categorical-3-rgb: #{colors.$color-light-categorical-3-rgb};
+  --color-categorical-3: #{colors.$color-light-categorical-3};
+  --color-categorical-4-rgb: #{colors.$color-light-categorical-4-rgb};
+  --color-categorical-4: #{colors.$color-light-categorical-4};
+  --color-categorical-5-rgb: #{colors.$color-light-categorical-5-rgb};
+  --color-categorical-5: #{colors.$color-light-categorical-5};
+  --color-categorical-6-rgb: #{colors.$color-light-categorical-6-rgb};
+  --color-categorical-6: #{colors.$color-light-categorical-6};
+
+  // Shadows (fallback values for CSS-only mode, overridden by runtime theme manager)
+  @include color-mixins.shadows-light();
+}

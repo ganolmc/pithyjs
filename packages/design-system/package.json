@@ -1,0 +1,185 @@
+{
+  "name": "@pithyjs/design-system",
+  "version": "0.1.0-beta.12",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PithyJS/pithyjs.git",
+    "directory": "packages/design-system"
+  },
+  "main": "dist/index.js",
+  "//sideEffects": "Every .ts module in this package is pure at import time: no top-level global mutation, no bare side-effect imports, and the module-level constants (DEFAULT_THEME, DEFAULT_CATEGORICAL_PALETTE) are initialisers a bundler may drop when unused. Deriving DEFAULT_CATEGORICAL_PALETTE costs ~4.1 ms once per process, so dropping it matters for a consumer that imports, say, only ./spacing. The .scss entry points are the exception and MUST stay: importing one exists precisely to emit CSS, and a blanket false would let a bundler delete a consumer's stylesheet.",
+  "sideEffects": [
+    "**/*.scss",
+    "**/*.css"
+  ],
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "//typesVersions": "The repo (and any consumer on moduleResolution:'node') resolves types the node10 way, which ignores `exports` entirely — a subpath then only resolves if a matching directory exists at the package root. Apps path-map the older subpaths to src, but a plugin loaded from source can import a subpath the app never mapped, so map it here once instead of in every app tsconfig.",
+  "typesVersions": {
+    "*": {
+      "palette": [
+        "./dist/palette/index.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./manifest": {
+      "import": "./dist/manifest/index.js",
+      "types": "./dist/manifest/index.d.ts"
+    },
+    "./palette": {
+      "types": "./dist/palette/index.d.ts",
+      "import": "./dist/palette.js"
+    },
+    "./colors": {
+      "import": "./dist/colors/index.js",
+      "types": "./dist/colors/index.d.ts"
+    },
+    "./colors/styles": "./src/colors/styles/index.scss",
+    "./colors/styles/tokens": "./src/colors/styles/_tokens.scss",
+    "./colors/styles/utilities": "./src/colors/styles/utilities/index.scss",
+    "./colors/styles/mixins": "./src/colors/styles/mixins/index.scss",
+    "./typography": {
+      "import": "./dist/typography/index.js",
+      "types": "./dist/typography/index.d.ts"
+    },
+    "./typography/core": {
+      "import": "./dist/typography/core/index.js",
+      "types": "./dist/typography/core/index.d.ts"
+    },
+    "./typography/scales": {
+      "import": "./dist/typography/scales/index.js",
+      "types": "./dist/typography/scales/index.d.ts"
+    },
+    "./typography/fonts": {
+      "import": "./dist/typography/fonts/index.js",
+      "types": "./dist/typography/fonts/index.d.ts"
+    },
+    "./typography/accessibility": {
+      "import": "./dist/typography/accessibility/index.js",
+      "types": "./dist/typography/accessibility/index.d.ts"
+    },
+    "./typography/styles": "./src/typography/styles/index.scss",
+    "./typography/styles/base": "./src/typography/styles/base/index.scss",
+    "./typography/styles/tokens": "./src/typography/styles/_tokens.scss",
+    "./typography/_generated/tokens": "./src/typography/_generated/_tokens.scss",
+    "./typography/styles/utilities": "./src/typography/styles/utilities/index.scss",
+    "./typography/styles/mixins": "./src/typography/styles/mixins/index.scss",
+    "./shadows": {
+      "import": "./dist/shadows/index.js",
+      "types": "./dist/shadows/index.d.ts"
+    },
+    "./shadows/styles": "./src/shadows/styles/index.scss",
+    "./shadows/styles/tokens": "./src/shadows/styles/_tokens.scss",
+    "./shadows/styles/utilities": "./src/shadows/styles/_utilities.scss",
+    "./radius": {
+      "import": "./dist/radius/index.js",
+      "types": "./dist/radius/index.d.ts"
+    },
+    "./radius/styles": "./src/radius/styles/index.scss",
+    "./radius/styles/tokens": "./src/radius/styles/_tokens.scss",
+    "./radius/styles/utilities": "./src/radius/styles/_utilities.scss",
+    "./borders": {
+      "import": "./dist/borders/index.js",
+      "types": "./dist/borders/index.d.ts"
+    },
+    "./borders/styles": "./src/borders/styles/index.scss",
+    "./borders/styles/tokens": "./src/borders/styles/_tokens.scss",
+    "./borders/styles/utilities": "./src/borders/styles/_utilities.scss",
+    "./spacing": {
+      "import": "./dist/spacing/index.js",
+      "types": "./dist/spacing/index.d.ts"
+    },
+    "./spacing/styles": "./src/spacing/styles/index.scss",
+    "./spacing/styles/tokens": "./src/spacing/styles/_tokens.scss",
+    "./spacing/styles/utilities": "./src/spacing/styles/_utilities.scss",
+    "./motion": {
+      "import": "./dist/motion/index.js",
+      "types": "./dist/motion/index.d.ts"
+    },
+    "./motion/styles": "./src/motion/styles/index.scss",
+    "./motion/styles/tokens": "./src/motion/styles/_tokens.scss",
+    "./motion/styles/keyframes": "./src/motion/styles/_keyframes.scss",
+    "./motion/styles/utilities": "./src/motion/styles/_utilities.scss",
+    "./a11y": {
+      "import": "./dist/a11y/index.js",
+      "types": "./dist/a11y/index.d.ts"
+    },
+    "./a11y/styles": "./src/a11y/styles/index.scss",
+    "./a11y/styles/tokens": "./src/a11y/styles/_tokens.scss",
+    "./a11y/styles/mixins": "./src/a11y/styles/_mixins.scss",
+    "./a11y/styles/utilities": "./src/a11y/styles/_utilities.scss",
+    "./iconography": {
+      "import": "./dist/iconography/index.js",
+      "types": "./dist/iconography/index.d.ts"
+    },
+    "./iconography/styles": "./src/iconography/styles/index.scss",
+    "./iconography/styles/tokens": "./src/iconography/_generated/_tokens.scss",
+    "./iconography/_generated/tokens": "./src/iconography/_generated/_tokens.scss",
+    "./iconography/styles/utilities": "./src/iconography/styles/_utilities.scss",
+    "./layout": {
+      "import": "./dist/layout/index.js",
+      "types": "./dist/layout/index.d.ts"
+    },
+    "./layout/styles": "./src/layout/styles/index.scss",
+    "./layout/styles/tokens": "./src/layout/_generated/_tokens.scss",
+    "./layout/_generated/tokens": "./src/layout/_generated/_tokens.scss",
+    "./layout/styles/utilities": "./src/layout/styles/_utilities.scss",
+    "./layout/styles/zindex": "./src/layout/styles/_zindex.scss",
+    "./layout/styles/blur": "./src/layout/styles/_blur.scss",
+    "./layout/styles/glass": "./src/layout/styles/_glass.scss",
+    "./layout/styles/scroll-mask": "./src/layout/styles/_scroll-mask.scss"
+  },
+  "files": [
+    "dist",
+    "src/colors/styles",
+    "src/colors/_generated",
+    "src/typography/styles",
+    "src/typography/_generated",
+    "src/shadows/styles",
+    "src/shadows/_generated",
+    "src/radius/styles",
+    "src/radius/_generated",
+    "src/borders/styles",
+    "src/borders/_generated",
+    "src/spacing/styles",
+    "src/spacing/_generated",
+    "src/motion/styles",
+    "src/motion/_generated",
+    "src/a11y/styles",
+    "src/a11y/_generated",
+    "src/iconography/styles",
+    "src/iconography/_generated",
+    "src/layout/styles",
+    "src/layout/_generated"
+  ],
+  "scripts": {
+    "generate:tokens": "node src/tokens/scripts/generate-all.mjs",
+    "sync-manifest": "node src/manifest/_scripts/generate.mjs",
+    "sync-token-names": "node src/manifest/_scripts/generate-token-names.mjs",
+    "build": "node ../../scripts/check-dist.mjs --unstamp $$ && npm run generate:tokens && npm run sync-manifest && node ../../scripts/check-dist.mjs --unstamp $$ && tsc -p tsconfig.json && npm run build:palette && node ../../scripts/add-js-extensions.mjs dist && node ../../scripts/check-dist.mjs --stamp $$",
+    "build:palette": "esbuild src/palette/index.ts --bundle --outfile=dist/palette.js --format=esm --platform=node --target=es2022",
+    "//prepare": "Builds only the palette bundle, which designSystemPlugin needs at config-load time. See README 'The ./palette subpath' → 'Why prepare builds it'.",
+    "prepare": "npm run build:palette",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@pithyjs/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "catalog:",
+    "vitest": "catalog:",
+    "@vitest/ui": "catalog:",
+    "esbuild": "^0.28.1"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

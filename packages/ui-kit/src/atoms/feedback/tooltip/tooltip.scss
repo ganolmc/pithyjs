@@ -1,0 +1,113 @@
+/// Tooltip — hint bubble revealed on hover / keyboard focus of the wrapper.
+/// Pure-CSS visibility so it works around disabled controls.
+///
+/// @group atoms/feedback
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../../shared/tokens' as shared;
+
+.ui-tooltip {
+  position: relative;
+  display: inline-flex;
+  border-radius: var(--radius-md);
+
+  @include a11y.focus-ring-visible;
+}
+
+.ui-tooltip-bubble {
+  position: absolute;
+  z-index: var(--z-tooltip);
+  inline-size: max-content;
+  // Centralized measure token (shared/_tokens.scss) rather than a one-off raw value.
+  max-inline-size: shared.$measure-tooltip;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-sm);
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+
+  @include a11y.motion-safe {
+    transition:
+      opacity var(--motion-duration-fast) var(--motion-easing-standard),
+      // visibility: 0ms duration, easing, then DELAY by the fade duration so the
+      // bubble stays present during the opacity fade-out before hiding. The
+      // explicit easing makes the 2nd time unambiguously the delay (not a
+      // timing-function).
+      visibility var(--motion-duration-instant) var(--motion-easing-standard)
+        var(--motion-duration-fast);
+  }
+
+  // Forced-colors (Windows High Contrast): the token bg/text map to system
+  // colors that can collapse to unreadable pairings, and shadows aren't rendered
+  // — pin to a system Canvas/CanvasText bubble with a visible border instead.
+  @include a11y.forced-colors {
+    border: var(--border-width-thin) solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+}
+
+// No bubble when there's no hint text (e.g. a reactive label that's empty).
+.ui-tooltip-bubble:empty {
+  display: none;
+}
+
+.ui-tooltip:hover .ui-tooltip-bubble:not(:empty),
+.ui-tooltip:focus-visible .ui-tooltip-bubble:not(:empty),
+.ui-tooltip:has(:focus-visible) .ui-tooltip-bubble:not(:empty) {
+  opacity: 1;
+  visibility: visible;
+
+  @include a11y.motion-safe {
+    transition: opacity var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+// -- Placement ---------------------------------------------------------------
+
+.ui-tooltip[data-placement='bottom'] .ui-tooltip-bubble {
+  inset-block-start: calc(100% + var(--space-xs));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.ui-tooltip[data-placement='top'] .ui-tooltip-bubble {
+  inset-block-end: calc(100% + var(--space-xs));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.ui-tooltip[data-placement='right'] .ui-tooltip-bubble {
+  inset-inline-start: calc(100% + var(--space-xs));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.ui-tooltip[data-placement='top'][data-align='start'] .ui-tooltip-bubble,
+.ui-tooltip[data-placement='bottom'][data-align='start'] .ui-tooltip-bubble {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  translate: 0 0;
+}
+
+.ui-tooltip[data-placement='top'][data-align='end'] .ui-tooltip-bubble,
+.ui-tooltip[data-placement='bottom'][data-align='end'] .ui-tooltip-bubble {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  translate: 0 0;
+}
+
+.ui-tooltip[data-placement='left'] .ui-tooltip-bubble {
+  inset-inline-end: calc(100% + var(--space-xs));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}

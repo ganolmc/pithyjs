@@ -1,0 +1,220 @@
+/// CommandPalette component styles
+/// A ⌘K dialog: search field on top, scrolling result listbox beneath.
+/// The surface, backdrop and entrance animation come from `modal.scss`; this
+/// file only re-shapes that surface (top-anchored, zero padding, wider) and
+/// styles the list inside it.
+///
+/// @group organisms/navigation
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/typography/_generated/tokens' as typo;
+
+// ============================================
+// Dialog surface
+// ============================================
+//
+// Anchored near the top rather than centred: a palette grows downward as the
+// reader types, and a vertically centred one would drift under the cursor.
+//
+// The selector is doubled up (`.ui-modal-backdrop.ui-command-palette-backdrop`)
+// on purpose. `modal.scss` sets `align-items: center` at the same specificity,
+// and `styles/index.scss` pulls the feedback organisms in AFTER the navigation
+// ones — so a single-class override loses on source order and the palette
+// silently renders centred. Verified in the browser, not assumed.
+
+.ui-modal-backdrop.ui-command-palette-backdrop {
+  align-items: flex-start;
+  padding-block-start: var(--space-xl);
+
+  .ui-modal {
+    inline-size: min(100%, 40rem);
+    max-block-size: min(70vh, 32rem);
+    max-block-size: min(70dvh, 32rem);
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+.ui-command-palette {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+// ============================================
+// Search field
+// ============================================
+//
+// The field spans the full head of the panel and gives up its own border, so
+// the dialog edge is the only frame. The divider below it is what separates
+// the query from its results.
+
+.ui-command-palette-search {
+  flex-shrink: 0;
+  border-block-end: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-divider);
+
+  .ui-input {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+  }
+
+  .ui-input:focus-within {
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// ============================================
+// Results
+// ============================================
+
+.ui-command-palette-list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-xs);
+  list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-command-palette-group {
+  display: block;
+  padding-block: var(--space-xs);
+  // Close friends — a heading owns the options directly beneath it.
+  padding-inline: var(--space-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: map.get(typo.$letter-spacings, 'wider');
+  text-transform: uppercase;
+}
+
+// The <ul role="group"> holding one group's options. role="group" already
+// carries the semantics, so the list styling here is purely visual reset.
+.ui-command-palette-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-command-palette-option {
+  --_option-accent: var(--color-primary);
+
+  display: flex;
+  align-items: center;
+  // Lovers — icon and label are one unit.
+  gap: var(--space-xs);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  cursor: pointer;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-background), var(--motion-transition-color);
+  }
+
+  // The highlight is driven entirely by aria-selected — there is one active
+  // option and the attribute is already the source of truth for it, so a
+  // parallel data-* flag could only ever drift out of sync with the ARIA.
+  &[aria-selected='true'] {
+    @include a11y.state-background(selected, var(--_option-accent));
+
+    color: var(--color-text);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: var(--state-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  @include a11y.forced-colors {
+    &[aria-selected='true'] {
+      background-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    &[aria-disabled='true'] {
+      color: GrayText;
+    }
+  }
+}
+
+.ui-command-palette-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  line-height: 1;
+
+  svg {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+  }
+}
+
+.ui-command-palette-option[aria-selected='true']
+  .ui-command-palette-option-icon {
+  color: var(--_option-accent);
+}
+
+.ui-command-palette-option-body {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.ui-command-palette-option-label {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-command-palette-option-description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ============================================
+// Empty state
+// ============================================
+
+.ui-command-palette-empty {
+  margin: 0;
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// ============================================
+// Live region
+// ============================================
+
+.ui-command-palette-status {
+  @include a11y.visually-hidden;
+}

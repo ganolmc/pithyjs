@@ -1,0 +1,184 @@
+{
+  "kind": "component",
+  "id": "ui.prose",
+  "name": "Prose",
+  "displayName": "Prose",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "content",
+  "icon": "text",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Long-form content wrapper for docs and articles. A thin semantic container that applies the design-system .u-prose utility (plus the .u-prose-{size} measure variant) and projects its children. All element-level typographic treatment — vertical rhythm, links, inline code, blockquote, tables, figures, description lists — lives in .u-prose in @pithyjs/design-system, not in the component, so the same treatment is available to consumers who use the utility class without the component.",
+  "props": [
+    {
+      "name": "content",
+      "label": "Content",
+      "editor": {
+        "tab": "content",
+        "multiline": true
+      },
+      "type": "string",
+      "required": false,
+      "placeholder": "Long-form body copy.",
+      "description": "Optional body, for callers that build the document in TypeScript rather than as projected children. The TypeScript API also accepts a Node or a { el, destroy } ui-kit component. Strings are inserted as text (never HTML) — avoids injection and stray {{ }} interpolation. Rendered AFTER any projected children; both are rendered, nothing is dropped. NOTE: `content` is plain text, so it cannot produce headings, paragraphs or lists — authoring a document through this field is not possible. That, plus a `slots.accepts` list that admits only CodeBlock/Callout/Image, is why `studioReady` is false: Prose is a developer-facing wrapper until it has a real builder authoring path (see BACKLOG #12)."
+    },
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "enum",
+      "enum": ["sm", "md", "lg", "xl"],
+      "default": "md",
+      "description": "Reading measure and type size. 'md' (default) is the base .u-prose measure (65ch at --font-size-body) and emits NO variant class — .u-prose-md does not exist. 'sm' = 60ch/0.875rem, 'lg' = 70ch/1.125rem, 'xl' = 75ch/1.25rem."
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "enum",
+      "enum": ["div", "article", "section", "main", "aside"],
+      "default": "div",
+      "description": "Semantic element to render. Default 'div' contributes no implicit role, so a generic prose wrapper can never invent a spurious landmark or article region. Use 'article' when the content genuinely is a self-contained composition. Values outside this whitelist fall back to 'div' (a persisted document must not be able to choose the tag name)."
+    },
+    {
+      "name": "ariaLabel",
+      "label": "ARIA label",
+      "editor": {
+        "tab": "settings",
+        "visibleWhen": {
+          "prop": "as",
+          "in": ["article", "section", "main", "aside"]
+        }
+      },
+      "type": "string",
+      "required": false,
+      "description": "Accessible name for the container. ONLY applied when as is article | section | main | aside — the editor hides the field at any other `as` (visibleWhen), because the component drops it there and a saved value would persist in the document while the published page has no accessible name. At the default as='div' the element is role=generic, where ARIA-in-HTML prohibits aria-label and browsers/AT ignore it — the component drops it with a DEV warning rather than implying the region is named. Pair it with as='section' or as='aside', where a name is what promotes the element to a navigable landmark."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "displayName": "Document",
+      "description": "The primary authoring path: raw semantic HTML (h1-h6, p, ul/ol, blockquote, pre, table, figure, dl, hr, a, code, strong/em) and nested ui-kit components. MUST be named 'default': the block renderer only inlines the 'default' slot into the construction-time injection that <Prose> consumes via captureChildren() — a differently-named slot is wrapped in an inert <template data-slot=\"…\"> and, because the injection is still consumed, the projectRenderedSlots() fallback never runs and the content renders as nothing. Children render before the `content` prop. ui.heading and ui.text are deliberately NOT accepted: prose IS raw HTML, and routing headings through <Heading> would inject document hierarchy the author did not write — see ai.avoid, which this field must not contradict.",
+      "accepts": ["ui.code-block", "ui.callout", "ui.image"]
+    }
+  ],
+  "tokens": {
+    "measure": "65ch base; 60ch (sm) / 70ch (lg) / 75ch (xl) via .u-prose-{size} — set as max-inline-size",
+    "typography": "--font-size-body + --line-height-body (base), --font-weight-semibold (strong, dt, thead th), --font-family-mono (code, pre), --inline-code-font-size / --inline-code-padding-block / --inline-code-padding-inline / --inline-code-margin-inline (inline code chrome)",
+    "color": "--color-text (body, strong, dt, thead th), --color-text-muted (blockquote, figcaption, caption, dd), --color-primary + --color-primary-hover (links, blockquote accent), --color-surface-variant (inline code + pre fill), --color-border (code/pre/table rules), --color-divider (hr)",
+    "border": "--border-width-hairline (code, pre, table cells, hr), --border-width-thin (thead rule), --border-width-medium (blockquote accent bar)",
+    "radius": "--radius-xs (inline code), --radius-md (pre, images)",
+    "focus": "--focus-ring-width / --focus-ring-offset / --ring-color via the a11y focus-ring mixin on link :focus-visible",
+    "motion": "--motion-transition-color, --motion-duration-normal, --motion-easing-standard on link color/underline, inside prefers-reduced-motion: no-preference"
+  },
+  "spacing": {
+    "rhythm-unit": "em, not --space-* — every rhythm value is relative to the container's own font-size, so the sm/lg/xl measures get proportionally tighter/looser spacing for free. A rem/token scale would hold the rhythm fixed while the type grew.",
+    "heading-block-start": "1.5em (h2) / 1.25em (h3) / 1em (h4-h6) — a heading binds to the section it opens, not to the paragraph above it",
+    "heading-block-end": "0.75em (h1, h2) / 0.5em (h3-h6) — close friends, heading to its first line",
+    "paragraph-block-end": "1.25em (friends — sibling paragraphs in one flow)",
+    "list-item-block-end": "0.5em; nested lists 0.5em block (lovers — a sub-list belongs to its own bullet)",
+    "block-elements": "1.5em block margin on pre, blockquote, figure, img/video, table; 2.5em on hr (strangers — a rule separates whole passages)",
+    "container-edges": "the first/last flow child has its outer block margin zeroed, so the container's own box owns the outer spacing"
+  },
+  "constraints": [
+    "Purely presentational container — it adds no interactivity of its own; any links/controls come from the projected content",
+    "Element-level treatment lives in the design-system .u-prose utility, NOT in the component's SCSS — do not fork it into ui-kit",
+    "All descendant rules are wrapped in :where(), so they carry zero added specificity — a component's own rule wins on any property it declares",
+    "Descendant rules additionally skip any nested ui-kit component ROOT and its internals (matched prefix-anchored as [class^='ui-'] / [class*=' ui-'], scoped under .u-prose, with prose's own .ui-prose hook excepted): a component owns its own box, including the properties it never declares (border, radius, block margin, overflow). Both mechanisms are load-bearing — :where() alone does NOT prevent that bleed",
+    "A component that HOSTS a nested <Prose> does not exclude that prose's content (the descendant terms carry :not(:has(.u-prose))), so <Prose><Tabs><Prose> keeps the inner document's element rules; a component inside that inner prose still excludes its own internals",
+    "Add the .u-not-prose class to opt an arbitrary subtree out of prose treatment entirely. The opt-out is scoped UNDER .u-prose, so a <Prose> rendered inside a .u-not-prose region (a shared layout that knows nothing about the marker) is unaffected",
+    "pre code is explicitly reset so a code block never gets inline-code chrome on top of its own",
+    "String content is inserted as text (textContent/createTextNode), never HTML",
+    "as is whitelisted to div | article | section | main | aside; anything else falls back to div and DEV-warns",
+    "size='md' (and an omitted size) emit no .u-prose-* class — .u-prose-md does not exist in the design system",
+    "Children render before the content prop; both are rendered, neither is dropped",
+    "destroy() drains the projected-children disposer and any content component's destroy, then empties the element; a second call is a no-op"
+  ],
+  "a11y": [
+    "Default element is div — no implicit role, so a generic wrapper cannot invent a landmark or an article region inside a page that already has real ones",
+    "as='section' / 'aside' / 'main' / 'article' create nameable roles — pair them with ariaLabel so the landmark is named and navigable. ariaLabel is applied ONLY on those; on the default role=generic <div> it is dropped with a DEV warning, because ARIA-in-HTML prohibits it there",
+    "ariaLabel is trimmed; a whitespace-only value is ignored rather than producing an empty accessible name",
+    "Heading hierarchy is the author's: Prose never injects a heading and never renders <Heading>, so projected h1-h6 keep their document order",
+    "Links use the design-system link-underline treatment: a real text-decoration underline (never color alone, WCAG 1.4.1) plus the design-system focus ring on :focus-visible",
+    "Link color/underline transitions are wrapped in prefers-reduced-motion: no-preference",
+    "Forced-colors needs no override for prose's STATIC chrome: the mode substitutes system colors for every color/background-color/border-color prose sets, and every block (inline code, pre, blockquote, table cells) is drawn with a real border rather than fill alone, so each stays perceivable once fills are dropped. The link FOCUS RING is the exception and does need one — the a11y focus-ring mixin draws it as a box-shadow over `outline: none`, and forced-colors drops box-shadow without restoring the suppressed outline, so the link rule adds an explicit `outline: … solid Highlight` under (forced-colors: active) (WCAG 2.4.7). The prose rule cannot fall back to the global a:focus-visible outline: at (0,2,0) it outranks both the element-level a:focus-visible (0,1,1) and the global :focus-visible (0,1,0)"
+  ],
+  "ai": {
+    "synonyms": [
+      "prose",
+      "article body",
+      "long-form",
+      "rich text",
+      "markdown body",
+      "typography wrapper",
+      "readable content",
+      "docs body",
+      "measure",
+      "reading column"
+    ],
+    "avoid": [
+      "using <Prose> for a short label, caption or single line — use <Text>; Prose exists to set a reading measure and vertical rhythm over a whole document",
+      "wrapping app chrome (nav, toolbars, forms) in <Prose> — the element-level rhythm will fight the components' own spacing",
+      "re-styling elements inside prose from the page's own CSS — add .u-not-prose to the subtree instead",
+      "using <Heading> for the document's headings inside Prose — raw h1-h6 are correct here; prose IS raw HTML"
+    ],
+    "patterns": [
+      "Basic: <Prose><h2>Title</h2><p>Body copy.</p></Prose>",
+      "Semantic article: <Prose as=\"'article'\"><h1>Post title</h1><p>…</p></Prose>",
+      "Wider measure: <Prose size=\"'lg'\"><p>Longer reading column.</p></Prose>",
+      "Named landmark: <Prose as=\"'section'\" ariaLabel=\"'Release notes'\">…</Prose>",
+      "Opt a subtree out: <Prose><div class=\"u-not-prose\">…custom layout…</div></Prose>"
+    ]
+  },
+  "designGuidance": {
+    "surface": "The container itself is transparent — it inherits the page surface and sets only measure, base type size, line-height and text color. Visual weight comes from the elements inside it: inline code and pre sit on --color-surface-variant, blockquote is a muted, italic passage behind a --color-primary accent bar, tables are ruled with hairline --color-border cell borders.",
+    "depth": "Flat — no shadow anywhere. Prose is a reading surface; depth would compete with the text.",
+    "borders": "Hairline rules only, except two deliberate accents: the blockquote's --border-width-medium inline-start bar and the --border-width-thin rule under a thead. Images and pre share --radius-md; inline code takes --radius-xs so it stays a chip inside a text line.",
+    "interactivity": "Only links. They carry a real underline at rest (never color alone), shift to --color-primary-hover on hover/focus, and surface the design-system focus ring on :focus-visible. Everything else in prose is inert.",
+    "motion": "Static except the link color/underline transition, which is gated behind prefers-reduced-motion: no-preference.",
+    "bestPractices": "Reach for Prose whenever a block of authored content is longer than a couple of sentences: docs pages, blog posts, changelogs, rendered markdown, CMS bodies. Keep the default measure — 65ch is the readable band; go 'lg'/'xl' only for hero-weight editorial, 'sm' for dense reference material in a sidebar. Author the document with raw semantic HTML and let .u-prose do the styling; drop in ui-kit components (CodeBlock, Callout) freely — prose both loses on specificity (:where()) and skips their subtrees outright, so they keep their own chrome. If a subtree needs bespoke layout, mark it .u-not-prose rather than fighting the rhythm with page CSS."
+  },
+  "examples": [
+    {
+      "id": "default",
+      "title": "Document body",
+      "pithy": "<Prose><h2>Reactive signals</h2><p>Components never re-render.</p></Prose>",
+      "assertions": [
+        "renders <div class='ui-prose u-prose'>",
+        "no u-prose-* variant class at the default size",
+        "projected children are rendered inside the container"
+      ]
+    },
+    {
+      "id": "sizes",
+      "title": "Measure variants",
+      "pithy": "<Prose size=\"'lg'\"><p>A wider reading column.</p></Prose>",
+      "assertions": [
+        "sm/lg/xl add .u-prose-sm / .u-prose-lg / .u-prose-xl",
+        "md (and an omitted size) add no variant class"
+      ]
+    },
+    {
+      "id": "semantic-element",
+      "title": "Semantic element",
+      "pithy": "<Prose as=\"'article'\" ariaLabel=\"'Release notes'\"><h1>0.1.0</h1></Prose>",
+      "assertions": [
+        "renders an <article> element",
+        "aria-label is set from the trimmed ariaLabel",
+        "an unknown `as` falls back to <div>"
+      ]
+    },
+    {
+      "id": "text-content",
+      "title": "Text content prop",
+      "pithy": "<Prose content=\"'Plain body copy, inserted as text.'\" />",
+      "assertions": [
+        "content is inserted with textContent — <b>markup</b> stays literal",
+        "a { el, destroy } content handle mounts and its destroy is chained"
+      ]
+    }
+  ]
+}

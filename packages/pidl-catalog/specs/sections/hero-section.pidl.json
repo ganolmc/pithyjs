@@ -1,0 +1,213 @@
+{
+  "kind": "component",
+  "id": "ui.hero-section",
+  "name": "HeroSection",
+  "displayName": "Hero Section",
+  "version": "0.1.0",
+  "level": "section",
+  "domain": "sections",
+  "icon": "sparkle",
+  "bidi": true,
+  "description": "Hero section template with heading, subtext, and CTA area. Two layout variants: centered (stacked, text-centered) and split (image + text side by side). Children projected as CTA buttons.",
+
+  "props": [
+    {
+      "name": "variant",
+      "label": "Variant",
+      "type": "enum",
+      "enum": ["centered", "split"],
+      "default": "centered",
+      "description": "Layout variant — centered (stacked with center-aligned text) or split (image beside text)"
+    },
+    {
+      "name": "eyebrow",
+      "reactive": true,
+      "label": "Eyebrow",
+      "type": "string | Signal<string>",
+      "placeholder": "NEW",
+      "description": "Small uppercased label above the heading (e.g. 'NEW', 'INTRODUCING')"
+    },
+    {
+      "name": "heading",
+      "reactive": true,
+      "label": "Heading",
+      "type": "string | Signal<string>",
+      "required": true,
+      "placeholder": "Build something amazing",
+      "description": "Primary heading text"
+    },
+    {
+      "name": "headingLevel",
+      "label": "Heading level",
+      "editor": { "tab": "settings" },
+      "type": "number",
+      "enum": [1, 2, 3, 4, 5, 6],
+      "default": 1,
+      "description": "Heading level for semantic correctness — typically 1 for page hero"
+    },
+    {
+      "name": "subheading",
+      "reactive": true,
+      "label": "Subheading",
+      "type": "string | Signal<string>",
+      "placeholder": "Ship faster with a framework designed for performance and developer joy.",
+      "description": "Subheading / description text displayed below the heading"
+    },
+    {
+      "name": "imageSrc",
+      "reactive": true,
+      "label": "Image source",
+      "type": "string | Signal<string>",
+      "editor": { "visibleWhen": { "prop": "variant", "equals": "split" } },
+      "placeholder": "https://placehold.co/480x320?text=Hero+image",
+      "description": "Image source URL for split variant hero"
+    },
+    {
+      "name": "imageAlt",
+      "reactive": true,
+      "label": "Alt text",
+      "type": "string | Signal<string>",
+      "kind": "alt-text",
+      "editor": { "visibleWhen": { "prop": "variant", "equals": "split" } },
+      "placeholder": "Replace this image and update the alt text",
+      "description": "Image alt text — required when imageSrc is provided"
+    },
+    {
+      "name": "imageWidth",
+      "label": "Image width",
+      "editor": {
+        "tab": "layout",
+        "visibleWhen": { "prop": "variant", "equals": "split" }
+      },
+      "type": "number",
+      "placeholder": 480,
+      "description": "Image width for CLS prevention"
+    },
+    {
+      "name": "imageHeight",
+      "label": "Image height",
+      "editor": {
+        "tab": "layout",
+        "visibleWhen": { "prop": "variant", "equals": "split" }
+      },
+      "type": "number",
+      "placeholder": 320,
+      "description": "Image height for CLS prevention"
+    },
+    {
+      "name": "spacing",
+      "label": "Spacing",
+      "editor": { "tab": "layout", "type": "token-space" },
+      "type": "enum",
+      "enum": ["0", "xs", "sm", "md", "lg", "xl"],
+      "default": "xl",
+      "description": "Vertical padding — maps to u-py-* utilities"
+    },
+    {
+      "name": "id",
+      "label": "Anchor ID",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "description": "Optional anchor id for in-page linking"
+    }
+  ],
+
+  "events": [],
+  "slots": [
+    {
+      "name": "actions",
+      "displayName": "Actions",
+      "description": "Call-to-action buttons rendered below the heading.",
+      "accepts": ["ui.button"]
+    }
+  ],
+
+  "tokens": {
+    "spacing.vertical": "--space-{spacing} (via u-py-*)",
+    "spacing.container": "--space-md (gutter padding)",
+    "heading.color": "--color-text (via Heading component)",
+    "subheading.color": "--color-text-muted (via Text component)"
+  },
+
+  "spacing": {
+    "heading-to-subheading": "--space-sm (close friends — heading and subheading)",
+    "content-to-actions": "--space-lg (acquaintances — text block and CTA buttons)",
+    "content-to-image": "--space-xl (strangers — content side and image side in split)"
+  },
+
+  "designGuidance": {
+    "surface": "Hero uses a subtle radial gradient glow (::before pseudo-element) for visual depth. No explicit background — relies on page background for transparency. The glow uses --color-primary at 8% opacity for brand presence.",
+    "depth": "Content sits at z-index: 1 above the decorative glow. No box-shadow on the section itself — depth comes from the radial gradient and spacing.",
+    "borders": "No borders on hero — it should feel open and expansive. Section separation achieved through generous vertical padding (--space-xl).",
+    "interactivity": "Hero is not interactive. CTA buttons handle all interaction. Use eyebrow prop for extra polish signal above the heading.",
+    "bestPractices": [
+      "Always use eyebrow + heading + subheading for a complete visual hierarchy",
+      "Prefer ghost variant over outline for secondary CTA button — outline border competes with the solid button's weight",
+      "Center-aligned headings should be short (2-5 words) — text-wrap: balance prevents orphaned words",
+      "Description text is constrained to 60ch max for readability — do not override",
+      "Split variant stacks on narrow viewports — design content to work in both orientations"
+    ]
+  },
+
+  "constraints": [
+    "imageSrc requires imageAlt for accessibility",
+    "imageSrc and imageAlt are only meaningful in the 'split' variant",
+    "Use headingLevel=1 for page hero, headingLevel=2 when used mid-page",
+    "Children should contain CTA buttons — projected into the actions area",
+    "Split variant uses flex-wrap with min-column tokens — stacks naturally when container is too narrow for two columns",
+    "Split container uses fluid-center-parent (justify-content: center) and text side uses fluid-center-child (max-inline-size) — text block centers when wrapped to full width; image absorbs remaining space in two-column mode so centering has no effect",
+    "Split variant with no imageSrc, or an imageSrc that resolves empty, falls back to the centered layout: one centered text column at content width, with centered actions"
+  ],
+
+  "a11y": [
+    "Renders semantic <section> element with aria-labelledby linked to heading",
+    "Heading uses correct <h1>-<h6> tag via Heading component",
+    "Image requires alt text when provided",
+    "CTA buttons in actions area maintain natural tab order"
+  ],
+
+  "ai": {
+    "synonyms": [
+      "hero",
+      "banner",
+      "landing hero",
+      "above the fold",
+      "splash",
+      "hero banner"
+    ],
+    "avoid": [
+      "div with large text — use HeroSection with heading prop",
+      "skipping heading levels — use headingLevel prop correctly",
+      "image without alt text — always provide imageAlt with imageSrc"
+    ],
+    "patterns": [
+      "Landing page hero: <HeroSection heading=\"'Welcome'\" subheading=\"'Build faster'\"><Button>Get Started</Button></HeroSection>",
+      "Split hero with image: <HeroSection variant=\"'split'\" heading=\"'Product Name'\" imageSrc=\"'/hero.jpg'\" imageAlt=\"'Product screenshot'\"><Button>Try Free</Button></HeroSection>",
+      "Mid-page hero: <HeroSection headingLevel=\"2\" heading=\"'Features'\" spacing=\"'lg'\"/>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "centered-hero",
+      "title": "Centered hero with CTA",
+      "pithy": "<HeroSection heading=\"'Welcome to PithyJS'\" subheading=\"'Build faster with fine-grained reactivity'\"><Button color=\"'primary'\">Get Started</Button><Button variant=\"'outline'\">Learn More</Button></HeroSection>",
+      "assertions": [
+        "renders <section>",
+        "h1 with heading text",
+        "p with subheading",
+        "children in actions area"
+      ]
+    },
+    {
+      "id": "split-hero",
+      "title": "Split hero with image",
+      "pithy": "<HeroSection variant=\"'split'\" heading=\"'Ship Faster'\" imageSrc=\"'/hero.jpg'\" imageAlt=\"'Dashboard'\" imageWidth=\"1200\" imageHeight=\"800\"><Button>Start Free</Button></HeroSection>",
+      "assertions": [
+        "renders split layout",
+        "image present",
+        "content beside image"
+      ]
+    }
+  ]
+}

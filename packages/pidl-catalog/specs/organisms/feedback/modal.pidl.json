@@ -1,0 +1,152 @@
+{
+  "kind": "component",
+  "id": "ui.modal",
+  "name": "Modal",
+  "displayName": "Modal",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "feedback",
+  "icon": "window",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Viewport-level dialog: a centered surface over a dimming backdrop, or a full-height drawer docked to the inline-end edge. Portals to <body>, traps focus and locks body scroll via @pithyjs/core's FocusTrap, and closes on Escape or backdrop click. Reactive open state.",
+
+  "props": [
+    {
+      "name": "open",
+      "label": "Open",
+      "type": "boolean | () => boolean",
+      "reactive": true,
+      "required": true,
+      "description": "Visibility state. Static boolean or a () => boolean accessor. The dialog mounts to <body> when true and unmounts when false."
+    },
+    {
+      "name": "title",
+      "label": "Title",
+      "type": "string",
+      "required": true,
+      "placeholder": "Publish",
+      "description": "Accessible name for the dialog. Used as aria-label unless titleId is provided."
+    },
+    {
+      "name": "titleId",
+      "label": "Title element id",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Id of a visible title element inside the content — wired as aria-labelledby (takes precedence over title)."
+    },
+    {
+      "name": "dialogId",
+      "label": "Dialog id",
+      "editor": { "tab": "settings" },
+      "type": "string",
+      "required": false,
+      "description": "Sets id on the dialog element — enables aria-controls on the trigger button."
+    },
+    {
+      "name": "placement",
+      "label": "Placement",
+      "type": "enum",
+      "enum": ["center", "end"],
+      "default": "center",
+      "description": "center floats the dialog in the viewport; end docks it to the inline-end edge as a full-height drawer that slides in."
+    },
+    {
+      "name": "closeOnBackdrop",
+      "label": "Close on backdrop click",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": true,
+      "description": "Close when the backdrop (outside the dialog) is clicked."
+    },
+    {
+      "name": "closeOnEscape",
+      "label": "Close on Escape",
+      "editor": { "tab": "settings" },
+      "type": "boolean",
+      "default": true,
+      "description": "Close when Escape is pressed. Consumed in the capture phase so the dialog wins over global handlers."
+    }
+  ],
+
+  "events": [
+    {
+      "name": "onClose",
+      "description": "Requested close — fired on Escape, backdrop click, or any programmatic dismiss. The consumer flips open to false."
+    }
+  ],
+
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "color": "--color-surface, --color-text, --color-border, --color-overlay-rgb (scrim)",
+    "spacing": "--space-lg (dialog padding), --space-md (backdrop padding, content gap)",
+    "radius": "--radius-lg (dialog)",
+    "shadow": "--shadow-xl (dialog)",
+    "border": "--border-width-hairline (idle), --border-width-thin (forced-colors)",
+    "layer": "--z-modal (backdrop stacking)",
+    "motion": "--motion-duration-fast, --motion-duration-normal, --motion-easing-standard, --motion-easing-emphasized"
+  },
+
+  "spacing": {
+    "backdrop-inset": "--space-md (gutter so the dialog never touches the viewport edge)",
+    "dialog-content": "--space-md (friends — stacked content regions inside the dialog)"
+  },
+
+  "constraints": [
+    "title (or titleId) is required — DEV warning when both are missing, to prevent an unnamed dialog",
+    "Portals to <body>; the returned el is a hidden anchor until open, so template placement never shows a stray scrim",
+    "Escape is consumed in the capture phase (stopPropagation) so the dialog closes before global keydown handlers fire",
+    "Backdrop click only closes when the target is the backdrop itself — clicks inside the dialog do not dismiss"
+  ],
+
+  "a11y": [
+    "role='dialog' + aria-modal='true' on the dialog surface",
+    "aria-labelledby (titleId) when a visible title is present, else aria-label (title)",
+    "Focus is trapped inside the dialog and restored to the trigger on close (FocusTrap)",
+    "Body scroll is locked while open (FocusTrap preventScroll)",
+    "Backdrop scrim and entrance animation respect prefers-reduced-motion",
+    "Forced-colors: explicit CanvasText border on the dialog surface"
+  ],
+
+  "ai": {
+    "synonyms": ["modal", "dialog", "overlay", "popup", "sheet", "lightbox"],
+    "avoid": [
+      "a hand-rolled fixed-position div with a backdrop — use <Modal> so focus trap, scroll lock, Escape, and aria-modal are correct",
+      "leaving title empty — every dialog needs an accessible name",
+      "putting the trigger button inside the Modal content — the trigger lives outside and drives the open prop"
+    ],
+    "patterns": [
+      "Confirm dialog: <Modal open=\"isOpen\" onClose=\"close\" title=\"'Delete page?'\">…content…</Modal>",
+      "Labelled by a visible heading: <Modal open=\"isOpen\" onClose=\"close\" title=\"'Publish'\" titleId=\"'publish-title'\"><Heading [id]=\"'publish-title'\">Publish</Heading>…</Modal>"
+    ]
+  },
+
+  "designGuidance": {
+    "surface": "Dialog uses --color-surface with a hairline border; the backdrop is a translucent scrim over --color-overlay-rgb.",
+    "depth": "Elevated with --shadow-xl to read as a layer above the page.",
+    "borders": "Hairline border on the dialog; forced-colors swaps to a CanvasText border.",
+    "interactivity": "Backdrop click and Escape dismiss; content inside is fully interactive and focus-trapped.",
+    "darkMode": "Adapts automatically via --color-* tokens; the scrim uses the theme's overlay color."
+  },
+
+  "examples": [
+    {
+      "id": "open",
+      "title": "Open modal",
+      "pithy": "<Modal open=\"true\" onClose=\"close\" title=\"'Publish'\"><Text>Ready to ship.</Text></Modal>",
+      "assertions": [
+        "renders a <div class='ui-modal' role='dialog'>",
+        "aria-modal='true'",
+        "aria-label='Publish'"
+      ]
+    },
+    {
+      "id": "labelledby",
+      "title": "Labelled by a visible title",
+      "pithy": "<Modal open=\"true\" onClose=\"close\" title=\"'Publish'\" titleId=\"'publish-title'\"><Heading [id]=\"'publish-title'\">Publish</Heading></Modal>",
+      "assertions": ["aria-labelledby='publish-title'", "aria-label not set"]
+    }
+  ]
+}

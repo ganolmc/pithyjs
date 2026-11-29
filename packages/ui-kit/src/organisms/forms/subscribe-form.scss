@@ -1,0 +1,48 @@
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '../../shared/tokens' as shared;
+
+// Email input + submit button — inline group that wraps to a stack on
+// narrow containers. Friends spacing (--space-md) between the two controls.
+.ui-subscribe-form-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+// The flex child is `.ui-subscribe-form-field` (owned by SubscribeForm), NOT
+// `.ui-input` — Input() wraps its control in an unclassed container div when an
+// errorMessage is passed, so a `> .ui-input` selector would never match.
+// `min-inline-size: 0` overrides the flex default of `auto`, which would let
+// the field overflow the row on narrow screens.
+.ui-subscribe-form-fields > .ui-subscribe-form-field {
+  // Shared fluid-layout constraint (not a local magic number) so this row wraps
+  // to a stack at the same threshold as every other intrinsically fluid layout.
+  flex: 1 1 shared.$min-column;
+  min-inline-size: 0;
+}
+
+// Fill the field cell — `.ui-input` is inline-flex and would otherwise sit at
+// the browser's default input width instead of spanning the row.
+.ui-subscribe-form-field .ui-input {
+  inline-size: 100%;
+}
+
+.ui-subscribe-form-success {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-success);
+
+  @include a11y.motion-safe {
+    animation: var(--motion-animation-fade-in) var(--motion-duration-fast)
+      var(--motion-easing-entrance);
+  }
+}
+
+// Form ↔ disclaimer: Close Friends spacing.
+.ui-subscribe-form-disclaimer {
+  margin: 0;
+  margin-block-start: var(--space-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

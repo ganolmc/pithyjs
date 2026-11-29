@@ -1,0 +1,166 @@
+/// Card interactive states — hover, selected, disabled, forced-colors, selection
+/// @group organisms/content
+
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+
+// ============================================
+// Clickable hover / focus-within matrix
+// ============================================
+
+.ui-card[data-clickable='true']:not([data-disabled='true']) {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-within {
+    --_card-border-color: color-mix(
+      in oklch,
+      var(--color-primary) 25%,
+      var(--color-border)
+    );
+
+    @include a11y.motion-safe {
+      translate: 0 calc(-1 * var(--motion-distance-subtle));
+    }
+  }
+}
+
+// Interactive-by-content: cards tagged `data-interactive="true"` at mount
+// because they contain a focusable descendant (button, anchor, form
+// control). The inner control makes the whole card an interaction zone,
+// so hover / focus-within lift the card the same way `data-clickable`
+// does. Static cards (pure content, no focusable children) stay flat —
+// lifting every card on hover cheapens the motion. Selected-state rules
+// below compound `[data-selected="true"]` to win on specificity when a
+// selected card is also hovered.
+.ui-card[data-interactive='true']:not([data-disabled='true']):hover,
+.ui-card[data-interactive='true']:not([data-disabled='true']):focus-within {
+  --_card-border-color: color-mix(
+    in oklch,
+    var(--color-primary) 25%,
+    var(--color-border)
+  );
+  --_card-shadow: var(--shadow-md);
+
+  @include a11y.motion-safe {
+    translate: 0 calc(-1 * var(--motion-distance-subtle));
+  }
+}
+
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='default']:hover,
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='default']:focus-within {
+  --_card-shadow: var(--shadow-md);
+}
+
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='outlined']:hover,
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='outlined']:focus-within {
+  --_card-shadow: var(--shadow-sm);
+}
+
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='elevated']:hover,
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='elevated']:focus-within {
+  --_card-shadow: var(--shadow-xl);
+}
+
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='subtle']:hover,
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='subtle']:focus-within {
+  --_card-shadow: var(--shadow-sm);
+  // Subtle stays flat — prevents list jitter.
+  translate: none;
+}
+
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='ghost']:hover,
+.ui-card[data-clickable='true']:not(
+    [data-disabled='true']
+  )[data-variant='ghost']:focus-within {
+  --_card-bg: var(--color-surface-variant);
+  --_card-border-color: var(--color-border);
+}
+
+// ============================================
+// Selected
+// ============================================
+
+.ui-card[data-selected='true'] {
+  --_card-selected-ring-width: var(--border-width-thin);
+  --_card-border-color: var(--color-primary);
+  // Inner ring (belt-and-suspenders emphasis alongside the colored border).
+  box-shadow:
+    inset 0 0 0 var(--_card-selected-ring-width) var(--color-primary),
+    var(--_card-shadow);
+}
+
+// Selected cards respond to hover/focus-within even when not `data-clickable` —
+// the inner action button makes every selected card interactive, so the card
+// should telegraph that on pointer/focus: thicker primary ring, richer shadow,
+// subtle lift. `:not([data-disabled="true"])` both guards the disabled case
+// AND raises specificity to match the `[data-interactive="true"]` hover rule
+// above, so the selected treatment wins by rule order when both apply.
+.ui-card[data-selected='true']:not([data-disabled='true']):hover,
+.ui-card[data-selected='true']:not([data-disabled='true']):focus-within {
+  --_card-selected-ring-width: var(--border-width-medium);
+  --_card-shadow: var(--shadow-lg);
+
+  @include a11y.motion-safe {
+    translate: 0 calc(-1 * var(--motion-distance-subtle));
+  }
+}
+
+// ============================================
+// Disabled
+// ============================================
+
+.ui-card[data-disabled='true'] {
+  opacity: var(--state-disabled-opacity);
+  cursor: not-allowed;
+  // Kill hover motion — inert already blocks interaction, but motion-safe
+  // transitions would still fire without this override.
+  translate: none;
+}
+
+// ============================================
+// Forced colors
+// ============================================
+
+@include a11y.forced-colors {
+  .ui-card {
+    border: 1px solid ButtonText; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+    box-shadow: none;
+  }
+
+  .ui-card[data-selected='true'] {
+    border: 2px solid Highlight; // stylelint-disable-line scale-unlimited/declaration-strict-value -- CSS system color required
+    box-shadow: none;
+  }
+
+  .ui-card-link:focus-visible {
+    @include a11y.focus-outline(Highlight);
+  }
+}
+
+// ============================================
+// Selection tint
+// ============================================
+
+.ui-card::selection,
+.ui-card *::selection {
+  background-color: color-mix(in oklch, var(--color-primary) 20%, transparent);
+  color: var(--color-text);
+}

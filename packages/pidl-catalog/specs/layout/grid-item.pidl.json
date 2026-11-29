@@ -1,0 +1,130 @@
+{
+  "kind": "component",
+  "id": "ui.grid-item",
+  "name": "GridItem",
+  "displayName": "Grid Item",
+  "version": "0.1.0",
+  "level": "atom",
+  "domain": "layout",
+  "icon": "layout-grid",
+  "studioReady": false,
+  "bidi": true,
+  "description": "Grid child component for structured placement within a Grid. Maps props to utility classes for column/row spanning and positioning.",
+
+  "props": [
+    {
+      "name": "span",
+      "label": "Span",
+      "editor": { "tab": "layout", "type": "string" },
+      "type": "number | 'full'",
+      "valueKinds": ["number", "string"],
+      "description": "Column span (1-12 or 'full') — maps to u-col-span-*"
+    },
+    {
+      "name": "start",
+      "label": "Column start",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Column start line (1-13) — maps to u-col-start-*"
+    },
+    {
+      "name": "end",
+      "label": "Column end",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Column end line (1-13) — maps to u-col-end-*"
+    },
+    {
+      "name": "rowSpan",
+      "label": "Row span",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Row span (1-6) — maps to u-row-span-*"
+    },
+    {
+      "name": "rowStart",
+      "label": "Row start",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Row start line (1-7) — maps to u-row-start-*"
+    },
+    {
+      "name": "rowEnd",
+      "label": "Row end",
+      "editor": { "tab": "layout" },
+      "type": "number",
+      "description": "Row end line (1-7) — maps to u-row-end-*"
+    },
+    {
+      "name": "placeSelf",
+      "label": "Place self",
+      "editor": { "tab": "layout" },
+      "type": "enum",
+      "enum": ["start", "center", "end", "stretch"],
+      "description": "Place self alignment — maps to u-place-self-*"
+    },
+    {
+      "name": "as",
+      "label": "Element",
+      "editor": { "tab": "settings" },
+      "type": "enum",
+      "enum": ["div", "section", "article", "aside", "li"],
+      "default": "div",
+      "description": "HTML tag to render"
+    }
+  ],
+
+  "events": [],
+  "slots": [{ "name": "default", "displayName": "Content" }],
+
+  "tokens": {
+    "span": "u-col-span-{n} (1-12, full)",
+    "position": "u-col-start-{n}, u-col-end-{n}, u-row-start-{n}, u-row-end-{n}"
+  },
+
+  "spacing": {
+    "internal": "No internal spacing — controlled by parent Grid gap"
+  },
+
+  "constraints": [
+    "Must be a direct child of <Grid>",
+    "Column span clamped to 1-12",
+    "Column start/end clamped to 1-13",
+    "Row span clamped to 1-6",
+    "Row start/end clamped to 1-7",
+    "Use logical properties only (handled automatically via utility classes)"
+  ],
+
+  "a11y": [
+    "Uses semantic HTML via as prop — use <li> when parent Grid renders as <ul>/<ol>",
+    "No ARIA attributes needed — placement is presentational"
+  ],
+
+  "ai": {
+    "synonyms": ["grid cell", "grid child", "column span", "grid placement"],
+    "avoid": [
+      "manual grid-column CSS — use span/start/end props",
+      "GridItem outside of Grid — it has no effect without a grid parent"
+    ],
+    "patterns": [
+      "Spanning 2 columns: <GridItem span=\"2\"><div>Wide</div></GridItem>",
+      "Full-width row: <GridItem span=\"'full'\"><div>Banner</div></GridItem>",
+      "Positioned item: <GridItem start=\"2\" end=\"4\"><div>Middle</div></GridItem>"
+    ]
+  },
+
+  "examples": [
+    {
+      "id": "span-2",
+      "title": "Item spanning 2 columns",
+      "pithy": "<Grid columns=\"3\"><GridItem span=\"2\"><div>Wide</div></GridItem><div>Normal</div></Grid>",
+      "assertions": ["has u-col-span-2 class"]
+    },
+    {
+      "id": "full-width",
+      "title": "Full-width item",
+      "pithy": "<Grid columns=\"3\"><GridItem span=\"'full'\"><div>Banner</div></GridItem></Grid>",
+      "assertions": ["has u-col-span-full class"]
+    }
+  ]
+}
