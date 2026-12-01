@@ -9,7 +9,7 @@
 
 import { untrack } from '@pithyjs/signals';
 import {
-  bindReactive,
+  bindAlways,
   hasReactive,
   readReactive,
   type Reactive,
@@ -39,9 +39,11 @@ export interface SourceStatus {
   name: string;
   status: SourceStatusKind;
   /**
-   * Last event: a `Date` or an ISO-8601 string. Absent or unparsable prints
-   * "never", except on a row with a `responseTimeMs` or with status
-   * `unknown` (not proof that nothing happened), which prints nothing.
+   * Last event: a `Date`, or an ISO-8601 date-time with `Z` or an offset.
+   * Absent (`null`, `undefined` or `''`) prints "never", except on a row with
+   * a `responseTimeMs` or with status `unknown` (not proof that nothing
+   * happened), which prints nothing. Any other value, a date alone included,
+   * prints nothing.
    */
   lastEventAt?: Date | string | null;
   /** Events in the last 24 hours. Absent, negative or non-finite omits the count. */
@@ -62,7 +64,11 @@ export interface SourceStatusListProps {
   label?: string;
   /** Overrides the printed words (default Live, Quiet, Silent, Down, Unknown). */
   statusLabels?: Partial<Record<SourceStatusKind, string>>;
-  /** Injectable clock for the "ago" text; read on every update of `sources`. */
+  /**
+   * Clock for the "ago" text, read on every update of `sources` and whenever
+   * a signal it reads changes; pass `() => tick()` to keep it current, as for
+   * MetricFrame's `now`.
+   */
   now?: () => Date;
   /** Element id for the list. */
   id?: string;
@@ -89,7 +95,14 @@ const STATUS_WORD: Record<SourceStatusKind, string> = {
 };
 
 type Part = { el: Node; destroy: () => void };
-type Row = { el: HTMLElement; parts: Part[]; sig: string };
+type Row = {
+  el: HTMLElement;
+  parts: Part[];
+  sig: string;
+  /** The `<time>` a clock tick rewrites in place, and the text it shows. */
+  last?: HTMLElement;
+  lastText: string | null;
+};
 type View = {
   status: SourceStatusKind;
   word: string;
@@ -225,19 +238,22 @@ export function SourceStatusList({
     const name = String(s.name ?? '');
     const when = toDate(s.lastEventAt ?? undefined);
     const ms = msOf(s.responseTimeMs);
+    // A value it cannot read is not proof that nothing arrived.
+    const absent = s.lastEventAt == null || s.lastEventAt === '';
     const lastText = when
       ? `${clock(when, at)} · ${ago(when, at)}`
-      : ms === undefined && status !== 'unknown'
+      : absent && ms === undefined && status !== 'unknown'
         ? 'never'
         : null;
     const count = countOf(s.count24h);
+    // Not the clock text itself: a tick updates the kept `<time>` in place.
     const sig = JSON.stringify([
       s.id ?? null,
       status,
       word,
       name,
       when?.toISOString() ?? null,
-      lastText,
+      when ? 'time' : lastText,
       count ?? null,
       ms ?? null,
     ]);
@@ -317,18 +333,17 @@ export function SourceStatusList({
       add(time, 'ui-source-status-time', meta);
     }
 
+    let last: HTMLElement | undefined;
     if (when && lastText !== null) {
-      add(
-        Text({
-          as: 'time',
-          size: 'xs',
-          color: 'text-muted',
-          datetime: when.toISOString(),
-          text: lastText,
-        }),
-        'ui-source-status-last',
-        meta
-      );
+      const time = Text({
+        as: 'time',
+        size: 'xs',
+        color: 'text-muted',
+        datetime: when.toISOString(),
+        text: lastText,
+      });
+      add(time, 'ui-source-status-last', meta);
+      last = time.el as HTMLElement;
     } else if (lastText !== null) {
       add(
         Text({ as: 'span', size: 'xs', color: 'text-muted', text: lastText }),
@@ -349,15 +364,15 @@ export function SourceStatusList({
         meta
       );
     }
-    return { el: row, parts, sig };
+    return { el: row, parts, sig, last, lastText };
   };
 
-  const stop = bindReactive(hasReactive(sources), () => {
+  const stop = bindAlways(hasReactive(sources), () => {
     const next = listOf(readReactive(sources));
-    // untrack keeps now() and the row builders from subscribing this effect:
-    // only `sources` drives an update.
+    const at = now();
+    // untrack keeps the row builders from subscribing this effect: only
+    // `sources` and a signal read by `now` drive an update.
     untrack(() => {
-      const at = now();
       const kept = new Map<string, Row>();
       const order: HTMLElement[] = [];
       next.forEach((s, i) => {
@@ -379,7 +394,13 @@ export function SourceStatusList({
         const prev = rows.get(key);
         const row =
           prev && prev.sig === view.sig ? prev : buildRow(src.id, view);
-        if (row === prev) rows.delete(key);
+        if (row === prev) {
+          rows.delete(key);
+          if (row.last && row.lastText !== view.lastText) {
+            row.last.textContent = view.lastText;
+            row.lastText = view.lastText;
+          }
+        }
         kept.set(key, row);
         order.push(row.el);
       });

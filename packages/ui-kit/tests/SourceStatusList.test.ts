@@ -42,7 +42,7 @@ vi.mock('../src/atoms/content/text/Text', async importOriginal => {
   };
 });
 import { axe } from 'vitest-axe';
-import { signal } from '@pithyjs/signals';
+import { batch, signal } from '@pithyjs/signals';
 import {
   SourceStatusList,
   SOURCE_STATUSES,
@@ -285,6 +285,67 @@ describe('<SourceStatusList> bad entries', () => {
   });
 });
 
+describe('<SourceStatusList> clock', () => {
+  it('keeps the row, its badges and its time node across a tick, updating the text', () => {
+    const tick = signal(NOW);
+    const { el } = mount({ sources: [src()], now: () => tick() });
+    const row = q(el, '[data-source-id="web"]')!;
+    const time = q(el, '.ui-source-status-last')!;
+    parts.destroyed.length = 0;
+    parts.badges.length = 0;
+    tick.set(new Date(2026, 10, 19, 12, 1));
+    expect(q(el, '[data-source-id="web"]')).toBe(row);
+    expect(q(el, '.ui-source-status-last')).toBe(time);
+    expect(time.textContent).toBe('11:48 · 13 min ago');
+    expect(parts.destroyed).toHaveLength(0);
+    expect(parts.badges).toHaveLength(0);
+  });
+
+  it('waits for the batch before reading reactive sources', () => {
+    const model = signal<{ rows: SourceStatus[] } | undefined>(undefined);
+    let el: HTMLElement | undefined;
+    expect(() =>
+      batch(() => {
+        el = mount({ sources: () => model()!.rows, now }).el as HTMLElement;
+        model.set({ rows: [src({ id: 'web' })] });
+      })
+    ).not.toThrow();
+    expect(el!.querySelectorAll('li')).toHaveLength(1);
+  });
+
+  it('tracks a `now` that reads a signal, with static sources', () => {
+    const tick = signal(NOW);
+    const { el } = mount({
+      sources: [src({ lastEventAt: new Date(2026, 10, 19, 11, 48) })],
+      now: () => tick(),
+    });
+    const last = () => q(el, '.ui-source-status-last')!.textContent;
+    expect(last()).toBe('11:48 · 12 min ago');
+    tick.set(new Date(2026, 10, 19, 14, 0));
+    expect(last()).toBe('11:48 · 2h ago');
+  });
+
+  it('keeps a row whose text did not change across a tick', () => {
+    const tick = signal(NOW);
+    const { el } = mount({
+      sources: [src({ id: 'quiet', lastEventAt: null, responseTimeMs: 5 })],
+      now: () => tick(),
+    });
+    const row = q(el, '[data-source-id="quiet"]');
+    tick.set(new Date(2026, 10, 19, 14, 0));
+    expect(q(el, '[data-source-id="quiet"]')).toBe(row);
+  });
+
+  it('renders its rows before a surrounding batch ends', () => {
+    let el: HTMLElement | undefined;
+    batch(() => {
+      el = mount({ sources: [src({ id: 'web' })], now }).el as HTMLElement;
+      expect(el.querySelectorAll('li')).toHaveLength(1);
+    });
+    expect(el!.querySelectorAll('li')).toHaveLength(1);
+  });
+});
+
 describe('<SourceStatusList> last event', () => {
   it('renders a Date as a <time> with its ISO datetime', () => {
     const { el } = mount({ sources: [src()], now });
@@ -307,8 +368,6 @@ describe('<SourceStatusList> last event', () => {
   it.each([
     ['null', null],
     ['undefined', undefined],
-    ['unparsable string', 'not a date'],
-    ['invalid Date', new Date(NaN)],
     ['empty string', ''],
   ])('prints "never" for %s', (_name, lastEventAt) => {
     const { el } = mount({ sources: [src({ lastEventAt })], now });
@@ -318,13 +377,25 @@ describe('<SourceStatusList> last event', () => {
     expect(last.hasAttribute('datetime')).toBe(false);
   });
 
+  it.each([
+    ['unparsable string', 'not a date'],
+    ['date alone', '2026-11-08'],
+    ['invalid Date', new Date(NaN)],
+  ])(
+    'prints no "never" for a present but unreadable %s',
+    (_name, lastEventAt) => {
+      const { el } = mount({ sources: [src({ lastEventAt })], now });
+      expect(q(el, '.ui-source-status-last')).toBeNull();
+    }
+  );
+
   it('reads a time further ahead than the skew allowance as "in"', () => {
     const { el } = mount({
       sources: [src({ lastEventAt: new Date(2026, 10, 25, 13, 0) })],
       now,
     });
     expect(q(el, '.ui-source-status-last')!.textContent).toBe(
-      'Wed 13:00 · in 6d'
+      '25 Nov 13:00 · in 6d'
     );
   });
 
@@ -575,26 +646,32 @@ describe('<SourceStatusList> reactivity', () => {
     expect(parts.destroyed).toHaveLength(0);
   });
 
-  it('rebuilds a row whose ago text moved on', () => {
+  it('keeps a row whose only change is the ago text, updating it in place', () => {
     let t = NOW;
     const s = signal<SourceStatus[]>([src()]);
     const { el } = mount({ sources: s, now: () => t });
     const first = rows(el)[0];
     t = new Date(2026, 10, 19, 12, 5);
     s.set([src()]);
-    expect(rows(el)[0]).not.toBe(first);
+    expect(rows(el)[0]).toBe(first);
     expect(q(el, '.ui-source-status-last')!.textContent).toBe(
       '11:48 · 17 min ago'
     );
   });
 
-  it('does not subscribe to signals that now() reads', () => {
+  it('updates once per tick of a signal that now() reads', () => {
     const tick = signal(NOW);
     const read = vi.fn(() => [src()]);
     mount({ sources: read, now: () => tick() });
     expect(read).toHaveBeenCalledTimes(1);
     tick.set(new Date(2026, 10, 19, 13, 0));
-    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('builds its rows once outside a batch', () => {
+    const clock = vi.fn(now);
+    mount({ sources: [src()], now: clock });
+    expect(clock).toHaveBeenCalledTimes(1);
   });
 
   it('accepts a plain accessor', () => {

@@ -44,7 +44,7 @@
       "required": false,
       "reactive": true,
       "placeholder": "2026-11-19T08:12:00Z",
-      "description": "When the numbers were computed, as an ISO-8601 string (the TypeScript API also accepts a Date). Rendered in local time as 'as of 08:12', or 'as of Thu 08:12' on another day, with a machine-readable datetime. Shown in ready and stale only. An unparsable value is treated as unset, which shows no stamp."
+      "description": "When the numbers were computed, as an ISO-8601 string (the TypeScript API also accepts a Date). It must be a date-time with Z or an offset (2026-11-19T08:12:00Z); anything else, a date alone included, is treated as unset and shows no stamp. Rendered in local time as 'as of 08:12' on the same day, 'as of Thu 08:12' one to five days back, and 'as of 12 Nov 08:12' otherwise (a later day included; the year is added when it differs), with a machine-readable datetime. Shown in ready and stale only."
     },
     {
       "name": "message",

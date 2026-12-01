@@ -1,5 +1,11 @@
 # @pithyjs/store
 
+## 0.2.0-beta.4
+
+### Minor Changes
+
+- 2042ebc: `createStore` takes an `onHistoryRestore(restored, current)` option. Undo passes the snapshot it is about to restore through it, so part of the state can stay out of history. Redo needs no hook: every `mutate()` clears the redo stack, so nothing changes between an undo and its redo. Studio uses it to keep a site's image library unchanged by undo.
+
 ## 0.2.0-beta.3
 
 ### Minor Changes

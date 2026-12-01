@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/store",
-  "version": "0.2.0-beta.3",
+  "version": "0.2.0-beta.4",
   "description": "General-purpose reactive state management with undo/redo and pluggable persistence for PithyJS",
   "type": "module",
   "main": "dist/index.js",

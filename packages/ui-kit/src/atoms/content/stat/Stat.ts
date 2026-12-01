@@ -8,7 +8,7 @@
 */
 
 import { effect } from '@pithyjs/signals';
-import type { ReactiveText } from '../../../shared/clickable';
+import { textOf, type ReactiveText } from '../../../shared/clickable';
 import { SEMANTIC_COLORS, type SemanticColor } from '../../../shared/types';
 
 // -- Alignment ----------------------------------------------------------------
@@ -108,8 +108,7 @@ export function Stat({
     if (typeof source === 'function') {
       disposers.push(
         effect(() => {
-          const v = source();
-          target.textContent = typeof v === 'string' ? v : '';
+          target.textContent = textOf(source()) ?? '';
         })
       );
     } else {

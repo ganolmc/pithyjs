@@ -9,9 +9,10 @@
 
 import { captureChildren, declareSlots, readChildPayload } from '@pithyjs/core';
 import {
-  bindReactive,
+  bindAlways,
   hasReactive,
   readReactive,
+  textOf,
   type Reactive,
 } from '../../../shared/clickable';
 import { nextUid } from '../../../shared/common';
@@ -54,7 +55,7 @@ export interface MetricFrameProps {
   state?: Reactive<MetricState>;
   /** Human sample size, e.g. "12 of 41 sessions". Shown in `ready` and `stale` only; unset or empty shows nothing. */
   sampleSize?: Reactive<string | undefined>;
-  /** When the numbers were computed: a `Date` or an ISO-8601 string. Shown in `ready` and `stale` only; unparsable counts as unset. */
+  /** When the numbers were computed: a `Date`, or an ISO-8601 date-time with `Z` or an offset. Shown in `ready` and `stale` only; any other value, a date alone included, counts as unset. */
   asOf?: Reactive<Date | string | undefined>;
   /** Reason for `empty`, text for `error`; optional note for `stale`. */
   message?: Reactive<string | undefined>;
@@ -64,7 +65,12 @@ export interface MetricFrameProps {
    * A state it does not name falls back to `message`.
    */
   messages?: MetricMessages;
-  /** Clock for "as of" and "ago" — injectable; read only when `state` or `asOf` changes, no timer. */
+  /**
+   * Clock for "as of" and "ago". The frame has no timer: it reads `now` when
+   * `state` or `asOf` change, and whenever a signal that `now` reads changes. Pass `() => tick()`, with `tick` a signal your page updates
+   * every minute, to keep "12 min ago" and the day check current on a page
+   * left open.
+   */
   now?: () => Date;
   /** Visually hide the title while the body shows (`ready`, `stale`); it always names the section. */
   labelHidden?: boolean;
@@ -200,7 +206,7 @@ export function MetricFrame({
     if (typeof content.destroy === 'function') disposers.push(content.destroy);
   }
   if (projected) {
-    if (content === undefined) {
+    if (content == null) {
       body.appendChild(projected.el);
       disposers.push(projected.destroy);
     } else {
@@ -220,7 +226,7 @@ export function MetricFrame({
       messages && Object.prototype.hasOwnProperty.call(messages, st)
         ? (messages as Record<string, unknown>)[st]
         : undefined;
-    return typeof own === 'string' ? own : readReactive(message);
+    return textOf(own) ?? textOf(readReactive(message));
   };
 
   const notice = Text({
@@ -256,7 +262,7 @@ export function MetricFrame({
     color: 'text-muted',
     class: 'ui-metric-frame-sample',
     text: bound([state, sampleSize], () =>
-      showsNumbers(readState()) ? (readReactive(sampleSize) ?? '') : ''
+      showsNumbers(readState()) ? (textOf(readReactive(sampleSize)) ?? '') : ''
     ),
   });
   meta.appendChild(sample.el);
@@ -266,14 +272,16 @@ export function MetricFrame({
   meta.appendChild(stamp);
   root.appendChild(meta);
 
+  // Always tracked, even for static props: `now` may read a ticking signal.
   disposers.push(
-    bindReactive(hasReactive(state, asOf, sampleSize), () => {
+    bindAlways(hasReactive(state, asOf, sampleSize), () => {
       const s = readState();
       root.dataset.state = s;
       body.setAttribute('aria-busy', s === 'loading' ? 'true' : 'false');
       const at = showsNumbers(s) ? toDate(readReactive(asOf)) : undefined;
       // Nothing given, or no numbers showing: no meta line at all.
-      meta.hidden = !at && !(showsNumbers(s) && readReactive(sampleSize));
+      meta.hidden =
+        !at && !(showsNumbers(s) && textOf(readReactive(sampleSize)));
       if (!at) {
         stamp.textContent = '';
         stamp.removeAttribute('datetime');
@@ -281,10 +289,12 @@ export function MetricFrame({
       }
       stamp.dateTime = at.toISOString();
       const n = now();
-      stamp.textContent =
+      const text =
         s === 'stale'
           ? `as of ${clock(at, n)} · ${ago(at, n)}`
           : `as of ${clock(at, n)}`;
+      // A tick that leaves the text alone keeps its node, and any selection.
+      if (stamp.textContent !== text) stamp.textContent = text;
     })
   );
 

@@ -107,20 +107,6 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 | validateExampleSyntax | validate | `(code: string, componentId?: string, apiName?: string, language?: string) => ExampleValidationResult` | stable | - |
 | validateExtractionResult | validate | `(result: ExtendedExtractionResult) => ValidationResult` | stable | - |
 | formatValidationReport | validate | `(result: ValidationResult) => string` | stable | - |
-| readCodexExamples | reader | `(root: string) => Record<string, SourceExample[]>` | experimental | - |
-| readCodexSources | reader | `(root: string) => CodexSources` | experimental | - |
-| publishedPackageDirs | reader | `(root: string) => Set<string>` | experimental | - |
-| scopeCodex | reader | `(raw: RawIndex, all: CodexSources, dirs: Set<string> | null) => CodexData` | experimental | - |
-| readCodex | reader | `(options: { root: string; scope?: CodexScope }) => CodexData` | experimental | - |
-| RawIndex | reader | `interface RawIndex` | experimental | - |
-| RawEntry | reader | `interface RawEntry` | experimental | - |
-| SourcePlace | reader | `interface SourcePlace { pkg: string; file: string; line: number }` | experimental | - |
-| SourceParam | reader | `interface SourceParam { name: string; type: string | null; description: string }` | experimental | - |
-| SourceApi | reader | `interface SourceApi extends SourcePlace` | experimental | - |
-| SourceExample | reader | `interface SourceExample { name: string; file: string; line: number; code: string }` | experimental | - |
-| CodexSources | reader | `interface CodexSources` | experimental | - |
-| CodexScope | reader | `type CodexScope = 'public' | 'all'` | experimental | - |
-| CodexData | reader | `interface CodexData { index: RawIndex; sources: CodexSources }` | experimental | - |
 | createApiSnapshot | breaking-changes | `(result: ExtendedExtractionResult, version: string, timestamp?: string) => ApiSnapshot` | stable | Create an API snapshot from extraction results at a given version. Captures all enriched API entries across all components. |
 | snapshotFromTypeDefinitions | breaking-changes | `(types: ExtractedTypeDefinition[], version: string, timestamp?: string) => ApiSnapshot` | stable | Create an API snapshot from extracted type definitions. Only includes exported types (public API surface). |
 | diffSnapshots | breaking-changes | `(before: ApiSnapshot, after: ApiSnapshot) => SnapshotDiff` | stable | Compare two API snapshots and produce a structured diff. Matches entries by qualifiedName (parent.name). |
@@ -190,6 +176,20 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 | extractTypesFromFile | type-extractor | `(filePath: string, content: string) => ExtractedTypeDefinition[]` | stable | - |
 | getTypeSignature | type-extractor | `(def: ExtractedTypeDefinition) => string` | stable | - |
 | generateMethodTable | type-extractor | `(def: ExtractedTypeDefinition) => string` | stable | - |
+| readCodexExamples | reader | `(root: string) => Record<string, SourceExample[]>` | experimental | - |
+| readCodexSources | reader | `(root: string) => CodexSources` | experimental | - |
+| publishedPackageDirs | reader | `(root: string) => Set<string>` | experimental | - |
+| scopeCodex | reader | `(raw: RawIndex, all: CodexSources, dirs: Set<string> | null) => CodexData` | experimental | - |
+| readCodex | reader | `(options: { root: string; scope?: CodexScope }) => CodexData` | experimental | - |
+| RawIndex | reader | `interface RawIndex` | experimental | - |
+| RawEntry | reader | `interface RawEntry` | experimental | - |
+| SourcePlace | reader | `interface SourcePlace { pkg: string; file: string; line: number }` | experimental | - |
+| SourceParam | reader | `interface SourceParam { name: string; type: string | null; description: string }` | experimental | - |
+| SourceApi | reader | `interface SourceApi extends SourcePlace` | experimental | - |
+| SourceExample | reader | `interface SourceExample { name: string; file: string; line: number; code: string }` | experimental | - |
+| CodexSources | reader | `interface CodexSources` | experimental | - |
+| CodexScope | reader | `type CodexScope = 'public' | 'all'` | experimental | - |
+| CodexData | reader | `interface CodexData { index: RawIndex; sources: CodexSources }` | experimental | - |
 <!-- @codex:end -->
 
 ## Examples
@@ -4339,20 +4339,6 @@ describe("generateMethodTable", () => {
 | validateExampleSyntax | - | - | - | Missing unit, integration |
 | validateExtractionResult | - | - | - | Missing unit, integration |
 | formatValidationReport | - | - | - | Missing unit, integration |
-| readCodexExamples | - | - | - | Missing unit, integration |
-| readCodexSources | - | - | - | Missing unit, integration |
-| publishedPackageDirs | - | - | - | Missing unit, integration |
-| scopeCodex | - | - | - | Missing unit, integration |
-| readCodex | - | - | - | Missing unit, integration |
-| RawIndex | - | - | - | Missing unit, integration |
-| RawEntry | - | - | - | Missing unit, integration |
-| SourcePlace | - | - | - | Missing unit, integration |
-| SourceParam | - | - | - | Missing unit, integration |
-| SourceApi | - | - | - | Missing unit, integration |
-| SourceExample | - | - | - | Missing unit, integration |
-| CodexSources | - | - | - | Missing unit, integration |
-| CodexScope | - | - | - | Missing unit, integration |
-| CodexData | - | - | - | Missing unit, integration |
 | createApiSnapshot | ✓ | - | - | Missing integration |
 | snapshotFromTypeDefinitions | ✓ | - | - | Missing integration |
 | diffSnapshots | ✓ | - | - | Missing integration |
@@ -4422,6 +4408,20 @@ describe("generateMethodTable", () => {
 | extractTypesFromFile | ✓ | - | - | Missing integration |
 | getTypeSignature | ✓ | - | - | Missing integration |
 | generateMethodTable | ✓ | - | - | Missing integration |
+| readCodexExamples | - | - | - | Missing unit, integration |
+| readCodexSources | - | - | - | Missing unit, integration |
+| publishedPackageDirs | - | - | - | Missing unit, integration |
+| scopeCodex | - | - | - | Missing unit, integration |
+| readCodex | - | - | - | Missing unit, integration |
+| RawIndex | - | - | - | Missing unit, integration |
+| RawEntry | - | - | - | Missing unit, integration |
+| SourcePlace | - | - | - | Missing unit, integration |
+| SourceParam | - | - | - | Missing unit, integration |
+| SourceApi | - | - | - | Missing unit, integration |
+| SourceExample | - | - | - | Missing unit, integration |
+| CodexSources | - | - | - | Missing unit, integration |
+| CodexScope | - | - | - | Missing unit, integration |
+| CodexData | - | - | - | Missing unit, integration |
 <!-- @codex:end -->
 
 ## License

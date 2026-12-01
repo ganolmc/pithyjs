@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T03:41:23.747Z",
+  "updatedAt": "2026-11-29T21:03:06.484Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -2358,7 +2358,7 @@
       "title": "<MetricFrame> Data Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-26T23:47:07.225Z",
+      "updated": "2026-11-29T08:05:17.560Z",
       "related": [],
       "apis": [
         {
@@ -2713,7 +2713,7 @@
       "title": "<SourceStatusList> Data Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-26T00:59:31.539Z",
+      "updated": "2026-11-29T08:05:17.562Z",
       "related": [],
       "apis": [
         {
@@ -2793,7 +2793,7 @@
       "title": "<Stat> Content Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.351Z",
+      "updated": "2026-11-29T08:05:17.557Z",
       "related": [],
       "apis": [
         {
@@ -2823,7 +2823,7 @@
       "title": "<StatTile> Data Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-23T07:04:01.419Z",
+      "updated": "2026-11-29T08:05:17.562Z",
       "related": [],
       "apis": [
         {
@@ -5475,7 +5475,7 @@
       "title": "MetricFrame Time Formatting",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-23T07:04:01.423Z",
+      "updated": "2026-11-29T08:05:17.561Z",
       "related": [],
       "apis": [
         {
@@ -13154,9 +13154,14 @@
       "title": "Clickable Reactive State Helpers",
       "category": "types",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.306Z",
+      "updated": "2026-11-29T08:05:17.563Z",
       "related": [],
       "apis": [
+        {
+          "name": "bindAlways",
+          "stability": "internal",
+          "signature": "(reactive: boolean, apply: () => void) => () => void"
+        },
         {
           "name": "bindReactive",
           "stability": "stable",
@@ -13186,6 +13191,11 @@
           "name": "readReactive",
           "stability": "stable",
           "signature": "<T>(value: Reactive<T>) => T"
+        },
+        {
+          "name": "textOf",
+          "stability": "internal",
+          "signature": "(value: unknown) => string | undefined"
         }
       ]
     },

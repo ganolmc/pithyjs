@@ -12,6 +12,7 @@ import {
   bindReactive,
   hasReactive,
   readReactive,
+  textOf,
   type Reactive,
 } from '../../../shared/clickable';
 import type { SemanticColor } from '../../../shared/types';
@@ -56,13 +57,13 @@ export interface StatTileProps {
   state?: Reactive<MetricState>;
   /** Human sample size, e.g. "12 of 41 sessions". */
   sampleSize?: Reactive<string | undefined>;
-  /** When the numbers were computed: a `Date` or an ISO-8601 string. */
+  /** When the numbers were computed: a `Date`, or an ISO-8601 date-time with `Z` or an offset; any other value shows no stamp. */
   asOf?: Reactive<Date | string | undefined>;
   /** Reason for `empty`, text for `error`, note for `stale`. */
   message?: Reactive<string | undefined>;
   /** A message per state, over `message`; see {@link MetricFrameProps.messages}. */
   messages?: MetricMessages;
-  /** Injectable clock for the frame's "as of" and "ago". */
+  /** Clock for the frame's "as of" and "ago"; see {@link MetricFrameProps.now} to keep them current. */
   now?: () => Date;
   /** Larger value and a stronger border. */
   emphasis?: boolean;
@@ -122,7 +123,13 @@ export function StatTile({
   const wrap = document.createElement('div');
   wrap.className = 'ui-stat-tile';
 
-  const stat = Stat({ value, label, description, color });
+  // One string for both: a JS caller's number must not print in the Stat and
+  // leave the heading, which takes strings only, empty.
+  const name = textOf(label) ?? '';
+  const stat = Stat({ value, label: name, description, color });
+  // The frame's visually hidden heading already names the tile, so the visible
+  // label is not read a second time ("Completion, 38%, Completion").
+  stat.el.querySelector('.ui-stat-label')?.setAttribute('aria-hidden', 'true');
   wrap.appendChild(stat.el);
   disposers.push(stat.destroy);
 
@@ -156,8 +163,7 @@ export function StatTile({
       dropDelta();
       if (!d) return;
       const text = typeof d.text === 'string' ? d.text : String(d.text ?? '');
-      const spoken = d.label?.trim();
-      // Badge is built untracked: its own effects must outlive this run.
+      const spoken = textOf(d.label)?.trim() || undefined;
       const badge = untrack(() =>
         Badge({ ...TONE_BADGE[toneOf(d.tone)], size: 'sm', text })
       );
@@ -178,7 +184,7 @@ export function StatTile({
   disposers.push(dropDelta);
 
   const frame = MetricFrame({
-    label,
+    label: name,
     labelHidden: true,
     content: wrap,
     state,

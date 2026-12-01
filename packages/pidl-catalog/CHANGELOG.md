@@ -1,5 +1,20 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.17
+
+### Patch Changes
+
+- df92bc2: MetricFrame and StatTile post-merge review fixes (#548, #553). SourceStatusList shares MetricFrame's time formatting, so its last-event time gets the same date and ISO rules.
+
+  - MetricFrame: an "as of" stamp six or more days old, or on a later day, shows the date ("as of 12 Nov 09:00", with the year when it differs) instead of a weekday that reads as this week.
+  - MetricFrame: a frame built inside `batch()` with static props is complete when it returns; with a reactive prop it waits for the batch, as before. `now` is always tracked, so a `now` that reads a ticking signal keeps "12 min ago" and the day check current, even with static `state` and `asOf`. The frame still has no timer.
+  - MetricFrame: `asOf` strings must be ISO-8601 date-times with `Z` or an offset (`+02:00`, with the colon) and a real calendar date and time. `'5'`, `'Nov 19'`, a date alone (`'2026-11-19'`, UTC midnight), `2026-02-30T…` and `T24:00` now count as unset instead of rendering a wrong date. The calendar check and the day count use arithmetic, so offset times at the edge of the `Date` range (`-271821-04-19T23:00:00-01:00`) are accepted and compared correctly.
+  - MetricFrame: a finite numeric `sampleSize`, `message` or `messages[state]` renders, while `false`, `NaN` and objects stay unset; `content: null` keeps projected children; an empty notice no longer adds a gap before the footer.
+  - MetricFrame: with the title hidden and no state tag, the header takes no space, and the state tag stays at the inline end. The "as of" stamp may wrap, so a dated stale stamp fits a narrow tile; with no sample size the empty sample item takes no flex line, so the wrapped stamp gets no extra gap above it.
+  - StatTile: a numeric `delta.label` is printed, and any other non-string is ignored, instead of throwing; the visible label is hidden from assistive tech, so the tile's name is read once.
+  - Stat: a finite numeric `value` from an accessor renders, as a static one does.
+  - SourceStatusList: `now` is tracked as in MetricFrame, so `now: () => tick()` keeps the "ago" text current; a tick rewrites the row's `<time>` in place instead of rebuilding the row. A `lastEventAt` that is present but cannot be read prints nothing instead of "never"; "never" now means absent (`null`, `undefined` or `''`).
+
 ## 0.1.0-beta.16
 
 ### Minor Changes

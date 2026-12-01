@@ -87,7 +87,7 @@
       "required": false,
       "reactive": true,
       "placeholder": "2026-11-19T08:12:00Z",
-      "description": "When the value was computed, as an ISO-8601 string (the TypeScript API also accepts a Date)."
+      "description": "When the value was computed, as an ISO-8601 date-time with Z or an offset (the TypeScript API also accepts a Date). Anything else, a date alone included, shows no stamp."
     },
     {
       "name": "message",

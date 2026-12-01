@@ -18,7 +18,7 @@
       "type": "array",
       "required": true,
       "reactive": true,
-      "description": "The rows. Each source is { id, name, status, lastEventAt?, count24h?, responseTimeMs? }. status is 'live', 'quiet', 'silent', 'down' or 'unknown'. lastEventAt is a Date or an ISO-8601 string; absent or unparsable prints 'never', except on a row with responseTimeMs or with status 'unknown', which prints nothing. count24h absent omits the count. responseTimeMs prints after the status as e.g. '212 ms'; absent omits it. On a change, rows are matched by id and only those whose content changed are rebuilt.",
+      "description": "The rows. Each source is { id, name, status, lastEventAt?, count24h?, responseTimeMs? }. status is 'live', 'quiet', 'silent', 'down' or 'unknown'. lastEventAt is a Date or an ISO-8601 date-time with Z or an offset. Absent (null or an empty string) prints 'never', except on a row with responseTimeMs or with status 'unknown', which prints nothing; any other value, a date alone included, prints nothing. count24h absent omits the count. responseTimeMs prints after the status as e.g. '212 ms'; absent omits it. On a change, rows are matched by id and only those whose content changed are rebuilt.",
       "placeholder": [
         {
           "id": "web",
@@ -62,7 +62,7 @@
         "lastEventAt": {
           "type": "string",
           "required": false,
-          "description": "When the last event arrived, as an ISO-8601 string (the TypeScript API also accepts a Date)"
+          "description": "When the last event arrived, as an ISO-8601 date-time with Z or an offset (the TypeScript API also accepts a Date)"
         },
         "count24h": {
           "type": "number",

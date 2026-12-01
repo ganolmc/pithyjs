@@ -356,6 +356,9 @@ describe('<StatTile> destroy', () => {
       label: 'Up 1',
     });
     const { el, destroy } = mount({ label: 'A', value: '1', delta: d });
+    // The tile's own wrapper: the frame's teardown detaches it but leaves its
+    // children, so only StatTile's later disposers can empty it.
+    const wrap = q(el, '.ui-stat-tile')!;
     const badge = delta(el)!;
     stat.throwOnDestroy = true;
     try {
@@ -364,15 +367,75 @@ describe('<StatTile> destroy', () => {
       stat.throwOnDestroy = false;
     }
     expect(error).toHaveBeenCalled();
-    expect(badge.isConnected).toBe(false);
-    expect(q(el, '.ui-stat-tile-delta-label')).toBeNull();
+    expect(badge.parentNode).toBeNull();
+    expect(wrap.querySelector('.ui-stat-tile-delta-label')).toBeNull();
     expect(el.children).toHaveLength(0);
     d.set({ text: '+2', tone: 'bad' });
-    expect(delta(el)).toBeNull();
+    expect(wrap.querySelector('.ui-stat-tile-delta')).toBeNull();
+  });
+});
+
+describe('<StatTile> values from a data binding', () => {
+  it('renders a numeric value from an accessor', () => {
+    const { el } = mount({ label: 'A', value: () => 38 as unknown as string });
+    expect(value(el).textContent).toBe('38');
+  });
+
+  it('coerces a non-string delta label instead of throwing', () => {
+    const { el } = mount({
+      label: 'A',
+      value: '1',
+      delta: { text: '+1', tone: 'good', label: 4 as unknown as string },
+    });
+    expect(q(el, '.ui-stat-tile-delta-label')!.textContent).toBe('4');
+  });
+
+  it.each([
+    ['NaN', NaN],
+    ['an object', {}],
+    ['false', false],
+  ])('ignores %s as a delta label', (_name, label) => {
+    const { el } = mount({
+      label: 'A',
+      value: '1',
+      delta: { text: '+1', tone: 'good', label: label as unknown as string },
+    });
+    expect(delta(el)!.textContent).toBe('+1');
+    expect(q(el, '.ui-stat-tile-delta-label')).toBeNull();
+  });
+
+  it('renders nothing for a value accessor that returns NaN or an object', () => {
+    const v = signal<unknown>(NaN);
+    const { el } = mount({ label: 'A', value: () => v() as string });
+    expect(value(el).textContent).toBe('');
+    v.set({});
+    expect(value(el).textContent).toBe('');
+    v.set(0);
+    expect(value(el).textContent).toBe('0');
+  });
+
+  it('keeps the badge when a reactive delta gets a numeric label', () => {
+    const d = signal<StatTileDelta | undefined>({ text: '+1', tone: 'good' });
+    const { el } = mount({ label: 'A', value: '1', delta: d });
+    d.set({ text: '+2', tone: 'bad', label: 7 as unknown as string });
+    expect(delta(el)!.textContent).toBe('+2');
+    expect(q(el, '.ui-stat-tile-delta-label')!.textContent).toBe('7');
   });
 });
 
 describe('<StatTile> a11y', () => {
+  it('names the tile in the heading when a JS caller passes a number', () => {
+    const { el } = mount({ label: 2026 as unknown as string, value: '1' });
+    expect(q(el, 'h3')!.textContent).toBe('2026');
+    expect(q(el, '.ui-stat-label')!.textContent).toBe('2026');
+  });
+
+  it('names the tile once: the visible label is hidden from assistive tech', () => {
+    const { el } = mount({ label: 'Completion', value: '38%' });
+    expect(q(el, 'h3')!.textContent).toBe('Completion');
+    expect(q(el, '.ui-stat-label')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('has no axe violations with a labelled delta', async () => {
     const { main } = mount({
       label: 'Completion',

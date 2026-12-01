@@ -13,7 +13,7 @@
  * effect-vs-once branch, and the disabled-click guard.
  */
 
-import { effect } from '@pithyjs/signals';
+import { effect, untrack } from '@pithyjs/signals';
 
 /** A prop that is either a static value or a `() => T` accessor (signal/computed). */
 /** @codexApi {"parent":"pithy.ui-kit.clickable","name":"Reactive","stability":"stable","signature":"type Reactive<T> = T | (() => T)"} */
@@ -46,6 +46,45 @@ export function bindReactive(reactive: boolean, apply: () => void): () => void {
   if (reactive) return effect(apply);
   apply();
   return () => {};
+}
+
+/**
+ * Keep `apply` in an effect even when every prop is static, so a clock it
+ * reads is tracked. Inside `batch()`, where the effect waits for the batch, a
+ * component whose props are all static also paints once untracked, as it did
+ * before it had an effect, so it is complete when it returns. With a reactive
+ * prop it waits for the batch like any binding: its accessor may read state
+ * the same batch has not initialized yet.
+ */
+/** @codexApi {"parent":"pithy.ui-kit.clickable","name":"bindAlways","stability":"internal","signature":"(reactive: boolean, apply: () => void) => () => void"} */
+export function bindAlways(reactive: boolean, apply: () => void): () => void {
+  let ran = false;
+  const stop = effect(() => {
+    ran = true;
+    apply();
+  });
+  if (!ran && !reactive) {
+    try {
+      untrack(apply);
+    } catch (err) {
+      stop();
+      throw err;
+    }
+  }
+  return stop;
+}
+
+/**
+ * Text for a prop typed as a string that a data binding or generated markup
+ * may fill with a number: a finite number prints, anything else not a string
+ * (`false`, `NaN`, an object) is unset.
+ */
+/** @codexApi {"parent":"pithy.ui-kit.clickable","name":"textOf","stability":"internal","signature":"(value: unknown) => string | undefined"} */
+export function textOf(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' && Number.isFinite(value)
+    ? String(value)
+    : undefined;
 }
 
 /**
