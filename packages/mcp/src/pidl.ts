@@ -211,7 +211,13 @@ export function validatePidl(input: unknown): PidlResult {
           err(`${at}.enum`, 'Must be a non-empty array of strings or numbers.');
         else if (
           p.default !== undefined &&
-          !(p.enum as unknown[]).includes(p.default)
+          !(p.enum as unknown[]).includes(p.default) &&
+          // A declared boolean kind stays open beside the enum, as in Studio.
+          !(
+            typeof p.default === 'boolean' &&
+            Array.isArray(p.valueKinds) &&
+            p.valueKinds.includes('boolean')
+          )
         )
           err(
             `${at}.default`,

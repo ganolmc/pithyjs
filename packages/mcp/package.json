@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/mcp",
-  "version": "0.1.0-beta.11",
+  "version": "0.1.0-beta.12",
   "description": "MCP server for PithyJS: grounded API and component lookup, template, token and PIDL checks, and route and component scaffolds for coding agents.",
   "type": "module",
   "main": "dist/index.js",

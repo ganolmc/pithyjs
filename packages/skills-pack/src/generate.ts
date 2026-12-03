@@ -19,12 +19,13 @@ import {
 } from './render.js';
 import { createZip, type ZipFile } from './zip.js';
 
-/** @codexApi {"parent":"pithy.skills-pack.generate","name":"PidlProp","stability":"experimental","signature":"interface PidlProp { name: string; type: string; enum?: string[]; default?: unknown }"} */
+/** @codexApi {"parent":"pithy.skills-pack.generate","name":"PidlProp","stability":"experimental","signature":"interface PidlProp { name: string; type: string; enum?: string[]; valueKinds?: string[]; default?: unknown }"} */
 /** The fields of a PIDL prop the generator reads. */
 export interface PidlProp {
   name: string;
   type: string;
   enum?: Array<string | number>;
+  valueKinds?: string[];
   default?: unknown;
 }
 
@@ -167,9 +168,10 @@ const firstSentence = (text: string | null) => {
 
 function renderProp(p: PidlProp): string {
   const type = p.enum
-    ? p.enum
-        .map(v => (typeof v === 'string' ? `'${v}'` : String(v)))
-        .join(' | ')
+    ? [
+        ...(p.valueKinds?.includes('boolean') ? ['boolean'] : []),
+        ...p.enum.map(v => (typeof v === 'string' ? `'${v}'` : String(v))),
+      ].join(' | ')
     : p.type;
   const dflt =
     p.default === undefined || p.default === null

@@ -1,5 +1,13 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.36
+
+### Patch Changes
+
+- 4782ec6: `REGISTRY_META` now lists the JSON kinds a union-typed prop accepts in `valueKinds`, so validators accept each member. `defaultOpen` on `ui.accordion` and `ui.faq-section` (`number | number[]`) was typed `array`, and a single index was rejected. Kinds are derived only for a union of `string`, `number`, `boolean`, string literals, `Foo[]` and `Record<…>`. A union with a named type (`boolean | RadiusLevel`) or a lone `true`/`false` gets none unless its spec declares `valueKinds`. That applies to `truncate` on `ui.heading` and `ui.text` and to `min`/`max`/`step` on `ui.input`; `rounded` on `ui.image` declares its kinds, and takes `true` or one of `xs`–`xl`. An explicit `editor.type` adds its own kind to the derived ones. A prop with an `enum` derives none: it must declare `valueKinds` to accept a boolean beside its values.
+
+  The editor type of a union is now read from its members, not from a trailing `[]`. A number beside a numeric array member (`number | number[]`) gets the number editor; `number | string[]` keeps the array editor. Any other union with an array member gets the array editor wherever the array sits: `Foo[] | undefined`, `Foo[] | null` and `Foo[] | Bar` were `object` and are now `array`, and `number[] | string | number` was dropped and is now `array`.
+
 ## 1.0.0-beta.35
 
 ### Patch Changes

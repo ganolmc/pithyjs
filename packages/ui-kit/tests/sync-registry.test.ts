@@ -126,6 +126,25 @@ describe('extractPublic — visibleWhen referential integrity', () => {
     );
   });
 
+  it('accepts a boolean visibleWhen beside an enum with a boolean kind', () => {
+    const spec = (equals: unknown) =>
+      makeSpec([
+        {
+          name: 'rounded',
+          type: 'boolean | RadiusLevel',
+          enum: ['sm', 'md'],
+          valueKinds: ['boolean', 'string'],
+        },
+        {
+          name: 'ring',
+          type: 'string',
+          editor: { visibleWhen: { prop: 'rounded', equals } },
+        },
+      ]);
+    expect(() => extractPublic(spec(true), FILE)).not.toThrow();
+    expect(() => extractPublic(spec('huge'), FILE)).toThrow(/is not in/);
+  });
+
   it('throws when visibleWhen equals value is not in sibling enum', () => {
     const spec = makeSpec([
       { name: 'variant', type: 'string', enum: ['centered', 'split'] },
@@ -370,6 +389,273 @@ describe('extractPublic — valueKinds', () => {
     expect(extract({ editor: { type: 'string' } })).not.toHaveProperty(
       'valueKinds'
     );
+  });
+});
+
+describe('extractPublic — union types (BUG-212)', () => {
+  const extract = (prop: Record<string, unknown>) =>
+    extractPublic(
+      {
+        id: 'test.comp',
+        name: 'Test',
+        level: 'atom',
+        domain: 'content',
+        props: [{ name: 'p', ...prop }],
+      },
+      FILE
+    ).props[0];
+
+  it('reads "number | number[]" as a number editor accepting both kinds', () => {
+    expect(extract({ type: 'number | number[]' })).toMatchObject({
+      type: 'number',
+      valueKinds: ['number', 'array'],
+    });
+  });
+
+  it('still reads an all-array union as an array, with no valueKinds', () => {
+    const p = extract({ type: 'number[] | Signal<number[]>' });
+    expect(p.type).toBe('array');
+    expect(p).not.toHaveProperty('valueKinds');
+  });
+
+  it('derives valueKinds beside an explicit editor type', () => {
+    expect(
+      extract({ type: 'boolean | number', editor: { type: 'number' } })
+    ).toMatchObject({ type: 'number', valueKinds: ['boolean', 'number'] });
+  });
+
+  it('derives no boolean kind from a lone literal: `string | false` rejects `true`', () => {
+    const p = extract({ type: 'string | false', editor: { type: 'string' } });
+    expect(p.type).toBe('string');
+    expect(p).not.toHaveProperty('valueKinds');
+  });
+
+  it('splits only top-level pipes: a union inside a generic is one member', () => {
+    const p = extract({ type: "Record<string, 'light' | 'dark'>" });
+    expect(p.type).toBe('object');
+    expect(p).not.toHaveProperty('valueKinds');
+    expect(
+      extract({ type: "number | Record<string, 'a' | 'b'>" })
+    ).toMatchObject({ type: 'number', valueKinds: ['number', 'object'] });
+  });
+
+  it('picks a widget the declared valueKinds allow (array-only form stays valid)', () => {
+    expect(
+      extract({ type: 'number | number[]', valueKinds: ['array'] })
+    ).toMatchObject({ type: 'array', valueKinds: ['array'] });
+  });
+
+  it('skips an escaped quote inside a literal when splitting', () => {
+    expect(
+      extract({ type: "number | Record<string, 'a\\'b'> | boolean" })
+    ).toMatchObject({ valueKinds: ['number', 'object', 'boolean'] });
+  });
+
+  it('recovers a declared widget a member spells (mixed scalars plus an array)', () => {
+    expect(
+      extract({ type: 'number | string | number[]', valueKinds: ['array'] })
+    ).toMatchObject({ type: 'array', valueKinds: ['array'] });
+  });
+
+  it('keeps an implicit mixed-scalar union with an array member as an array', () => {
+    expect(extract({ type: 'number | string | number[]' })).toMatchObject({
+      type: 'array',
+      valueKinds: ['number', 'string', 'array'],
+    });
+    expect(() =>
+      extract({ type: 'number | string | number[]', valueKinds: ['object'] })
+    ).toThrow(/omits "array"/);
+  });
+
+  it("adds an explicit editor type's kind to the derived kinds", () => {
+    expect(
+      extract({ type: 'number | number[]', editor: { type: 'string' } })
+    ).toMatchObject({
+      type: 'string',
+      valueKinds: ['number', 'array', 'string'],
+    });
+    expect(
+      extract({ type: 'number | boolean', editor: { type: 'string' } })
+    ).toMatchObject({ type: 'string' });
+    expect(
+      extract({ type: 'string | number', editor: { type: 'array' } })
+    ).toMatchObject({ type: 'array' });
+  });
+
+  it.each([
+    ['string | string[]', ['string', 'array']],
+    ['boolean | boolean[]', ['boolean', 'array']],
+  ])(
+    'keeps the array editor for %s: only a number edits as union text',
+    (type, kinds) => {
+      expect(extract({ type })).toMatchObject({
+        type: 'array',
+        valueKinds: kinds,
+      });
+    }
+  );
+
+  it('reads an array with an unset member as an array', () => {
+    expect(extract({ type: 'Foo[] | undefined' }).type).toBe('array');
+  });
+
+  it('keeps the row editor for a signal-wrapped union array with an item schema', () => {
+    expect(
+      extract({
+        type: 'number | Signal<Row[]>',
+        itemSchema: { label: { type: 'string', required: true } },
+      })
+    ).toMatchObject({ type: 'array' });
+  });
+
+  it.each([
+    ['number | string[]', ['number', 'array']],
+    ['number | boolean[]', ['number', 'array']],
+  ])(
+    'keeps the row editor for %s: union text edits numeric lists only',
+    (type, kinds) => {
+      expect(extract({ type })).toMatchObject({
+        type: 'array',
+        valueKinds: kinds,
+      });
+    }
+  );
+
+  it('unwraps a Signal whose argument nests brackets', () => {
+    const type = 'number | Signal<Record<string, string>[]>';
+    // Not `Record<string, string[]>`, which would derive an object kind.
+    expect(
+      extract({
+        type,
+        itemSchema: { label: { type: 'string', required: true } },
+      })
+    ).toMatchObject({ type: 'array', valueKinds: ['number', 'array'] });
+    expect(
+      extract({ type: 'Signal<Record<string, string>[]> | number' })
+    ).toMatchObject({
+      valueKinds: ['array', 'number'],
+    });
+  });
+
+  it.each([
+    "number | Signal<'<'[]>",
+    "number | Signal<Record<string, 'a>b'>[]>",
+    'number | Signal<`<`[]>',
+    'number | Signal<`${`<`}`[]>',
+  ])('ignores quoted brackets when peeling a Signal: %s', type => {
+    expect(extract({ type })).toMatchObject({
+      type: 'array',
+      valueKinds: ['number', 'array'],
+    });
+  });
+
+  it('peels a Signal only when its own > ends the member', () => {
+    const p = extract({
+      type: 'number | Signal<number> & Record<string, string[]>',
+    });
+    expect(p.type).toBe('number');
+    expect(p).not.toHaveProperty('valueKinds');
+  });
+
+  it.each([
+    'number | Signal<() => string[]>',
+    'number | Signal<() => number | string[]>',
+    'number | Signal<<T>() => string[]>',
+    'number | Signal<(\n  a: string\n) => string[]>',
+  ])('keeps a callable out of the union: %s', type => {
+    const p = extract({ type });
+    expect(p.type).toBe('number');
+    expect(p).not.toHaveProperty('valueKinds');
+  });
+
+  it('skips a parenthesised accessor when deriving kinds', () => {
+    expect(
+      extract({ type: 'number | boolean | (() => number)' })
+    ).toMatchObject({ valueKinds: ['number', 'boolean'] });
+  });
+
+  it('reads a row with an optional callback as an array member', () => {
+    const type = 'number | ({ label: string; onClick?: () => void })[]';
+    const itemSchema = { label: { type: 'string', required: true } };
+    expect(extract({ type, itemSchema })).toMatchObject({
+      type: 'array',
+      valueKinds: ['number', 'array'],
+    });
+    expect(extract({ type, itemSchema, valueKinds: ['array'] })).toMatchObject({
+      type: 'array',
+      valueKinds: ['array'],
+    });
+  });
+
+  it('keeps a Signal inside an array member: Signal<string | number>[] is array-only', () => {
+    const p = extract({ type: 'Signal<string | number>[]' });
+    expect(p.type).toBe('array');
+    expect(p).not.toHaveProperty('valueKinds');
+    expect(
+      extract({ type: 'boolean | Signal<string | number>[]' })
+    ).toMatchObject({
+      type: 'array',
+      valueKinds: ['boolean', 'array'],
+    });
+  });
+
+  it('derives no kinds beside an enum: only a declared boolean opens it', () => {
+    const p = extract({ type: 'number | boolean', enum: [1, 2] });
+    expect(p).not.toHaveProperty('valueKinds');
+    expect(
+      extract({
+        type: 'number | boolean',
+        enum: [1, 2],
+        valueKinds: ['number', 'boolean'],
+      })
+    ).toMatchObject({ valueKinds: ['number', 'boolean'] });
+  });
+
+  it('edits number | boolean | number[] as union text, not a toggle', () => {
+    expect(extract({ type: 'number | boolean | number[]' })).toMatchObject({
+      type: 'number',
+      valueKinds: ['number', 'boolean', 'array'],
+    });
+  });
+
+  it('keeps the row editor for a union array with an item schema', () => {
+    expect(
+      extract({
+        type: 'number | Record<string, unknown>[]',
+        itemSchema: { label: { type: 'string', required: true } },
+      })
+    ).toMatchObject({ type: 'array', valueKinds: ['number', 'array'] });
+  });
+
+  it('still rejects declared kinds no member spells', () => {
+    expect(() => extract({ type: 'number', valueKinds: ['string'] })).toThrow(
+      /omits "number"/
+    );
+    expect(() =>
+      extract({ type: 'number | boolean', valueKinds: ['string'] })
+    ).toThrow(/omits/);
+  });
+
+  it('rejects an explicit null valueKinds instead of deriving one', () => {
+    expect(() =>
+      extract({ type: 'number | number[]', valueKinds: null })
+    ).toThrow(/valueKinds must be a non-empty array/);
+  });
+
+  it.each([
+    'string | Signal<string>',
+    'boolean | () => boolean',
+    'string | null',
+    // A named member's kind is unknown here; the spec must say valueKinds.
+    'boolean | RadiusLevel',
+  ])('derives no valueKinds from %s', type => {
+    expect(extract({ type })).not.toHaveProperty('valueKinds');
+  });
+
+  it('prefers a declared valueKinds over the derived one', () => {
+    expect(
+      extract({ type: 'number | number[]', valueKinds: ['number'] })
+    ).toMatchObject({ valueKinds: ['number'] });
   });
 });
 

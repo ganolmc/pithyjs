@@ -56,6 +56,64 @@ describe('validatePidl', () => {
     expect(failing).toEqual([]);
   });
 
+  it('accepts a boolean default beside an enum only when the boolean kind is declared', () => {
+    const withProp = (prop: Record<string, unknown>) => ({
+      ...minimal(),
+      props: [
+        {
+          name: 'rounded',
+          type: 'boolean | RadiusLevel',
+          enum: ['sm', 'md'],
+          default: false,
+          description: 'Radius.',
+          ...prop,
+        },
+      ],
+    });
+    expect(
+      validatePidl(withProp({ valueKinds: ['boolean', 'string'] })).errors
+    ).toEqual([]);
+    expect(paths(withProp({}))).toEqual(['props[0].default']);
+  });
+
+  it('accepts a visibleWhen on the boolean member beside an enum', () => {
+    const spec = {
+      ...minimal(),
+      props: [
+        {
+          name: 'rounded',
+          type: 'boolean | RadiusLevel',
+          enum: ['sm', 'md'],
+          valueKinds: ['boolean', 'string'],
+          default: false,
+          description: 'Radius.',
+        },
+        {
+          name: 'ring',
+          type: 'string',
+          description: 'Ring.',
+          editor: { visibleWhen: { prop: 'rounded', equals: true } },
+        },
+      ],
+    };
+    expect(validatePidl(spec).errors).toEqual([]);
+  });
+
+  it('rejects valueKinds that no member of the type spells', () => {
+    const spec = {
+      ...minimal(),
+      props: [
+        {
+          name: 'n',
+          type: 'number',
+          valueKinds: ['string'],
+          description: 'N.',
+        },
+      ],
+    };
+    expect(validatePidl(spec).valid).toBe(false);
+  });
+
   // @codex:example pithy.mcp.pidl
   it('accepts a minimal spec, as an object or JSON text', () => {
     expect(validatePidl(minimal())).toMatchObject({ valid: true, errors: [] });

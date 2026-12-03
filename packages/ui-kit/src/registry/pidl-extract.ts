@@ -122,34 +122,176 @@ const isMember = <T extends string>(
 function normalizeType(raw: string): PublicPidlPropType | undefined {
   // Already normalized
   if (isMember(PROP_TYPES, raw)) return raw;
-  // Strip Signal<…> wrappers before analysis so "Foo[] | Signal<Foo[]>" → "Foo[]"
-  const stripped = raw.replace(/Signal<([^>]+)>/g, '$1');
-  if (stripped !== raw) return normalizeType(stripped);
+  // Peel a Signal<…> that wraps a whole member: "Foo[] | Signal<Foo[]>" → "Foo[]"
+  const members = unionMembers(raw);
+  if (members.length === 1 && members[0] !== raw)
+    return normalizeType(members[0]);
   // Function types — drop
   if (raw === 'function') return undefined;
   // "() => Foo" or "(x) => y" — function, drop
   if (/^\s*\(/.test(raw) && raw.includes('=>')) return undefined;
-  // "Foo[]" — array
-  if (/\[\]\s*$/.test(raw)) return 'array';
-  // "Record<...>" — object
-  if (/^Record</.test(raw)) return 'object';
   // Union types — pick the most-specific editor (boolean > number > string),
-  // not source order, so PIDL author intent is unambiguous.
-  if (raw.includes('|')) {
-    const parts = new Set(raw.split('|').map(s => s.trim()));
+  // not source order, so PIDL author intent is unambiguous. Split before the
+  // "Foo[]" test: "number | number[]" ends in "[]" but is not an array type.
+  if (members.length > 1) {
+    const parts = new Set(members);
+    if ([...parts].every(isArrayMember)) return 'array';
     const hasBareString = parts.has('string');
     const hasStringLiteral = [...parts].some(p => /^['"]/.test(p));
     const hasNumber = parts.has('number');
     const hasBoolean = parts.has('boolean');
+    // Only a number edits as union text; any other array union keeps the
+    // row editor, as does a mix no one scalar editor writes.
+    const hasArray = [...parts].some(isArrayMember);
+    if (hasArray && !hasNumber) return 'array';
     if ((hasBareString || hasStringLiteral) && (hasNumber || hasBoolean))
-      return undefined;
+      return hasArray ? 'array' : undefined;
+    // `number | boolean | number[]`: union text round-trips all three, but
+    // only numeric lists; `number | string[]` keeps the row editor.
+    if (hasArray)
+      return [...parts].filter(isArrayMember).every(a => a === 'number[]')
+        ? 'number'
+        : 'array';
     if (hasBoolean) return 'boolean';
     if (hasNumber) return 'number';
     if (hasBareString) return 'string';
     return 'object';
   }
+  // "Foo[]" — array
+  if (/\[\]\s*$/.test(raw)) return 'array';
+  // "Record<...>" — object
+  if (/^Record</.test(raw)) return 'object';
   // Single non-primitive type reference (e.g. "ComponentHandle") — treat as object
   return 'object';
+}
+
+/**
+ * The JSON kinds a union type's members spell, when there are two or more.
+ * `type` names one editor widget, so without these the validator rejects every
+ * other member (BUG-212: `number | number[]`). Undefined when a member is a
+ * named type (`RadiusLevel`), whose kind only an explicit `valueKinds` can say.
+ */
+function unionValueKinds(raw: string): PublicValueKind[] | undefined {
+  const parts = unionMembers(raw);
+  if (parts.length < 2) return undefined;
+  const kinds = new Set<PublicValueKind>();
+  for (const part of parts) {
+    // An accessor member, or null/undefined (the validator reads as unset).
+    if (isAccessor(part) || part === 'null' || part === 'undefined') continue;
+    if (isArrayMember(part)) kinds.add('array');
+    else if (part === 'number') kinds.add('number');
+    // A lone `true`/`false` falls through to undefined: the boolean kind
+    // would let `string | false` accept `true`.
+    else if (part === 'boolean') kinds.add('boolean');
+    else if (part === 'string' || /^['"]/.test(part)) kinds.add('string');
+    else if (/^Record</.test(part)) kinds.add('object');
+    else return undefined;
+  }
+  return kinds.size > 1 ? [...kinds] : undefined;
+}
+
+/**
+ * A callable: a top-level `=>`, inside any parentheses that wrap the whole
+ * member. `<T>() => X` is one; `({ onClick?: () => void })[]` is a row array.
+ */
+function isAccessor(m: string): boolean {
+  const inner = /^\(([\s\S]*)\)$/.exec(m)?.[1];
+  if (inner !== undefined && scanType(inner)) return isAccessor(inner.trim());
+  return scanType(m)?.arrow === true;
+}
+
+// An accessor returning a list (`() => string[]`) is not an array member.
+const isArrayMember = (m: string) => /\[\]$/.test(m) && !isAccessor(m);
+
+/**
+ * Scan a type at bracket depth 0, skipping quoted text (with `${…}` inside
+ * template literals) and the `>` of `=>`. Returns the top-level `|` offsets
+ * and whether a top-level `=>` occurs, or undefined if brackets or quotes are
+ * unbalanced. That `=>` ends the union: `() => number | string[]` is one
+ * callable.
+ */
+function scanType(
+  raw: string
+): { pipes: number[]; arrow: boolean } | undefined {
+  const pipes: number[] = [];
+  let depth = 0;
+  let arrow = false;
+  // Open quotes, and for each `${` the depth it opened at.
+  const stack: (string | number)[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    const top = stack[stack.length - 1];
+    if (typeof top === 'string') {
+      if (c === '\\') i++;
+      else if (c === top) stack.pop();
+      else if (top === '`' && c === '$' && raw[i + 1] === '{') {
+        stack.push(depth);
+        i++;
+      }
+    } else if (c === '}' && top === depth) stack.pop();
+    else if (c === '"' || c === "'" || c === '`') stack.push(c);
+    else if ('<([{'.includes(c)) depth++;
+    else if (c === '>' && raw[i - 1] === '=') {
+      if (depth === 0 && stack.length === 0) arrow = true;
+    } else if ('>)]}'.includes(c)) {
+      if (--depth < 0) return undefined;
+    } else if (c === '|' && depth === 0 && stack.length === 0 && !arrow)
+      pipes.push(i);
+  }
+  return depth === 0 && stack.length === 0 ? { pipes, arrow } : undefined;
+}
+
+const topLevelPipes = (raw: string) => scanType(raw)?.pipes;
+
+/** Split a type on its top-level `|` only: `Record<string, 'a' | 'b'>` is one member. */
+function splitUnion(raw: string): string[] {
+  const pipes = topLevelPipes(raw) ?? [];
+  const bounds = [-1, ...pipes, raw.length];
+  return bounds.slice(1).map((end, i) => raw.slice(bounds[i] + 1, end).trim());
+}
+
+/**
+ * Union members, with a `Signal<T>` that wraps a whole member replaced by
+ * T's members. A Signal inside a member stays: `Signal<string | number>[]`
+ * is one array member.
+ */
+function unionMembers(raw: string): string[] {
+  return splitUnion(raw).flatMap(m => {
+    // Peel only when the final `>` closes this Signal: in
+    // `Signal<number> & Record<string, string[]>` it closes the Record.
+    const inner = /^Signal<([\s\S]*)>$/.exec(m)?.[1];
+    return inner === undefined || topLevelPipes(inner) === undefined
+      ? [m]
+      : unionMembers(inner.trim());
+  });
+}
+
+// Widgets in the order normalizeType prefers them, for a union whose declared
+// `valueKinds` exclude the preferred one (`number | number[]` declared array).
+const UNION_WIDGETS = [
+  'boolean',
+  'number',
+  'string',
+  'array',
+  'object',
+] as const;
+
+// Only a widget a recognised member spells: `type: 'number'` declared
+// `['string']` has no such member, and stays an error.
+function widgetWithin(
+  raw: string,
+  kinds: readonly unknown[]
+): PublicPidlPropType | undefined {
+  const members = new Set<string>();
+  const parts = unionMembers(raw);
+  if (parts.length < 2) return undefined;
+  for (const part of parts) {
+    if (isArrayMember(part)) members.add('array');
+    else if (part === 'number' || part === 'boolean') members.add(part);
+    else if (part === 'string' || /^['"]/.test(part)) members.add('string');
+    else if (/^Record</.test(part)) members.add('object');
+  }
+  return UNION_WIDGETS.find(w => kinds.includes(w) && members.has(w));
 }
 
 /**
@@ -394,7 +536,20 @@ export function extractPublic(
         }
         out.type = editor.type;
       } else if (typeof p.type === 'string') {
-        const normalized = normalizeType(p.type);
+        let normalized = normalizeType(p.type);
+        // Rows with an item schema need the row editor, not union text.
+        if (
+          p.itemSchema !== undefined &&
+          unionMembers(p.type).some(isArrayMember)
+        )
+          normalized = 'array';
+        const declared: unknown = p.valueKinds;
+        if (
+          Array.isArray(declared) &&
+          (!normalized ||
+            !EDITOR_WRITES[normalized].every(k => declared.includes(k)))
+        )
+          normalized = widgetWithin(p.type, declared) ?? normalized;
         if (normalized) out.type = normalized;
       }
       const dflt = cloneDefault(p.default);
@@ -456,8 +611,19 @@ export function extractPublic(
       if (editor && editor.visibleWhen !== undefined) {
         out.visibleWhen = extractVisibleWhen(editor.visibleWhen, file, p.name);
       }
+      // An enum prop declares its kinds: the prompt and validate_pidl read
+      // only declared ones, so a derived boolean would split them from Studio.
+      let derived =
+        out.type !== undefined &&
+        typeof p.type === 'string' &&
+        !Array.isArray(p.enum)
+          ? unionValueKinds(p.type)
+          : undefined;
+      // An explicit editor.type writes its own kind, member or not.
+      if (derived && out.type)
+        derived = [...new Set([...derived, ...EDITOR_WRITES[out.type]])];
       const valueKinds = extractValueKinds(
-        p.valueKinds,
+        p.valueKinds === undefined ? derived : p.valueKinds,
         out.type,
         file,
         p.name
@@ -479,6 +645,8 @@ export function extractPublic(
     }
     if (sibling.enum) {
       const allowed = new Set<string | number | boolean>(sibling.enum);
+      // A boolean kind stays open beside the enum (`ui.image.rounded`).
+      if (sibling.valueKinds?.includes('boolean')) allowed.add(true).add(false);
       const values: readonly (string | number | boolean)[] =
         'equals' in p.visibleWhen ? [p.visibleWhen.equals] : p.visibleWhen.in;
       for (const v of values) {

@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/pidl-catalog",
-  "version": "0.1.0-beta.17",
+  "version": "0.1.0-beta.18",
   "description": "Machine-readable component contracts for PithyJS — props, types, defaults, slots and a11y rules as JSON.",
   "repository": {
     "type": "git",

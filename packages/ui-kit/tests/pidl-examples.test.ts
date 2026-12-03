@@ -671,7 +671,11 @@ describe('PIDL example snippets', () => {
     ).toEqual([]);
     expect(invalidEnums(`<Button color="tone">All</Button>`)).toEqual([]);
     // A prop with no enum is nobody's business here.
-    expect(invalidEnums(`<Image rounded="'full'" />`)).toEqual([]);
+    expect(invalidEnums(`<Image alt="'full'" />`)).toEqual([]);
+    // `rounded` lists xs–xl beside its boolean member.
+    expect(invalidEnums(`<Image rounded="'full'" />`)).toEqual([
+      "Image.rounded='full'",
+    ]);
   });
 
   it('the unquoted-enum rule reads values that are not identifiers', () => {

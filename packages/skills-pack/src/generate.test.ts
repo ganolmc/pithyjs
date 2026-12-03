@@ -146,6 +146,27 @@ describe('generateSkills', () => {
     }
   });
 
+  it('shows the boolean member of an enum prop with a boolean kind', () => {
+    const def = SKILLS.find(s => s.apis.some(a => a.pidl))!;
+    const ref = def.apis.find(a => a.pidl)!;
+    const one = { ...def, apis: [ref] };
+    const withProp = (prop: PackInputs['pidl'][string][number]) =>
+      generateSkills(
+        { ...inputs, pidl: { ...inputs.pidl, [ref.pidl!]: [prop] } },
+        [one]
+      )[0].content;
+    const rounded = {
+      name: 'rounded',
+      type: 'boolean | RadiusLevel',
+      enum: ['sm', 'md'],
+      default: false,
+    };
+    expect(
+      withProp({ ...rounded, valueKinds: ['boolean', 'string'] })
+    ).toContain("rounded: boolean | 'sm' | 'md' = false");
+    expect(withProp(rounded)).toContain("rounded: 'sm' | 'md' = false");
+  });
+
   it('fails when a listed API is missing from Codex', () => {
     const def = {
       ...SKILLS[0],

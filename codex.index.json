@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T21:03:06.484Z",
+  "updatedAt": "2026-12-03T02:04:42.365Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -5335,7 +5335,7 @@
       "title": "MCP PIDL Validator",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-24T06:47:04.355Z",
+      "updated": "2026-12-03T01:51:11.510Z",
       "related": [],
       "apis": [
         {
@@ -5567,6 +5567,41 @@
       "apis": []
     },
     {
+      "id": "pithy.ui-kit.pidl-extract",
+      "title": "PIDL Public Extraction",
+      "category": "feature",
+      "tags": [],
+      "updated": "2026-12-03T01:51:11.512Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "extractDocs",
+          "stability": "stable",
+          "signature": "(spec: Record<string, unknown>, file: string) => PublicPidlDocs"
+        },
+        {
+          "name": "extractPublic",
+          "stability": "stable",
+          "signature": "(spec: Record<string, unknown>, file: string) => PublicPidlMeta"
+        },
+        {
+          "name": "extractSlots",
+          "stability": "stable",
+          "signature": "(raw: unknown, file: string) => PublicPidlSlot[]"
+        },
+        {
+          "name": "extractVisibleWhen",
+          "stability": "stable",
+          "signature": "(raw: unknown, file: string, propName: string) => PublicVisibleWhen"
+        },
+        {
+          "name": "flattenA11y",
+          "stability": "stable",
+          "signature": "(raw: unknown, file: string) => string[]"
+        }
+      ]
+    },
+    {
       "id": "pithy.mcp.cli",
       "title": "pithy-mcp CLI",
       "category": "feature",
@@ -5761,7 +5796,7 @@
       "title": "Public PIDL Metadata",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-26T00:59:31.540Z",
+      "updated": "2026-12-03T01:51:11.512Z",
       "related": [],
       "apis": [
         {

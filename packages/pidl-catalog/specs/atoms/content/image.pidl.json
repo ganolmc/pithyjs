@@ -124,7 +124,9 @@
       "label": "Rounded",
       "editor": { "tab": "effects" },
       "type": "boolean | RadiusLevel",
-      "default": "none",
+      "valueKinds": ["boolean", "string"],
+      "enum": ["xs", "sm", "md", "lg", "xl"],
+      "default": false,
       "description": "Border radius — true for 'md', or explicit level: 'xs', 'sm', 'md', 'lg', 'xl'"
     }
   ],
