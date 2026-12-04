@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T02:04:42.365Z",
+  "updatedAt": "2026-12-03T04:22:47.097Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -6126,7 +6126,7 @@
       "title": "Select Dropdown State",
       "category": "feature",
       "tags": [],
-      "updated": "2026-10-31T18:20:30.077Z",
+      "updated": "2026-12-03T04:04:43.360Z",
       "related": [],
       "apis": []
     },

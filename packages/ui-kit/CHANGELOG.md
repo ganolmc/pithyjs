@@ -1,5 +1,11 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.37
+
+### Patch Changes
+
+- d162942: `Select` no longer accepts an option click once its menu has started closing. The listbox stays visible through the 150 ms exit animation, and a click on an option during it used to select that option. The listbox click handler now does nothing while the menu is closed. The fading dropdown still takes the click, so it does not fall through to a control underneath.
+
 ## 1.0.0-beta.36
 
 ### Patch Changes

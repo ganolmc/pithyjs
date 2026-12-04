@@ -391,6 +391,10 @@ export function createListboxClickHandler(
   cbs: DropdownCallbacks
 ): (e: MouseEvent) => void {
   return (e: MouseEvent) => {
+    // The listbox stays on screen through the exit animation after
+    // `closeDropdown` (and after a programmatic close), so a click there
+    // must not select: the menu has already been dismissed.
+    if (!state.isOpen) return;
     const target = (e.target as HTMLElement).closest(
       "[role='option']"
     ) as HTMLElement | null;

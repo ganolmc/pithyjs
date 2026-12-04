@@ -511,6 +511,23 @@ describe('<Select> Form Atom', () => {
       expect(getDropdown(container).hidden).toBe(false); // stays open
     });
 
+    it('ignores an option click once the dropdown has started closing', () => {
+      const onChange = vi.fn();
+      const { container } = renderSelect({
+        label: 'Test',
+        options: TEST_OPTIONS,
+        onChange,
+      });
+      clickTrigger(container);
+      const option = getOptions(container)[1];
+      // Closed, but (with motion) still visible for the exit animation.
+      clickTrigger(container);
+      expect(getTrigger(container).getAttribute('aria-expanded')).toBe('false');
+      option.click();
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('marks disabled options with aria-disabled', () => {
       const { container } = renderSelect({
         label: 'Test',
