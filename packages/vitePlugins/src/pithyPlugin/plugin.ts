@@ -10,7 +10,14 @@
     "unit": { "required": true, "covered": false },
     "integration": { "required": true, "covered": false },
     "e2e": { "required": false, "covered": false }
-  }
+  },
+  "limitations": [
+    {
+      "id": "hmr-resets-signal-state",
+      "severity": "low",
+      "title": "Editing a component during development resets its signal state, so values such as counters start over."
+    }
+  ]
 }
 */
 

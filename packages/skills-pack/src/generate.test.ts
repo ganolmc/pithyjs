@@ -45,6 +45,7 @@ function shuffleInputs(src: PackInputs, seed: number): PackInputs {
         entries: reorder(sources.entries),
         apis: reorder(sources.apis),
         examples: reorder(sources.examples),
+        limitations: reorder(sources.limitations),
       },
     },
     tokens: shuffled(src.tokens, seed),

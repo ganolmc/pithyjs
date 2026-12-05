@@ -102,6 +102,10 @@ export {
   validateTestExamples,
 } from './test-example-extractor.js';
 
+// Test Limitation Extractor (@codex:limitation markers)
+export type { CallSpan, TestLimitation } from './test-limitation-extractor.js';
+export { extractTestLimitations } from './test-limitation-extractor.js';
+
 // README Marker Sync
 export type { ReadmeSyncResult, ReadmeSyncConfig } from './types.js';
 

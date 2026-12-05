@@ -1,4 +1,5 @@
 /** @codex { "id": "pithy.codex.reader", "title": "Codex Reader", "category": "feature", "risk": "medium" } */
+import type { CallSpan } from '../extraction/test-limitation-extractor.js';
 
 /** The fields read from `codex.index.json`; the rest are ignored. */
 /** @codexApi {"parent":"pithy.codex.reader","name":"RawIndex","stability":"experimental","signature":"interface RawIndex"} */
@@ -53,6 +54,56 @@ export interface SourceExample {
   code: string;
 }
 
+/**
+ * A known limitation that `codex check` passes: a `@codex:limitation` marker
+ * on an `it.fails` (`test`), or an item of a `@codex` entry's `limitations`
+ * (`entry`).
+ */
+/** @codexApi {"parent":"pithy.codex.reader","name":"SourceLimitation","stability":"experimental","signature":"interface SourceLimitation"} */
+export interface SourceLimitation {
+  id: string;
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  workaround: string | null;
+  issue: number | null;
+  kind: 'test' | 'entry';
+  /** The test's file and line, or the entry annotation's. */
+  file: string;
+  line: number;
+  /** The test's name; `null` for an entry field. */
+  test: string | null;
+  /** The test call's source span; `null` for an entry field. */
+  span: CallSpan | null;
+}
+
+/** A limitation as written, before any check. */
+/** @codexApi {"parent":"pithy.codex.reader","name":"FoundLimitation","stability":"experimental","signature":"interface FoundLimitation"} */
+export interface FoundLimitation {
+  kind: 'test' | 'entry';
+  entryId: string;
+  fields: unknown;
+  /** Why the marker could not be read. */
+  error: string | null;
+  /** The marker's or the annotation's place. */
+  file: string;
+  line: number;
+  /** The test call after the marker; `null` for an entry field. */
+  test: {
+    name: string;
+    line: number;
+    span: CallSpan;
+    problem: string | null;
+  } | null;
+}
+
+/** @codexApi {"parent":"pithy.codex.reader","name":"LimitationIssue","stability":"experimental","signature":"interface LimitationIssue { file: string; line: number; entryId: string; message: string }"} */
+export interface LimitationIssue {
+  file: string;
+  line: number;
+  entryId: string;
+  message: string;
+}
+
 /** Read from the annotated source. An API is keyed `<entry id> <name>`. */
 /** @codexApi {"parent":"pithy.codex.reader","name":"CodexSources","stability":"experimental","signature":"interface CodexSources"} */
 export interface CodexSources {
@@ -60,6 +111,8 @@ export interface CodexSources {
   entries: Record<string, SourcePlace[]>;
   apis: Record<string, SourceApi[]>;
   examples: Record<string, SourceExample[]>;
+  /** Only those `codex check` passes, by entry id. */
+  limitations: Record<string, SourceLimitation[]>;
 }
 
 /** Which packages a read covers: the published ones, or every one. */

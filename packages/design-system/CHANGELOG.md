@@ -1,5 +1,15 @@
 # @pithyjs/design-system
 
+## 0.1.0-beta.13
+
+### Minor Changes
+
+- 7fefdaf: **New Doctor rule `a11y/theme-contrast` (warning).** It resolves the theme the stage shows (the seeded or default palette, then `theme.config.colors`, then flat `--color-*` tokens) and checks the ui-kit's colour pairs against WCAG AA in each mode an override applies to. Only a pair with an overridden side is reported, because a seeded palette is AA by construction (BUG-198).
+
+  `@pithyjs/design-system/colors` now exports `parseColor`.
+
+  Studio: `theme.setColor` on `--color-primary` writes only the palette seed (`theme.config.color.primary`) and clears a flat `--color-primary`, as the Design tab does; presets apply their primary the same way and no longer set secondary or tertiary. The AI self-heal pass also repairs a theme colour pair the edit broke, in the light/dark mode the stage shows (a flat colour applies in either mode, and rarely one value passes both). `findThemeContrastFailures` and `themeContrastDiagnostic` are exported from `@pithyjs/doctor` for this pair-level diff.
+
 ## 0.1.0-beta.12
 
 ### Minor Changes

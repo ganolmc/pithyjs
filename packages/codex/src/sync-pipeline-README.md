@@ -58,13 +58,13 @@ pnpm run sync-pipeline -- --root ../.. --skip-tests
 
 **Options:**
 
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--root <path>` | Project root directory | Current directory |
-| `--dry-run` | Report changes without writing | `false` |
-| `--skip-readme` | Skip README marker sync | `false` |
-| `--skip-tests` | Skip test file analysis | `false` |
-| `--verbose, -v` | Detailed progress output | `false` |
+| Flag            | Description                    | Default           |
+| --------------- | ------------------------------ | ----------------- |
+| `--root <path>` | Project root directory         | Current directory |
+| `--dry-run`     | Report changes without writing | `false`           |
+| `--skip-readme` | Skip README marker sync        | `false`           |
+| `--skip-tests`  | Skip test file analysis        | `false`           |
+| `--verbose, -v` | Detailed progress output       | `false`           |
 
 ### `pnpm codex validate`
 
@@ -76,6 +76,7 @@ pnpm run validate -- --root ../.. --verbose
 ```
 
 **Exit codes:**
+
 - `0` — All examples valid
 - `1` — One or more examples have syntax errors
 
@@ -97,11 +98,11 @@ pnpm run watch -- --root ../.. --debounce 1000
 
 **Options:**
 
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--root <path>` | Project root directory | Current directory |
-| `--debounce <ms>` | Debounce interval in milliseconds | `300` |
-| `--verbose, -v` | Detailed progress output | `false` |
+| Flag              | Description                       | Default           |
+| ----------------- | --------------------------------- | ----------------- |
+| `--root <path>`   | Project root directory            | Current directory |
+| `--debounce <ms>` | Debounce interval in milliseconds | `300`             |
+| `--verbose, -v`   | Detailed progress output          | `false`           |
 
 **Watched paths:** `packages/` directory (recursive). Triggers on `.ts`, `.js`, and `README` file changes.
 
@@ -162,10 +163,12 @@ console.log(formatValidationReport(validation));
 Runs automatically on pushes and PRs that modify source files or READMEs.
 
 **Trigger paths:**
+
 - `packages/*/src/**/*.ts`
 - `packages/*/README.md`
 
 **Pipeline:**
+
 1. **Build** — Compiles the codex package
 2. **Sync** — Runs extraction + README sync
 3. **Validate** — Checks all examples for syntax errors
@@ -191,6 +194,7 @@ pnpm test
 ```
 
 Test files:
+
 - `src/validate.test.ts` — 23 tests covering syntax validation, extraction result validation, and report formatting
 - `src/sync-pipeline.test.ts` — 6 tests covering path validation security
 

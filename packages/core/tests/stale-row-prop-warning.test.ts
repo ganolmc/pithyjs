@@ -247,21 +247,55 @@ describe('a stale component prop in a kept @for row', () => {
     expect(staleWarnings()[0]).toContain('<Card title="v()">');
   });
 
-  it('keeps the first value in the DOM, which is the contract it warns about', async () => {
-    const Shown = (props: { label: string }) =>
-      html(`<b>{{ label }}</b>`, { label: props.label });
-    const ts = signal(['a']);
-    const { el } = html(
-      `<div><p @for="t of ts()"><Shown label="t()"></Shown></p></div>`,
-      { ts, Shown, __importedIdentifiers: new Set(['Shown']) }
-    );
-    const box = document.createElement('div');
-    box.appendChild(el);
+  // One row whose item changes from 'a' to 'z', on the runtime and the
+  // build path; resolves to the text each path then shows.
+  const Shown = (props: { label: string }) =>
+    html(`<b>{{ label }}</b>`, { label: props.label });
+  const updateRow = {
+    async jit() {
+      const ts = signal(['a']);
+      const { el } = html(
+        `<div><p @for="t of ts()"><Shown label="t()"></Shown></p></div>`,
+        { ts, Shown, __importedIdentifiers: new Set(['Shown']) }
+      );
+      const box = document.createElement('div');
+      box.appendChild(el);
+      ts.set(['z']);
+      await settled();
+      return box;
+    },
+    async build() {
+      const signals = createLoopSignals('a', 0, 1);
+      const ctx = createLoopContext({ Shown }, signals, 'v');
+      const host = document.createElement('div');
+      const el = host.appendChild(document.createElement('Shown'));
+      const desc: CompDesc = {
+        t: 'comp',
+        pid: 'c1',
+        tag: 'Shown',
+        props: { label: 'v()' },
+      };
+      applyComponent(desc, el, ctx, [], new Map(), ctx);
+      signals.itemSig.set('z');
+      await settled();
+      return host;
+    },
+  };
 
-    ts.set(['z']);
-    await settled();
+  it('keeps the row rendered after its item changes, on both paths', async () => {
+    for (const path of ['jit', 'build'] as const) {
+      const box = await updateRow[path]();
+      expect(box.querySelectorAll('b'), path).toHaveLength(1);
+    }
+  });
 
-    expect(box.textContent).toBe('a');
+  // @codex:limitation pithy.directive.for {"id":"for-row-component-stale-item","severity":"medium","title":"A component in a list row can keep showing the old item when the list is updated.","workaround":"Pass the row's accessor as the prop and call it inside the component, or track rows by a value that changes with the item."}
+  it.fails('shows the new item in a kept row, on both paths', async () => {
+    const shown = [
+      (await updateRow.jit()).textContent,
+      (await updateRow.build()).textContent,
+    ];
+    expect(shown).toEqual(['z', 'z']);
   });
 
   it('survives a value JSON cannot format, and keeps the rows', async () => {

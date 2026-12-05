@@ -76,10 +76,13 @@ describe('Color Utils', () => {
       expect(result).toEqual({ l: 65, c: 0.16, h: 250 });
     });
 
-    it('should parse without percent sign', () => {
-      const result = parseOKLCH('oklch(65 0.16 250)');
-
-      expect(result).toEqual({ l: 65, c: 0.16, h: 250 });
+    it('reads a bare lightness as a percentage, as saved themes do', () => {
+      expect(parseOKLCH('oklch(65 0.16 250)')).toEqual({
+        l: 65,
+        c: 0.16,
+        h: 250,
+      });
+      expect(parseOKLCH('oklch(0.98 0 0)')?.l).toBe(0.98);
     });
 
     it('should handle decimal values', () => {
@@ -180,6 +183,13 @@ describe('Color Utils', () => {
       expect(result).toEqual({ r: 255, g: 255, b: 255 });
     });
 
+    it.each(['#abcdeg', '#zzz', '#12345', '#1234'])(
+      'refuses %s, which a browser cannot draw',
+      hex => {
+        expect(() => hexToRgb(hex)).toThrow('Invalid hex color');
+      }
+    );
+
     it('should handle red channel', () => {
       const result = hexToRgb('#ff0000');
 
@@ -261,6 +271,22 @@ describe('Color Utils', () => {
   });
 
   describe('parseColor', () => {
+    it.each([
+      'color-mix(in srgb, oklch(20% 0 0) 5%, white)',
+      'light-dark(rgb(0 0 0), rgb(255 255 255))',
+      'oklch(98% 0 0)!important',
+      'rgb(0, 0 0)',
+      'rgb(0 0, 0)',
+    ])('refuses %s rather than reading a colour inside it', value => {
+      expect(() => parseColor(value)).toThrow();
+    });
+
+    it('parses space-separated rgb() as comma-separated', () => {
+      expect(parseColor('rgb(255 255 255)')).toEqual(
+        parseColor('rgb(255, 255, 255)')
+      );
+    });
+
     it('should parse hex color', () => {
       const result = parseColor('#3b82f6');
 

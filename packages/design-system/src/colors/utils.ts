@@ -90,12 +90,14 @@ export function formatRGB(color: RGBColor): string {
 }
 
 /**
- * Parses OKLCH string to OKLCHColor object
+ * Parses an `oklch()` string to an OKLCHColor, with lightness on 0–100.
+ * A bare lightness is a percentage, the scale saved themes use: `oklch(65 …)`
+ * and `oklch(65% …)` are both 65. CSS reads a bare lightness as a 0–1 fraction.
  */
 /** @codexApi {"parent":"pithy.design-system.colors.utils","name":"parseOKLCH","stability":"stable","signature":"(oklchString: string) => OKLCHColor | null"} */
 export function parseOKLCH(oklchString: string): OKLCHColor | null {
   const match = oklchString.match(
-    /oklch\((\d+(?:\.\d+)?)%?\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\)/
+    /^\s*oklch\(\s*(\d*\.?\d+)%?\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s*\)\s*$/
   );
   if (!match) return null;
 
@@ -125,19 +127,15 @@ export function hexToRgb(hex: string): RGBColor {
   // Remove # if present
   const cleanHex = hex.replace(/^#/, '');
 
-  // Handle 3-digit hex
-  let r: number, g: number, b: number;
-  if (cleanHex.length === 3) {
-    r = parseInt(cleanHex[0] + cleanHex[0], 16);
-    g = parseInt(cleanHex[1] + cleanHex[1], 16);
-    b = parseInt(cleanHex[2] + cleanHex[2], 16);
-  } else if (cleanHex.length === 6) {
-    r = parseInt(cleanHex.slice(0, 2), 16);
-    g = parseInt(cleanHex.slice(2, 4), 16);
-    b = parseInt(cleanHex.slice(4, 6), 16);
-  } else {
+  if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleanHex)) {
     throw new Error(`Invalid hex color: ${hex}`);
   }
+
+  const full =
+    cleanHex.length === 3 ? cleanHex.replace(/./g, d => d + d) : cleanHex;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
 
   return { r, g, b };
 }
@@ -186,7 +184,9 @@ export function parseColor(color: string): OKLCHColor {
   }
 
   // Check if it's rgb()
-  const rgbMatch = trimmed.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
+  const rgbMatch =
+    trimmed.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/) ??
+    trimmed.match(/^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\)$/);
   if (rgbMatch) {
     const rgb: RGBColor = {
       r: parseInt(rgbMatch[1]),

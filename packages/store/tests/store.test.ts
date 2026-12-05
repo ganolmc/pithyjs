@@ -221,6 +221,22 @@ describe('createStore', () => {
       expect(store.state().count).toBe(1);
     });
 
+    it('clearHistory leaves nothing to undo or redo', () => {
+      store.mutate(draft => {
+        draft.count = 1;
+      });
+      store.mutate(draft => {
+        draft.count = 2;
+      });
+      store.undo();
+      store.clearHistory();
+
+      expect(store.canUndo()).toBe(false);
+      expect(store.canRedo()).toBe(false);
+      store.undo();
+      expect(store.state().count).toBe(1);
+    });
+
     it('canUndo returns correct value', () => {
       expect(store.canUndo()).toBe(false);
       store.mutate(draft => {

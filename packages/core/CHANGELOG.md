@@ -1,5 +1,12 @@
 # @pithyjs/core
 
+## 0.1.0-beta.27
+
+### Patch Changes
+
+- Updated dependencies [7fefdaf]
+  - @pithyjs/design-system@0.1.0-beta.13
+
 ## 0.1.0-beta.26
 
 ### Patch Changes

@@ -10,18 +10,24 @@ import {
 import { parseJSDocComment } from '../extraction/jsdoc-parser.js';
 import { stripTestBoilerplate } from '../extraction/readme-sync.js';
 import { extractTestExamples } from '../extraction/test-example-extractor.js';
+import { extractTestLimitations } from '../extraction/test-limitation-extractor.js';
 import { DEFAULT_EXTRACTION_CONFIG } from '../extraction/types.js';
+import ts from 'typescript';
 import type {
   CodexData,
   CodexScope,
   CodexSources,
+  FoundLimitation,
+  LimitationIssue,
   RawIndex,
   SourceExample,
+  SourceLimitation,
 } from './types.js';
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'coverage']);
 const SOURCE_EXT = /\.(ts|js|mjs)$/;
-const BLOCK = /\/\*\*([\s\S]*?)\*\//g;
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const DECLARATION = /^\/\*\*[\s*]*@codex(?![\w:])/;
 const DECL =
   /^\s*export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(function|class|const|let|interface|type|enum)\b/;
 
@@ -75,17 +81,55 @@ function readFile(
   path: string,
   file: string,
   pkg: string,
-  out: CodexSources
+  out: CodexSources,
+  found: FoundLimitation[]
 ): void {
   const text = readFileSync(path, 'utf8');
   if (!text.includes('@codex')) return;
   let prev: { end: number; inner: string } | null = null;
-  for (const m of text.matchAll(BLOCK)) {
-    const start = m.index ?? 0;
-    const end = start + m[0].length;
-    const raw = m[0];
-    for (const a of parseCodexAnnotations(raw)) {
-      (out.entries[a.id] ??= []).push({ pkg, file, line: lineAt(text, start) });
+  for (const { pos: start, end } of docComments(path, text)) {
+    const raw = text.slice(start, end);
+    const m = [raw, raw.slice(3, -2)];
+    const entries = parseCodexAnnotations(raw);
+    // Only those with limitations: other broken ones are the reference-data
+    // audit's.
+    if (
+      entries.length === 0 &&
+      DECLARATION.test(raw) &&
+      /\blimitations\b/.test(raw)
+    ) {
+      const id = /"id"\s*:\s*"([^"]*)"/.exec(raw)?.[1] ?? '?';
+      found.push({
+        kind: 'entry',
+        entryId: '',
+        file,
+        line: lineAt(text, start),
+        test: null,
+        fields: null,
+        error: `the @codex annotation of "${id}" does not parse, so its limitations are lost`,
+      });
+    }
+    for (const a of entries) {
+      const line = lineAt(text, start);
+      (out.entries[a.id] ??= []).push({ pkg, file, line });
+      if (a.limitations === undefined) continue;
+      const at = {
+        kind: 'entry',
+        entryId: a.id,
+        file,
+        line,
+        test: null,
+      } as const;
+      if (Array.isArray(a.limitations)) {
+        for (const fields of a.limitations)
+          found.push({ ...at, fields, error: null });
+      } else {
+        found.push({
+          ...at,
+          fields: a.limitations,
+          error: '"limitations" must be an array',
+        });
+      }
     }
     const apis = parseCodexApiAnnotations(raw);
     if (apis.length > 0) {
@@ -145,6 +189,43 @@ function readFile(
   }
 }
 
+/** Whether a comment, not code or a string, starts at `pos`. */
+function commentStarts(sf: ts.SourceFile, pos: number): boolean {
+  let node: ts.Node = sf;
+  descend: for (;;) {
+    for (const child of node.getChildren(sf)) {
+      if (pos >= child.end) continue;
+      if (pos < child.pos) return false;
+      if (ts.isJSDoc(child)) return child.pos === pos;
+      if (pos >= child.getStart(sf)) {
+        node = child;
+        continue descend;
+      }
+      return [
+        ...(ts.getLeadingCommentRanges(sf.text, child.pos) ?? []),
+        ...(ts.getTrailingCommentRanges(sf.text, child.pos) ?? []),
+      ].some(r => r.pos === pos);
+    }
+    return false;
+  }
+}
+
+/** Every doc comment in `text`, in order; not lookalikes in strings. */
+function docComments(path: string, text: string): ts.TextRange[] {
+  let sf: ts.SourceFile | undefined;
+  const out: ts.TextRange[] = [];
+  const block = /\/\*\*[\s\S]*?\*\//g;
+  for (let m; (m = block.exec(text)); ) {
+    sf ??= ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+    if (commentStarts(sf, m.index)) {
+      out.push({ pos: m.index, end: m.index + m[0].length });
+    } else {
+      block.lastIndex = m.index + 3;
+    }
+  }
+  return out;
+}
+
 /** The glob forms Codex's test patterns use: `**`, `*` and literals. */
 function globToRegExp(glob: string): RegExp {
   const body = glob
@@ -169,15 +250,29 @@ function globToRegExp(glob: string): RegExp {
 export function readCodexExamples(
   root: string
 ): Record<string, SourceExample[]> {
+  return readTests(root).examples;
+}
+
+function readTests(root: string): {
+  examples: Record<string, SourceExample[]>;
+  found: FoundLimitation[];
+} {
   const key = resolve(root);
   const patterns = DEFAULT_EXTRACTION_CONFIG.testPatterns.map(globToRegExp);
-  const out: Record<string, SourceExample[]> = {};
-  for (const top of ['packages', 'apps', 'e2e']) {
+  const examples: Record<string, SourceExample[]> = {};
+  const found: FoundLimitation[] = [];
+  for (const top of ['packages', 'apps', 'e2e', 'tests']) {
     walk(resolve(key, top), path => {
       const file = relative(key, path).split(sep).join('/');
-      if (!patterns.some(p => p.test(file))) return;
-      for (const ex of extractTestExamples(readFileSync(path, 'utf8'), file)) {
-        (out[ex.entryId] ??= []).push({
+      const example = patterns.some(p => p.test(file));
+      if (!example && !TEST_FILE.test(file)) return;
+      const text = readFileSync(path, 'utf8');
+      for (const lim of extractTestLimitations(text, file)) {
+        found.push({ kind: 'test', ...lim });
+      }
+      if (!example) return;
+      for (const ex of extractTestExamples(text, file)) {
+        (examples[ex.entryId] ??= []).push({
           name: ex.name,
           file,
           line: ex.location.line,
@@ -186,29 +281,173 @@ export function readCodexExamples(
       }
     });
   }
-  return out;
+  return { examples, found };
 }
 
 /**
- * Where every entry and API sits under `root`, with its doc comment and
- * examples, read with Codex's own parsers. Every package, private included.
+ * Where every entry and API sits under `root`, with its doc comment,
+ * examples and the known limitations {@link checkLimitations} passes, read
+ * with Codex's own parsers. Every package, private included.
  *
  * @param root - The repository root.
  * @returns The source data for every package.
  */
 /** @codexApi {"parent":"pithy.codex.reader","name":"readCodexSources","stability":"experimental","signature":"(root: string) => CodexSources"} */
 export function readCodexSources(root: string): CodexSources {
+  const { sources, found } = scan(root);
+  const ids = new Set(Object.keys(sources.entries));
+  findProblems(found, ids).forEach((problems, i) => {
+    if (problems.length > 0) return;
+    const lim = found[i];
+    const f = lim.fields as Record<string, unknown>;
+    (sources.limitations[lim.entryId] ??= []).push({
+      id: f.id as string,
+      severity: f.severity as SourceLimitation['severity'],
+      title: f.title as string,
+      workaround: (f.workaround as string | undefined) ?? null,
+      issue: (f.issue as number | undefined) ?? null,
+      kind: lim.kind,
+      file: lim.file,
+      line: lim.test?.line ?? lim.line,
+      test: lim.test?.name ?? null,
+      span: lim.test?.span ?? null,
+    });
+  });
+  return sources;
+}
+
+function scan(root: string): {
+  sources: CodexSources;
+  found: FoundLimitation[];
+} {
   const key = resolve(root);
-  const out: CodexSources = { entries: {}, apis: {}, examples: {} };
+  const sources: CodexSources = {
+    entries: {},
+    apis: {},
+    examples: {},
+    limitations: {},
+  };
+  const found: FoundLimitation[] = [];
   for (const { src, pkg } of sourceRoots(key)) {
     walk(src, path => {
       if (SOURCE_EXT.test(path) && !path.endsWith('.d.ts')) {
-        readFile(path, relative(key, path).split(sep).join('/'), pkg, out);
+        const file = relative(key, path).split(sep).join('/');
+        readFile(path, file, pkg, sources, found);
       }
     });
   }
-  out.examples = readCodexExamples(key);
+  const tests = readTests(key);
+  sources.examples = tests.examples;
+  found.push(...tests.found);
+  return { sources, found };
+}
+
+const SEVERITIES = ['high', 'medium', 'low'];
+const FIELDS = new Set(['id', 'severity', 'title', 'workaround', 'issue']);
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const nonEmpty = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+
+function fieldProblems(fields: unknown): string[] {
+  if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) {
+    return ['must be a JSON object'];
+  }
+  const f = fields as Record<string, unknown>;
+  const out = Object.keys(f)
+    .filter(k => !FIELDS.has(k))
+    .map(k => `unknown field "${k}"`);
+  if (typeof f.id !== 'string' || !SLUG.test(f.id)) {
+    out.push('id must be a lowercase slug');
+  }
+  if (!nonEmpty(f.title)) out.push('title must be a non-empty string');
+  if (!SEVERITIES.includes(f.severity as string)) {
+    out.push(
+      `severity must be high, medium or low, got ${JSON.stringify(f.severity)}`
+    );
+  }
+  if (f.workaround !== undefined && !nonEmpty(f.workaround)) {
+    out.push('workaround must be a non-empty string');
+  }
+  if (
+    f.issue !== undefined &&
+    !(Number.isInteger(f.issue) && (f.issue as number) > 0)
+  ) {
+    out.push('issue must be a positive integer');
+  }
   return out;
+}
+
+function findProblems(
+  found: FoundLimitation[],
+  entryIds: ReadonlySet<string>
+): string[][] {
+  const byId = new Map<string, number[]>();
+  found.forEach((lim, i) => {
+    const id = (lim.fields as { id?: unknown } | null)?.id;
+    if (typeof id === 'string') byId.set(id, [...(byId.get(id) ?? []), i]);
+  });
+  return found.map((lim, i) => {
+    const out: string[] = [];
+    if (lim.kind === 'test') {
+      if (lim.test === null) {
+        out.push('must be followed by an it.fails or test.fails');
+      } else if (lim.test.problem !== null) {
+        out.push(lim.test.problem);
+      }
+    }
+    if (lim.entryId !== '' && !entryIds.has(lim.entryId)) {
+      out.push(`no @codex entry declares "${lim.entryId}"`);
+    }
+    if (lim.error !== null) {
+      out.push(lim.error);
+      return out;
+    }
+    out.push(...fieldProblems(lim.fields));
+    const id = (lim.fields as { id?: unknown } | null)?.id;
+    const copies = (typeof id === 'string' && byId.get(id)) || [];
+    if (copies.length > 1) {
+      const others = copies
+        .filter(j => j !== i)
+        .map(j => `${found[j].file}:${found[j].line}`);
+      out.push(`duplicate id "${id}", also at ${others.join(', ')}`);
+    }
+    return out;
+  });
+}
+
+/**
+ * What `codex check` reports for each limitation: a marker not on `it.fails`
+ * or `test.fails`, an entry id no `@codex` declares, a duplicate `id`, JSON
+ * that does not parse, and a missing or malformed field.
+ *
+ * @param found - Every limitation as written.
+ * @param entryIds - The ids `@codex` annotations declare.
+ * @returns One issue per problem, in the order of `found`.
+ */
+/** @codexApi {"parent":"pithy.codex.reader","name":"checkLimitations","stability":"experimental","signature":"(found: FoundLimitation[], entryIds: ReadonlySet<string>) => LimitationIssue[]"} */
+export function checkLimitations(
+  found: FoundLimitation[],
+  entryIds: ReadonlySet<string>
+): LimitationIssue[] {
+  return findProblems(found, entryIds).flatMap((problems, i) =>
+    problems.map(message => ({
+      file: found[i].file,
+      line: found[i].line,
+      entryId: found[i].entryId,
+      message,
+    }))
+  );
+}
+
+/**
+ * {@link checkLimitations} over every limitation under `root`.
+ *
+ * @param root - The repository root.
+ * @returns The issues; empty when every limitation is valid.
+ */
+/** @codexApi {"parent":"pithy.codex.reader","name":"readLimitationIssues","stability":"experimental","signature":"(root: string) => LimitationIssue[]"} */
+export function readLimitationIssues(root: string): LimitationIssue[] {
+  const { sources, found } = scan(root);
+  return checkLimitations(found, new Set(Object.keys(sources.entries)));
 }
 
 /**
@@ -279,7 +518,12 @@ export function scopeCodex(
         );
   const ids = new Set(kept.map(e => e.id));
 
-  const sources: CodexSources = { entries: {}, apis: {}, examples: {} };
+  const sources: CodexSources = {
+    entries: {},
+    apis: {},
+    examples: {},
+    limitations: {},
+  };
   for (const [id, places] of Object.entries(all.entries)) {
     const mine = places.filter(inScope);
     if (ids.has(id) && mine.length > 0) sources.entries[id] = mine;
@@ -293,6 +537,10 @@ export function scopeCodex(
   for (const [id, list] of Object.entries(all.examples)) {
     const mine = list.filter(inScope);
     if (ids.has(id) && mine.length > 0) sources.examples[id] = mine;
+  }
+  for (const [id, list] of Object.entries(all.limitations)) {
+    const mine = list.filter(inScope);
+    if (ids.has(id) && mine.length > 0) sources.limitations[id] = mine;
   }
 
   return {

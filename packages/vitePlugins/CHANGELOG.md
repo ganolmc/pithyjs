@@ -1,5 +1,13 @@
 # @pithyjs/vite-plugin
 
+## 0.2.0-beta.30
+
+### Patch Changes
+
+- Updated dependencies [7fefdaf]
+  - @pithyjs/design-system@0.1.0-beta.13
+  - @pithyjs/router@0.2.0-beta.27
+
 ## 0.2.0-beta.29
 
 ### Minor Changes

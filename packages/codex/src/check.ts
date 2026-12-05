@@ -9,16 +9,35 @@
  *
  * Validates codex entries against source annotations. Walks all JSON files in
  * codex/, validates each against the Zod schema, checks for duplicate IDs,
- * verifies ISO date formats, and reports errors/warnings.
+ * verifies ISO date formats, checks every known limitation in source, and
+ * reports errors/warnings.
  */
+import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readLimitationIssues } from './reader/read.js';
 import { codexSchema, type CodexEntry } from './schema.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const repoRoot = join(__dirname, '../../..');
+function rootArg(args: string[]): string | null {
+  const [flag, value, ...rest] = args;
+  if (flag === undefined) return null;
+  const [name, inline] = flag.split(/=(.*)/s);
+  const dir = inline ?? value;
+  if (name !== '--root' || !dir || (inline !== undefined ? value : rest[0])) {
+    console.error('usage: check [--root <dir>]');
+    process.exit(1);
+  }
+  return resolve(dir);
+}
+
+const repoRoot = rootArg(process.argv.slice(2)) ?? join(__dirname, '../../..');
 const codexDir = join(repoRoot, 'codex');
+if (!statSync(codexDir, { throwIfNoEntry: false })?.isDirectory()) {
+  console.error(`no codex directory in ${repoRoot}`);
+  process.exit(1);
+}
 
 type CheckIssue = { type: 'error' | 'warn'; file: string; msg: string };
 
@@ -110,6 +129,17 @@ async function main(): Promise<void> {
     }
   }
 
+  const limitationIssues = readLimitationIssues(repoRoot);
+  for (const i of limitationIssues) {
+    issues.push({
+      type: 'error',
+      file: `${i.file}:${i.line}`,
+      msg: i.entryId
+        ? `limitation on "${i.entryId}": ${i.message}`
+        : `limitation: ${i.message}`,
+    });
+  }
+
   // Output
   const errors = issues.filter(i => i.type === 'error');
   const warns = issues.filter(i => i.type === 'warn');
@@ -120,7 +150,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `\nCodex check complete: ${entriesById.size} entries, ${errors.length} error(s), ${warns.length} warning(s).`
+    `\nCodex check complete: ${entriesById.size} entries, ${limitationIssues.length} limitation issue(s), ${errors.length} error(s), ${warns.length} warning(s).`
   );
 
   if (errors.length > 0) process.exit(1);

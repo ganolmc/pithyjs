@@ -576,40 +576,6 @@ function quantiseSurface(surface: OKLCHColor): OKLCHColor {
 }
 
 /**
- * The relative luminance of a surface, with the one channel value the shared
- * luminance function reads wrongly nudged out of the way.
- *
- * `getRelativeLuminance` in `math/contrast.ts` normalises with
- * `r > 1 ? r / 255 : r`, which is a heuristic for "is this 0–1 or 0–255" and it
- * is wrong for exactly one 8-bit value: a channel of 1 is read as full scale.
- * `candidatesForHue` (categorical-solve.ts) handles this for *candidates* by
- * skipping them — a candidate is one of thousands and losing one costs nothing.
- *
- * A surface cannot be skipped, so it is nudged to 2 instead. That is the
- * conservative direction: a channel of 1 belongs to a near-black surface, and
- * raising it raises the surface's luminance, which LOWERS the measured contrast
- * of the light marks that will be solved against it. The search therefore errs
- * toward a slightly stricter floor, never a looser one, and the error is bounded
- * by the difference between 1/255 and 2/255 — about 3e-4 of linear luminance,
- * versus the 1.0 the unpatched read would have produced.
- *
- * This is latent rather than live: across 8640 sampled generated theme-modes no
- * surface hits it. But the default dark `bg` converts to `rgb(3, 3, 3)`, three
- * 8-bit steps away, with nothing pinning it there — and because the search and
- * the CI gate share `getRelativeLuminance`, an unpatched hit would have let the
- * whole dark palette be solved against a phantom white page while every test
- * stayed green. The real fix belongs in `getRelativeLuminance` (see BACKLOG #51).
- */
-function surfaceLuminance(surface: OKLCHColor): number {
-  const rgb = oklchToRgb(surface);
-  return getLuminanceFromRgb({
-    r: rgb.r === 1 ? 2 : rgb.r,
-    g: rgb.g === 1 ? 2 : rgb.g,
-    b: rgb.b === 1 ? 2 : rgb.b,
-  });
-}
-
-/**
  * Derive the six categorical series colours for one theme mode, with the
  * measurements that say whether they are in spec.
  *
@@ -652,7 +618,9 @@ export function deriveCategoricalPalette(
 
   let cached = solutionCache.get(key);
   if (!cached) {
-    const surfaceLuminances = surfaces.map(surfaceLuminance);
+    const surfaceLuminances = surfaces.map(s =>
+      getLuminanceFromRgb(oklchToRgb(s))
+    );
     const outcome = solve(hues, surfaceLuminances);
 
     // Two failures, two fallbacks. Only an empty pool — nothing at some hue can

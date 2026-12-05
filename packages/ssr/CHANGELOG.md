@@ -1,5 +1,14 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.28
+
+### Patch Changes
+
+- Updated dependencies [7fefdaf]
+  - @pithyjs/design-system@0.1.0-beta.13
+  - @pithyjs/core@0.1.0-beta.27
+  - @pithyjs/router@0.2.0-beta.27
+
 ## 0.2.0-beta.27
 
 ### Patch Changes

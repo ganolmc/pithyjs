@@ -12,12 +12,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { discoverComponentsFromFile } from '../annotations.js';
 import {
+  checkLimitations,
   publishedPackageDirs,
   readCodex,
   readCodexSources,
+  readLimitationIssues,
   scopeCodex,
 } from './read.js';
-import type { CodexSources, RawIndex } from './types.js';
+import type { CodexSources, FoundLimitation, RawIndex } from './types.js';
 
 // Split so Codex does not read the fixtures as this file's annotations.
 const CX = '@' + 'codex';
@@ -286,10 +288,13 @@ describe('the reader source', () => {
       'CodexData',
       'CodexScope',
       'CodexSources',
+      'FoundLimitation',
+      'LimitationIssue',
       'RawEntry',
       'RawIndex',
       'SourceApi',
       'SourceExample',
+      'SourceLimitation',
       'SourceParam',
       'SourcePlace',
     ]);
@@ -328,6 +333,13 @@ describe('scopeCodex', () => {
         place('e2e/tests/signals.spec.ts'),
       ],
     },
+    limitations: {
+      'pithy.feature.signals': [
+        place('packages/signals/src/signal.test.ts'),
+        place('e2e/tests/signals.spec.ts'),
+      ],
+      'x.hidden': [place('packages/signals/src/hidden.ts')],
+    },
   } as unknown as CodexSources;
 
   it('drops an example from a private or e2e test, keeping its entry', () => {
@@ -335,6 +347,14 @@ describe('scopeCodex', () => {
     expect(sources.examples['pithy.feature.signals'].map(x => x.file)).toEqual([
       'packages/signals/src/signal.test.ts',
     ]);
+  });
+
+  it('cuts limitations as it cuts examples', () => {
+    const { sources } = scopeCodex(raw, all, new Set(['packages/signals']));
+    expect(Object.keys(sources.limitations)).toEqual(['pithy.feature.signals']);
+    expect(
+      sources.limitations['pithy.feature.signals'].map(x => x.file)
+    ).toEqual(['packages/signals/src/signal.test.ts']);
   });
 
   it('drops an entry it cannot place, and links to dropped entries', () => {
@@ -350,5 +370,354 @@ describe('scopeCodex', () => {
       'x.unplaced',
     ]);
     expect(sources.examples['pithy.feature.signals']).toHaveLength(3);
+  });
+});
+
+// Split, like the annotations above, so the repo scan skips these fixtures.
+const LIM = `// ${CX}:limitation`;
+const fields = (id: string, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({ id, severity: 'low', title: `${id} holds.`, ...extra });
+const declareWith = (id: string, limitations: unknown) =>
+  `/** ${CX} { "id": "${id}", "title": "t", "category": "feature", "limitations": ${JSON.stringify(limitations)} } */`;
+const failing = (entry: string, json: string, call = 'it.fails') =>
+  [
+    "import { expect, it } from 'vitest';",
+    '',
+    `${LIM} ${entry} ${json}`,
+    `${call}('holds', () => {`,
+    '  expect(1).toBe(2);',
+    '});',
+    '',
+  ].join('\n');
+
+describe('limitations', () => {
+  let at: string;
+  beforeAll(() => {
+    at = tempRoot();
+    for (const [dir, isPrivate] of [
+      ['pub', false],
+      ['priv', true],
+    ] as const) {
+      const id = `l.${dir}`;
+      writeIn(
+        at,
+        `packages/${dir}/package.json`,
+        JSON.stringify({ name: dir, private: isPrivate })
+      );
+      writeIn(
+        at,
+        `packages/${dir}/src/index.ts`,
+        declareWith(id, [
+          JSON.parse(fields(`${dir}-entry`, { workaround: 'Wait.' })),
+          { id: `${dir}-bad`, severity: 'urgent', title: 'Bad.' },
+        ])
+      );
+      writeIn(
+        at,
+        `packages/${dir}/src/index.test.ts`,
+        failing(id, fields(`${dir}-test`, { issue: 7 }))
+      );
+    }
+    writeIn(
+      at,
+      'packages/pub/src/plain.test.ts',
+      failing('l.pub', fields('on-plain-it'), 'it')
+    );
+    writeIn(
+      at,
+      'codex.index.json',
+      JSON.stringify({ entries: [{ id: 'l.pub' }, { id: 'l.priv' }] })
+    );
+  });
+
+  it('reads both kinds, and only the valid ones', () => {
+    const { limitations } = readCodexSources(at);
+    expect(limitations['l.pub']).toEqual([
+      {
+        id: 'pub-entry',
+        severity: 'low',
+        title: 'pub-entry holds.',
+        workaround: 'Wait.',
+        issue: null,
+        kind: 'entry',
+        file: 'packages/pub/src/index.ts',
+        line: 1,
+        test: null,
+        span: null,
+      },
+      {
+        id: 'pub-test',
+        severity: 'low',
+        title: 'pub-test holds.',
+        workaround: null,
+        issue: 7,
+        kind: 'test',
+        file: 'packages/pub/src/index.test.ts',
+        line: 4,
+        test: 'holds',
+        span: { start: { line: 4, column: 1 }, end: { line: 6, column: 3 } },
+      },
+    ]);
+    expect(JSON.stringify(limitations)).not.toMatch(/-bad|on-plain-it/);
+  });
+
+  it('keeps only public entries and places in the public scope', () => {
+    const { sources } = readCodex({ root: at, scope: 'public' });
+    expect(Object.keys(sources.limitations)).toEqual(['l.pub']);
+    expect(sources.limitations['l.pub'].map(l => l.id)).toEqual([
+      'pub-entry',
+      'pub-test',
+    ]);
+  });
+
+  it('keeps every valid one in the all scope', () => {
+    const { sources } = readCodex({ root: at, scope: 'all' });
+    expect(sources.limitations['l.priv'].map(l => l.id)).toEqual([
+      'priv-entry',
+      'priv-test',
+    ]);
+  });
+
+  it('reports the invalid ones', () => {
+    expect(
+      readLimitationIssues(at)
+        .map(i => `${i.file}:${i.line} ${i.message}`)
+        .sort()
+    ).toEqual([
+      'packages/priv/src/index.ts:1 severity must be high, medium or low, got "urgent"',
+      'packages/pub/src/index.ts:1 severity must be high, medium or low, got "urgent"',
+      'packages/pub/src/plain.test.ts:3 must sit on it.fails or test.fails',
+    ]);
+  });
+});
+
+describe('checkLimitations', () => {
+  const ids = new Set(['e.one', 'e.two']);
+  const SPAN = { start: { line: 2, column: 1 }, end: { line: 2, column: 20 } };
+  const test = (
+    over: Partial<FoundLimitation> = {},
+    f: unknown = JSON.parse(fields('a'))
+  ): FoundLimitation => ({
+    kind: 'test',
+    entryId: 'e.one',
+    fields: f,
+    error: null,
+    file: 'packages/p/src/a.test.ts',
+    line: 1,
+    test: { name: 'n', line: 2, span: SPAN, problem: null },
+    ...over,
+  });
+  const entry = (f: unknown): FoundLimitation => ({
+    kind: 'entry',
+    entryId: 'e.two',
+    fields: f,
+    error: null,
+    file: 'packages/p/src/a.ts',
+    line: 1,
+    test: null,
+  });
+  const messages = (found: FoundLimitation[]) =>
+    checkLimitations(found, ids).map(i => i.message);
+
+  it('passes a valid marker and a valid entry field', () => {
+    expect(
+      messages([
+        test(),
+        entry(JSON.parse(fields('b', { workaround: 'w', issue: 1 }))),
+      ])
+    ).toEqual([]);
+  });
+
+  it('fails a marker not on .fails, or on no test', () => {
+    expect(
+      messages([
+        test({
+          test: {
+            name: 'n',
+            line: 2,
+            span: SPAN,
+            problem: 'must sit on it.fails or test.fails',
+          },
+        }),
+      ])
+    ).toEqual(['must sit on it.fails or test.fails']);
+    expect(messages([test({ test: null })])).toEqual([
+      'must be followed by an it.fails or test.fails',
+    ]);
+  });
+
+  it('fails an unknown entry id, of either kind', () => {
+    expect(messages([test({ entryId: 'e.nope' })])).toEqual([
+      'no @codex entry declares "e.nope"',
+    ]);
+    expect(
+      messages([{ ...entry(JSON.parse(fields('b'))), entryId: 'e.nope' }])
+    ).toEqual(['no @codex entry declares "e.nope"']);
+  });
+
+  it('fails a duplicate id across both kinds, at every copy', () => {
+    const found = [test(), entry(JSON.parse(fields('a')))];
+    expect(checkLimitations(found, ids)).toEqual([
+      expect.objectContaining({
+        file: 'packages/p/src/a.test.ts',
+        message: 'duplicate id "a", also at packages/p/src/a.ts:1',
+      }),
+      expect.objectContaining({
+        file: 'packages/p/src/a.ts',
+        message: 'duplicate id "a", also at packages/p/src/a.test.ts:1',
+      }),
+    ]);
+  });
+
+  it.each([
+    [{ severity: 'low', title: 't' }, 'id must be a lowercase slug'],
+    [
+      { id: 'Has Space', severity: 'low', title: 't' },
+      'id must be a lowercase slug',
+    ],
+    [{ id: 'a', severity: 'low' }, 'title must be a non-empty string'],
+    [
+      { id: 'a', severity: 'low', title: '  ' },
+      'title must be a non-empty string',
+    ],
+    [
+      { id: 'a', title: 't' },
+      'severity must be high, medium or low, got undefined',
+    ],
+    [
+      { id: 'a', severity: 'critical', title: 't' },
+      'severity must be high, medium or low, got "critical"',
+    ],
+    [
+      { id: 'a', severity: 'low', title: 't', workaround: '' },
+      'workaround must be a non-empty string',
+    ],
+    [
+      { id: 'a', severity: 'low', title: 't', issue: '12' },
+      'issue must be a positive integer',
+    ],
+    [
+      { id: 'a', severity: 'low', title: 't', workarond: 'w' },
+      'unknown field "workarond"',
+    ],
+  ])('fails the fields %j, in a marker and an entry', (f, message) => {
+    expect(messages([test({}, f)])).toEqual([message]);
+    expect(messages([entry(f)])).toEqual([message]);
+  });
+
+  it('fails malformed JSON and fields that are not an object', () => {
+    expect(
+      messages([test({ fields: null, error: 'Unexpected token } in JSON' })])
+    ).toEqual(['Unexpected token } in JSON']);
+    expect(messages([entry([])])).toEqual(['must be a JSON object']);
+    expect(messages([test({}, null)])).toEqual(['must be a JSON object']);
+    expect(messages([entry(null)])).toEqual(['must be a JSON object']);
+    expect(messages([entry('a')])).toEqual(['must be a JSON object']);
+  });
+});
+
+describe('limitations the reader must not lose', () => {
+  let at: string;
+  beforeAll(() => {
+    at = tempRoot();
+    writeIn(at, 'packages/p/package.json', JSON.stringify({ name: 'p' }));
+    writeIn(
+      at,
+      'packages/p/src/index.ts',
+      [
+        declareWith('l.p', [null]),
+        // A trailing comma: the whole annotation fails to parse.
+        `/** ${CX} { "id": "l.lost", "title": "t", "category": "feature", "limitations": [${fields('lost')},] } */`,
+      ].join('\n')
+    );
+    writeIn(at, 'packages/p/src/null.test.ts', failing('l.p', 'null'));
+    writeIn(at, 'tests/root.test.ts', failing('l.p', fields('in-root-tests')));
+    writeIn(at, 'apps/a/beside.test.ts', failing('l.p', fields('in-app-root')));
+  });
+
+  it('reads the valid ones past a null record', () => {
+    const ids = (readCodexSources(at).limitations['l.p'] ?? []).map(l => l.id);
+    expect(ids.sort()).toEqual(['in-app-root', 'in-root-tests']);
+  });
+
+  it('reports the null records and the annotation that does not parse', () => {
+    expect(
+      readLimitationIssues(at)
+        .map(i => `${i.file}:${i.line} ${i.message}`)
+        .sort()
+    ).toEqual([
+      'packages/p/src/index.ts:1 must be a JSON object',
+      'packages/p/src/index.ts:2 the @codex annotation of "l.lost" does not parse, so its limitations are lost',
+      'packages/p/src/null.test.ts:3 must be a JSON object',
+    ]);
+  });
+});
+
+describe('inline limitations', () => {
+  let at: string;
+  beforeAll(() => {
+    at = tempRoot();
+    writeIn(at, 'packages/p/package.json', JSON.stringify({ name: 'p' }));
+    writeIn(
+      at,
+      'packages/p/src/index.ts',
+      [
+        declareWith('l.p', [JSON.parse(fields('real'))]),
+        'export const sample = `',
+        declareWith('l.p', [JSON.parse(fields('in-template'))]),
+        '`;',
+        `const one = '${declareWith('l.p', [JSON.parse(fields('in-string'))]).replace(/'/g, "\\'")}';`,
+        `/** ${CX} "id": "l.nobrace", "limitations": [] } */`,
+        // Prose, not a declaration: the parser's boundary is the block start.
+        `/** Write \`${CX} { "limitations": [] }\` on an entry. */`,
+        // An unquoted key: the annotation does not parse.
+        `/** ${CX} { "id": "l.bare", "title": "t", "category": "feature", limitations: [] } */`,
+        // A glob opens a lookalike that runs on into the next real block.
+        "export const GLOB = 'src/**/*.ts'; // known limitations: none",
+        declare('l.after', 'After'),
+      ].join('\n')
+    );
+  });
+
+  it('come only from comments', () => {
+    const ids = (readCodexSources(at).limitations['l.p'] ?? []).map(l => l.id);
+    expect(ids).toEqual(['real']);
+  });
+
+  it('keep the block after a lookalike in a string', () => {
+    expect(readCodexSources(at).entries['l.after']).toHaveLength(1);
+  });
+
+  it('report a declaration that does not parse', () => {
+    expect(
+      readLimitationIssues(at).map(i => `${i.file}:${i.line} ${i.message}`)
+    ).toEqual([
+      'packages/p/src/index.ts:6 the @codex annotation of "l.nobrace" does not parse, so its limitations are lost',
+      'packages/p/src/index.ts:8 the @codex annotation of "l.bare" does not parse, so its limitations are lost',
+    ]);
+  });
+});
+
+describe('the repository', () => {
+  const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
+
+  it('holds only valid limitations', () => {
+    expect(readLimitationIssues(REPO)).toEqual([]);
+  });
+
+  it('publishes the migrated ones', () => {
+    const { sources } = readCodex({ root: REPO, scope: 'public' });
+    const ids = Object.values(sources.limitations)
+      .flat()
+      .map(l => l.id)
+      .sort();
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'for-row-component-stale-item',
+        'hmr-resets-signal-state',
+        'ssr-hydration-replaces-dom',
+        'ssr-no-streaming',
+      ])
+    );
   });
 });

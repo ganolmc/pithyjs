@@ -1,5 +1,15 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.38
+
+### Patch Changes
+
+- Updated dependencies [7fefdaf]
+  - @pithyjs/design-system@0.1.0-beta.13
+  - @pithyjs/core@0.1.0-beta.27
+  - @pithyjs/vite-plugin@0.2.0-beta.30
+  - @pithyjs/router@0.2.0-beta.27
+
 ## 1.0.0-beta.37
 
 ### Patch Changes

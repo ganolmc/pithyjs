@@ -85,6 +85,7 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 <!-- @codex:auto api="pithy.codex.**" format="table" -->
 | API | Component | Signature | Stability | Description |
 | --- | --- | --- | --- | --- |
+| CodexLimitation | annotations | `interface CodexLimitation { id: string; severity: 'high' | 'medium' | 'low'; title: string; workaround?: string; issue?: number }` | experimental | A known limitation, as a `@codex:limitation` marker or a `@codex` entry field writes it. `title` and `workaround` are what users read. |
 | parseCodexAnnotations | annotations | `(content: string) => CodexAnnotation[]` | stable | Parses @codex annotations from source code |
 | parseCodexApiAnnotations | annotations | `(content: string) => CodexApiAnnotation[]` | stable | Parses @codexApi annotations from source code |
 | createSourceDigest | annotations | `(content: string) => string` | stable | Creates a stable content hash for a source file |
@@ -162,6 +163,9 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 | matchExamplesToStatuses | test-example-extractor | `(examples: TestExample[], statuses: TestStatus[]) => TestExample[]` | stable | - |
 | generateExampleReport | test-example-extractor | `(examples: TestExample[]) => string` | stable | - |
 | validateTestExamples | test-example-extractor | `(examples: TestExample[]) => { valid: TestExample[]; invalid: TestExample[] }` | experimental | - |
+| TestLimitation | test-limitation-extractor | `interface TestLimitation` | experimental | - |
+| CallSpan | test-limitation-extractor | `interface CallSpan { start: { line: number; column: number }; end: { line: number; column: number } }` | experimental | - |
+| extractTestLimitations | test-limitation-extractor | `(content: string, filePath: string) => TestLimitation[]` | experimental | - |
 | extractTestCases | test-pattern-extractor | `(content: string, filePath: string) => ExtractedTestCase[]` | stable | Extracts test cases from a single test file |
 | extractTestImports | test-pattern-extractor | `(content: string) => string[]` | stable | Extracts imports from a test file to identify tested modules |
 | identifyCoveredApis | test-pattern-extractor | `(content: string, knownApis: string[]) => string[]` | stable | Identifies which APIs are likely covered by a test file |
@@ -178,6 +182,8 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 | generateMethodTable | type-extractor | `(def: ExtractedTypeDefinition) => string` | stable | - |
 | readCodexExamples | reader | `(root: string) => Record<string, SourceExample[]>` | experimental | - |
 | readCodexSources | reader | `(root: string) => CodexSources` | experimental | - |
+| checkLimitations | reader | `(found: FoundLimitation[], entryIds: ReadonlySet<string>) => LimitationIssue[]` | experimental | - |
+| readLimitationIssues | reader | `(root: string) => LimitationIssue[]` | experimental | - |
 | publishedPackageDirs | reader | `(root: string) => Set<string>` | experimental | - |
 | scopeCodex | reader | `(raw: RawIndex, all: CodexSources, dirs: Set<string> | null) => CodexData` | experimental | - |
 | readCodex | reader | `(options: { root: string; scope?: CodexScope }) => CodexData` | experimental | - |
@@ -187,9 +193,16 @@ The pipeline is configurable via `ExtractionConfig` and outputs an `ExtractionRe
 | SourceParam | reader | `interface SourceParam { name: string; type: string | null; description: string }` | experimental | - |
 | SourceApi | reader | `interface SourceApi extends SourcePlace` | experimental | - |
 | SourceExample | reader | `interface SourceExample { name: string; file: string; line: number; code: string }` | experimental | - |
+| SourceLimitation | reader | `interface SourceLimitation` | experimental | - |
+| FoundLimitation | reader | `interface FoundLimitation` | experimental | - |
+| LimitationIssue | reader | `interface LimitationIssue { file: string; line: number; entryId: string; message: string }` | experimental | - |
 | CodexSources | reader | `interface CodexSources` | experimental | - |
 | CodexScope | reader | `type CodexScope = 'public' | 'all'` | experimental | - |
 | CodexData | reader | `interface CodexData { index: RawIndex; sources: CodexSources }` | experimental | - |
+| LimitationOutcome | reader | `interface LimitationOutcome { body: 'not-run' | 'returned' | 'threw' | 'timed-out'; otherErrors: number }` | experimental | - |
+| LimitationRunReport | reader | `interface LimitationRunReport` | experimental | - |
+| limitationRunReport | reader | `(files: Array<RunTask & { filepath: string }>) => LimitationRunReport` | experimental | - |
+| limitationRunIssues | reader | `(root: string, limitations: Record<string, SourceLimitation[]>, report: LimitationRunReport) => LimitationIssue[]` | experimental | - |
 <!-- @codex:end -->
 
 ## Examples
@@ -4317,6 +4330,7 @@ describe("generateMethodTable", () => {
 <!-- @codex:auto testing="pithy.codex.**" -->
 | Feature | Unit | Integration | E2E | Status |
 | --- | --- | --- | --- | --- |
+| CodexLimitation | - | - | - | Missing unit, integration |
 | parseCodexAnnotations | ✓ | - | - | Missing integration |
 | parseCodexApiAnnotations | ✓ | - | - | Missing integration |
 | createSourceDigest | ✓ | - | - | Missing integration |
@@ -4394,6 +4408,9 @@ describe("generateMethodTable", () => {
 | matchExamplesToStatuses | ✓ | - | - | Missing integration |
 | generateExampleReport | ✓ | - | - | Missing integration |
 | validateTestExamples | ✓ | - | - | Missing integration |
+| TestLimitation | ✓ | - | - | Missing integration |
+| CallSpan | - | - | - | Missing unit, integration |
+| extractTestLimitations | ✓ | - | - | Missing integration |
 | extractTestCases | - | - | - | Missing unit, integration |
 | extractTestImports | - | - | - | Missing unit, integration |
 | identifyCoveredApis | - | - | - | Missing unit, integration |
@@ -4410,6 +4427,8 @@ describe("generateMethodTable", () => {
 | generateMethodTable | ✓ | - | - | Missing integration |
 | readCodexExamples | - | - | - | Missing unit, integration |
 | readCodexSources | - | - | - | Missing unit, integration |
+| checkLimitations | - | - | - | Missing unit, integration |
+| readLimitationIssues | - | - | - | Missing unit, integration |
 | publishedPackageDirs | - | - | - | Missing unit, integration |
 | scopeCodex | - | - | - | Missing unit, integration |
 | readCodex | - | - | - | Missing unit, integration |
@@ -4419,9 +4438,16 @@ describe("generateMethodTable", () => {
 | SourceParam | - | - | - | Missing unit, integration |
 | SourceApi | - | - | - | Missing unit, integration |
 | SourceExample | - | - | - | Missing unit, integration |
+| SourceLimitation | - | - | - | Missing unit, integration |
+| FoundLimitation | - | - | - | Missing unit, integration |
+| LimitationIssue | - | - | - | Missing unit, integration |
 | CodexSources | - | - | - | Missing unit, integration |
 | CodexScope | - | - | - | Missing unit, integration |
 | CodexData | - | - | - | Missing unit, integration |
+| LimitationOutcome | - | - | - | Missing unit, integration |
+| LimitationRunReport | - | - | - | Missing unit, integration |
+| limitationRunReport | - | - | - | Missing unit, integration |
+| limitationRunIssues | - | - | - | Missing unit, integration |
 <!-- @codex:end -->
 
 ## License

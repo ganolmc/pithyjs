@@ -1,5 +1,17 @@
 # @pithyjs/store
 
+## 0.2.0-beta.5
+
+### Minor Changes
+
+- d0dbf4b: Sites can be stored per user. `@pithyjs/server` adds migration `0005_site_configs.sql`, `DbAdapter.siteConfigs` (`list`, `get`, `save`, `delete`) on the memory and Postgres adapters, and the `SiteId`, `SiteSummary`, `SiteListResponse`, `SiteResponse`, `SaveSiteRequest`, `SaveSiteResponse` and `SitesErrorResponse` contracts. A save names the revision it was based on and is refused with the current revision when the stored site has moved on.
+
+  The api-proxy serves them at `GET /api/sites` and `GET`/`PUT`/`DELETE /api/sites/:id` for the signed-in user. The Node bridge now buffers `PUT` bodies as well as `POST`.
+
+  Studio saves the site to the signed-in account a moment after each edit, and a device whose site is still the untouched starter opens the account's newest site. When another device saved first, Studio stops saving to the account and offers to load the latest version. Saving in the browser is unchanged; a failed sync retries and never blocks editing.
+
+  `@pithyjs/store` adds `Store.clearHistory()`, which drops the undo and redo stacks. Studio calls it after loading another device's version, so an undo cannot bring back the replaced site and sync it over the newer one.
+
 ## 0.2.0-beta.4
 
 ### Minor Changes

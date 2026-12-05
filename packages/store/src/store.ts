@@ -258,6 +258,8 @@ export interface Store<T> {
    */
   clearRedo(): void;
 
+  clearHistory(): void;
+
   /** Destroy the store: cancel pending persistence, clear history. */
   destroy(): void;
 }
@@ -641,6 +643,7 @@ export function createStore<T>(config: StoreConfig<T>): Store<T> {
     canUndo,
     canRedo,
     clearRedo,
+    clearHistory: () => history.clear(),
     destroy,
   };
 }

@@ -32,6 +32,23 @@ export interface CodexAnnotation {
   risk?: RiskLevel;
   /** Explicit testing requirements (overrides category defaults) */
   testing?: TestingRequirements;
+  /** Gaps no test can catch; checked by `codex check`, not here. */
+  limitations?: CodexLimitation[];
+}
+
+/**
+ * A known limitation, as a `@codex:limitation` marker or a `@codex` entry
+ * field writes it. `title` and `workaround` are what users read.
+ *
+ * @codexApi {"parent":"pithy.codex.annotations","name":"CodexLimitation","stability":"experimental","signature":"interface CodexLimitation { id: string; severity: 'high' | 'medium' | 'low'; title: string; workaround?: string; issue?: number }"}
+ */
+export interface CodexLimitation {
+  id: string;
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  workaround?: string;
+  /** A mirror issue number. */
+  issue?: number;
 }
 
 /**

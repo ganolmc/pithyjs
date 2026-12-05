@@ -1,5 +1,12 @@
 # @pithyjs/mcp
 
+## 0.1.0-beta.14
+
+### Patch Changes
+
+- @pithyjs/ui-kit@1.0.0-beta.38
+- @pithyjs/vite-plugin@0.2.0-beta.30
+
 ## 0.1.0-beta.13
 
 ### Patch Changes

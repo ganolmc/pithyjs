@@ -267,13 +267,9 @@ export function simulateAll(color: OKLCHColor): SimulatedLabs {
  *     static SCSS `-rgb` literals come from `oklchToRgbClipped` (chroma
  *     reduction), and the two agree ONLY in gamut. One out-of-gamut slot renders
  *     differently with and without JavaScript.
- *  2. **No 8-bit channel of exactly 1.** `getRelativeLuminance` in
- *     `math/contrast.ts` normalises with `r > 1 ? r / 255 : r`, so a channel that
- *     lands on exactly 1/255 is read as full scale and the contrast ratio comes
- *     back optimistically high — light amber at `oklch(46% 0.118 52)` reports
- *     4.80:1 against a true 7.26:1. Rejecting those candidates keeps this search
- *     honest without patching a shared function every other token depends on;
- *     that fix belongs in its own change.
+ *  2. **No 8-bit channel of exactly 1.** No longer needed for honest contrast;
+ *     kept because dropping it changes the shipped palettes and the pinned
+ *     sweep figures (BACKLOG #51).
  *  3. **Contrast.** Against every surface, not the most forgiving one.
  *
  * @param hue - The slot's hue, whole degrees.

@@ -1598,63 +1598,24 @@ describe('categorical palette — separation has its own fallback', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The `=== 1` luminance hazard
+// An 8-bit channel of exactly 1
 // ---------------------------------------------------------------------------
 
-describe('categorical palette — no surface reads as a phantom white page', () => {
-  // `getRelativeLuminance` normalises with `r > 1 ? r / 255 : r`, so an 8-bit
-  // channel of exactly 1 is read as FULL SCALE. The search skips candidates that
-  // hit it; a surface cannot be skipped, so `surfaceLuminance` nudges 1 to 2.
-  //
-  // Latent, not live — but the default dark `bg` converts to rgb(3, 3, 3), three
-  // 8-bit steps away, and the search and this test file share the same luminance
-  // function. Without these assertions CI would stay green while the entire dark
-  // palette was solved against a page it believed was white. The real fix is in
-  // `getRelativeLuminance` itself and is tracked as BACKLOG #51.
-
-  it('no shipped or generated theme surface has a channel of exactly 1', () => {
-    const themes = [
-      DEFAULT_THEME,
-      ...SEED_CASES.map(({ config }) => createThemeFromSeed(config)),
-    ];
-
-    for (const theme of themes) {
-      for (const mode of MODES) {
-        for (const surface of SURFACE_NAMES) {
-          const rgb = oklchToRgb(theme[mode][surface]);
-          expect([rgb.r, rgb.g, rgb.b], `${mode} ${surface}`).not.toContain(1);
-        }
-      }
-    }
-  });
-
-  it('measures a near-black page honestly rather than as white', () => {
-    // The regression this guards, demonstrated end to end.
-    //
-    // An L=6 surface converts to rgb(1, 1, 1). `getRelativeLuminance` reads that
-    // as luminance 1.0 — a WHITE page — so `getContrastRatioOklch`, the function
-    // every other contrast test in this package uses, is wrong about it. The
-    // search is not: `surfaceLuminance` nudges the channel first.
-    //
-    // So the two paths DISAGREE here, on purpose, and the disagreement is the
-    // assertion. The reference below is the WCAG formula written out against an
-    // unambiguous 0-255 normalisation — the fix `getRelativeLuminance` itself is
-    // still waiting for (BACKLOG #51).
+describe('categorical palette — a near-black page is measured as near-black', () => {
+  it('reads rgb(1, 1, 1) as near-black, and the search agrees with the WCAG formula', () => {
     const trap: OKLCHColor = { l: 6, c: 0, h: 0 };
     const rgb = oklchToRgb(trap);
-    expect([rgb.r, rgb.g, rgb.b]).toContain(1); // the hazard is real
+    expect([rgb.r, rgb.g, rgb.b]).toContain(1);
 
     const channel = (v: number) => {
       const u = v / 255;
       return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4;
     };
-    const trueLuminance = (c: OKLCHColor) => {
+    const wcagLuminance = (c: OKLCHColor) => {
       const { r, g, b } = oklchToRgb(c);
       return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
     };
-
-    // A near-black page is near-black: luminance ~0.0003, not 1.0.
-    expect(trueLuminance(trap)).toBeLessThan(0.001);
+    expect(wcagLuminance(trap)).toBeLessThan(0.001);
 
     clearCategoricalCache();
     const { slots, worstContrast, meetsContrastFloor } =
@@ -1663,52 +1624,22 @@ describe('categorical palette — no surface reads as a phantom white page', () 
         brandChroma: 0.16,
         surfaces: [trap],
       });
-
     expect(meetsContrastFloor).toBe(true);
 
-    let worstTrue = Infinity;
-    let worstNaive = Infinity;
-    let largestGap = 0;
+    let worst = Infinity;
     for (const slot of CATEGORICAL_SLOT_NAMES) {
-      const trueRatio = getContrastRatio(
-        trueLuminance(slots[slot]),
-        trueLuminance(trap)
+      const wcag = getContrastRatio(
+        wcagLuminance(slots[slot]),
+        wcagLuminance(trap)
       );
-      const naiveRatio = getContrastRatioOklch(slots[slot], trap);
-
-      // Every slot is misread, and the SIGN varies — against a page it thinks
-      // is white a light mark reads high and a darker one reads low. That is
-      // what makes the hazard nasty: it is not a uniform bias a margin could
-      // absorb, it is noise on the quantity the floor is checked against.
-      expect(naiveRatio, slot).not.toBeCloseTo(trueRatio, 2);
-      largestGap = Math.max(largestGap, Math.abs(trueRatio - naiveRatio));
-
-      worstTrue = Math.min(worstTrue, trueRatio);
-      worstNaive = Math.min(worstNaive, naiveRatio);
+      expect(getContrastRatioOklch(slots[slot], trap), slot).toBeCloseTo(
+        wcag,
+        6
+      );
+      worst = Math.min(worst, wcag);
     }
-
-    // What the search reports tracks the TRUE ratio — slightly BELOW it, never
-    // above, because the nudge raises the surface's luminance from 1/255 to
-    // 2/255 and a brighter ground measures as less contrast. That is the whole
-    // reason the nudge goes up rather than down: the error can only make the
-    // search stricter. Bounded by the gap between two adjacent 8-bit steps.
-    expect(worstContrast).toBeLessThanOrEqual(worstTrue);
-    expect(worstTrue - worstContrast).toBeLessThan(0.05);
-    expect(worstContrast).toBeGreaterThanOrEqual(CONTRAST_FLOOR);
-    expect(worstTrue).toBeGreaterThanOrEqual(CONTRAST_FLOOR);
-
-    // And the shared function still reads the same pair optimistically-low,
-    // because it thinks the page is white. This is the latent bug, pinned: when
-    // BACKLOG #51 lands, this assertion flips and the nudge can come out.
-    expect(worstNaive).toBeLessThan(CONTRAST_FLOOR);
-    expect(largestGap).toBeGreaterThan(1);
-
-    console.log(
-      `\nPhantom-white hazard — oklch(6% 0 0) is rgb(1,1,1). ` +
-        `Worst slot measures ${worstTrue.toFixed(2)}:1 truly, ` +
-        `${worstNaive.toFixed(2)}:1 through the unpatched getRelativeLuminance ` +
-        `(largest per-slot gap ${largestGap.toFixed(2)}).\n`
-    );
+    expect(worstContrast).toBeCloseTo(worst, 6);
+    expect(worst).toBeGreaterThanOrEqual(CONTRAST_FLOOR);
   });
 });
 

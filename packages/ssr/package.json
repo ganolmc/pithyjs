@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/ssr",
-  "version": "0.2.0-beta.27",
+  "version": "0.2.0-beta.28",
   "description": "Server-side rendering and static site generation for PithyJS framework",
   "type": "module",
   "engines": {

@@ -70,14 +70,13 @@ export function resetContrastConfig(): void {
  * WCAG 2.x relative luminance calculation (internal implementation)
  * https://www.w3.org/TR/WCAG20/#relativeluminancedef
  *
- * Calculates relative luminance from sRGB values (0-1 range)
+ * Calculates relative luminance from 8-bit sRGB channels (0-255)
  * @internal - Use getLuminanceFromRgb() or getLuminanceFromOklch() instead
  */
 function getRelativeLuminance(r: number, g: number, b: number): number {
-  // Convert to 0-1 range if needed
-  const r01 = r > 1 ? r / 255 : r;
-  const g01 = g > 1 ? g / 255 : g;
-  const b01 = b > 1 ? b / 255 : b;
+  const r01 = r / 255;
+  const g01 = g / 255;
+  const b01 = b / 255;
 
   // Apply gamma correction for relative luminance
   const rLum =

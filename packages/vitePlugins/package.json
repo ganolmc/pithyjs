@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/vite-plugin",
-  "version": "0.2.0-beta.29",
+  "version": "0.2.0-beta.30",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PithyJS/pithyjs.git",

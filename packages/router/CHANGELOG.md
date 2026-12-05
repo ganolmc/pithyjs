@@ -1,5 +1,11 @@
 # @pithyjs/router
 
+## 0.2.0-beta.27
+
+### Patch Changes
+
+- @pithyjs/core@0.1.0-beta.27
+
 ## 0.2.0-beta.26
 
 ### Patch Changes

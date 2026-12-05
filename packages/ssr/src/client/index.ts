@@ -2,7 +2,14 @@
 {
   "id": "pithy.ssr.client",
   "title": "SSR Client Hydration",
-  "category": "runtime"
+  "category": "runtime",
+  "limitations": [
+    {
+      "id": "ssr-no-streaming",
+      "severity": "low",
+      "title": "SSR sends a page only once all of it has rendered; there is no streaming and no partial (island) hydration."
+    }
+  ]
 }
 */
 

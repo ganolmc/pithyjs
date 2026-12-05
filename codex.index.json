@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T04:22:47.097Z",
+  "updatedAt": "2026-12-05T21:01:57.697Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1085,6 +1085,31 @@
           "name": "validateTestExamples",
           "stability": "experimental",
           "signature": "(examples: TestExample[]) => { valid: TestExample[]; invalid: TestExample[] }"
+        }
+      ]
+    },
+    {
+      "id": "pithy.codex.extraction.test-limitation-extractor",
+      "title": "Test Limitation Extractor",
+      "category": "compiler",
+      "tags": [],
+      "updated": "2026-12-04T06:17:25.571Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "CallSpan",
+          "stability": "experimental",
+          "signature": "interface CallSpan { start: { line: number; column: number }; end: { line: number; column: number } }"
+        },
+        {
+          "name": "extractTestLimitations",
+          "stability": "experimental",
+          "signature": "(content: string, filePath: string) => TestLimitation[]"
+        },
+        {
+          "name": "TestLimitation",
+          "stability": "experimental",
+          "signature": "interface TestLimitation"
         }
       ]
     },
@@ -3894,7 +3919,7 @@
       "title": "Code Extraction Pipeline",
       "category": "feature",
       "tags": [],
-      "updated": "2026-06-23T07:39:31.664Z",
+      "updated": "2026-12-04T06:17:25.571Z",
       "related": [],
       "apis": []
     },
@@ -3903,9 +3928,14 @@
       "title": "Codex Annotations",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.230Z",
+      "updated": "2026-12-04T06:17:25.566Z",
       "related": [],
       "apis": [
+        {
+          "name": "CodexLimitation",
+          "stability": "experimental",
+          "signature": "interface CodexLimitation { id: string; severity: 'high' | 'medium' | 'low'; title: string; workaround?: string; issue?: number }"
+        },
         {
           "name": "createCanonicalFingerprint",
           "stability": "stable",
@@ -3943,9 +3973,14 @@
       "title": "Codex Reader",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-16T01:13:04.028Z",
+      "updated": "2026-12-04T06:17:25.572Z",
       "related": [],
       "apis": [
+        {
+          "name": "checkLimitations",
+          "stability": "experimental",
+          "signature": "(found: FoundLimitation[], entryIds: ReadonlySet<string>) => LimitationIssue[]"
+        },
         {
           "name": "publishedPackageDirs",
           "stability": "experimental",
@@ -3954,7 +3989,7 @@
         {
           "name": "readCodex",
           "stability": "experimental",
-          "signature": "(options: { root: string; scope: CodexScope }) => CodexData"
+          "signature": "(options: { root: string; scope?: CodexScope }) => CodexData"
         },
         {
           "name": "readCodexExamples",
@@ -3965,6 +4000,11 @@
           "name": "readCodexSources",
           "stability": "experimental",
           "signature": "(root: string) => CodexSources"
+        },
+        {
+          "name": "readLimitationIssues",
+          "stability": "experimental",
+          "signature": "(root: string) => LimitationIssue[]"
         },
         {
           "name": "scopeCodex",
@@ -3987,6 +4027,16 @@
           "signature": "interface CodexSources"
         },
         {
+          "name": "FoundLimitation",
+          "stability": "experimental",
+          "signature": "interface FoundLimitation"
+        },
+        {
+          "name": "LimitationIssue",
+          "stability": "experimental",
+          "signature": "interface LimitationIssue { file: string; line: number; entryId: string; message: string }"
+        },
+        {
           "name": "RawEntry",
           "stability": "experimental",
           "signature": "interface RawEntry"
@@ -4007,6 +4057,11 @@
           "signature": "interface SourceExample { name: string; file: string; line: number; code: string }"
         },
         {
+          "name": "SourceLimitation",
+          "stability": "experimental",
+          "signature": "interface SourceLimitation"
+        },
+        {
           "name": "SourceParam",
           "stability": "experimental",
           "signature": "interface SourceParam { name: string; type: string | null; description: string }"
@@ -4015,6 +4070,26 @@
           "name": "SourcePlace",
           "stability": "experimental",
           "signature": "interface SourcePlace { pkg: string; file: string; line: number }"
+        },
+        {
+          "name": "LimitationOutcome",
+          "stability": "experimental",
+          "signature": "interface LimitationOutcome { body: 'not-run' | 'returned' | 'threw' | 'timed-out'; otherErrors: number }"
+        },
+        {
+          "name": "limitationRunIssues",
+          "stability": "experimental",
+          "signature": "(root: string, limitations: Record<string, SourceLimitation[]>, report: LimitationRunReport) => LimitationIssue[]"
+        },
+        {
+          "name": "limitationRunReport",
+          "stability": "experimental",
+          "signature": "(files: Array<RunTask & { filepath: string }>) => LimitationRunReport"
+        },
+        {
+          "name": "LimitationRunReport",
+          "stability": "experimental",
+          "signature": "interface LimitationRunReport"
         }
       ]
     },
@@ -4259,7 +4334,7 @@
         "accessibility",
         "tokens"
       ],
-      "updated": "2026-11-02T00:52:51.689Z",
+      "updated": "2026-12-05T09:37:35.913Z",
       "related": [
         "pithy.design-system.shadows"
       ],
@@ -5003,7 +5078,7 @@
       "title": "Integrity Checker",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.233Z",
+      "updated": "2026-12-04T06:17:25.570Z",
       "related": [],
       "apis": []
     },
@@ -5914,7 +5989,7 @@
       "title": "Reactive Store",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-27T21:50:54.194Z",
+      "updated": "2026-12-05T21:01:56.794Z",
       "related": [],
       "apis": [
         {
@@ -7391,7 +7466,7 @@
         "hmr",
         "style-scoping"
       ],
-      "updated": "2026-11-15T19:55:42.023Z",
+      "updated": "2026-12-04T06:17:25.573Z",
       "related": [
         "pithy.compiler.parse"
       ],
@@ -8516,7 +8591,7 @@
         "parsing",
         "conversion"
       ],
-      "updated": "2026-09-08T06:24:17.336Z",
+      "updated": "2026-12-05T09:37:35.915Z",
       "related": [
         "pithy.design-system.colors.math",
         "pithy.design-system.colors.types"
@@ -11239,7 +11314,7 @@
       "title": "Seed-Derived Categorical Palette Search",
       "category": "runtime",
       "tags": [],
-      "updated": "2026-09-08T06:24:17.333Z",
+      "updated": "2026-12-05T09:37:35.914Z",
       "related": [],
       "apis": [
         {
@@ -11678,7 +11753,7 @@
         "state",
         "runtime"
       ],
-      "updated": "2026-08-19T09:54:54.296Z",
+      "updated": "2026-12-04T06:17:25.572Z",
       "related": [
         "pithy.ssr.server",
         "pithy.ssr"
@@ -12157,7 +12232,7 @@
       "title": "Static Theme Stylesheet Generator",
       "category": "runtime",
       "tags": [],
-      "updated": "2026-11-02T00:52:51.690Z",
+      "updated": "2026-12-05T09:37:35.917Z",
       "related": [],
       "apis": []
     },
@@ -12880,7 +12955,7 @@
         "oklch",
         "luminance"
       ],
-      "updated": "2026-09-08T06:24:17.334Z",
+      "updated": "2026-12-05T09:37:35.914Z",
       "related": [
         "pithy.design-system.colors.math.conversion",
         "pithy.design-system.colors.math.helpers"

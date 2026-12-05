@@ -125,7 +125,7 @@ export {
 } from './theme-manager';
 
 // Color Utilities
-export { oklchToHex, hexToOklch } from './utils';
+export { oklchToHex, hexToOklch, parseColor } from './utils';
 
 // Theme Scoping
 export { applyScopedTheme, removeScopedTheme } from './theme-scope';

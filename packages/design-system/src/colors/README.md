@@ -486,27 +486,10 @@ search rejects out-of-gamut candidates outright rather than clipping them
 afterwards, and a test asserts both converters agree for all twelve — for every
 seed it measures, not only for the default theme.
 
-It also rejects any candidate whose 8-bit sRGB has a channel of **exactly 1**,
-and nudges the same value out of the way on the **surfaces**. That is not
-aesthetics: `getRelativeLuminance` normalises with `r > 1 ? r / 255 : r`, which
-is a heuristic for "is this 0–1 or 0–255" and is wrong for exactly one 8-bit
-value — a channel of 1 is read as full scale.
-
-The two sides need different handling. A candidate is one of thousands, so it is
-skipped. A surface cannot be skipped, so its channel is nudged from 1 to 2 —
-conservative by construction, since a channel of 1 belongs to a near-black
-surface and raising it _lowers_ the contrast the marks measure against it. The
-error is bounded by one 8-bit step (~3e-4 of linear luminance) rather than by the
-1.0 the unpatched read would have produced.
-
-Latent, not live: across 8640 sampled generated theme-modes no surface hits it.
-But the default dark `bg` converts to `rgb(3, 3, 3)` — three 8-bit steps away,
-with nothing pinning it — and the search and the CI gate share
-`getRelativeLuminance`, so an unpatched hit would have let the whole dark palette
-be solved against a page it believed was white while every test stayed green. An
-`oklch(6% 0 0)` page misreads a slot by as much as **4.2 ratio units**. Fixing
-`getRelativeLuminance` itself is BACKLOG #51; a test pins the divergence until
-then.
+It also skips any candidate whose 8-bit sRGB has a channel of **exactly 1**.
+That rule no longer guards anything: contrast reads every channel as 0–255. It
+stays because dropping it changes the shipped categorical palettes and the sweep
+figures quoted below (BACKLOG #51).
 
 ### Why this order
 

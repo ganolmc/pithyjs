@@ -19,6 +19,27 @@ const CXA = '@' + 'codexApi';
 
 // @codex:example pithy.codex.annotations
 describe('parseCodexAnnotations', () => {
+  it('parses a limitations field across starred lines', () => {
+    const source = [
+      '/**',
+      ` * ${CX}`,
+      ' * { "id": "x", "title": "X", "category": "feature",',
+      ' *   "limitations": [',
+      ' *     { "id": "a", "severity": "low", "title": "A.", "workaround": "W.", "issue": 2 },',
+      ' *     { "id": "b", "severity": "nope" }',
+      ' *   ] }',
+      ' */',
+    ].join('\n');
+    const [result, ...rest] = parseCodexAnnotations(source);
+    expect(rest).toEqual([]);
+    expect(result.id).toBe('x');
+    // An invalid limitation is left to `codex check`; the entry stays.
+    expect(result.limitations).toEqual([
+      { id: 'a', severity: 'low', title: 'A.', workaround: 'W.', issue: 2 },
+      { id: 'b', severity: 'nope' },
+    ]);
+  });
+
   it('parses a simple flat annotation', () => {
     const source = `/** ${CX}{ "id": "pithy.signals.signal", "title": "Signal", "category": "feature" } */`;
     const result = parseCodexAnnotations(source);
