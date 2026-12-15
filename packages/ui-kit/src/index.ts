@@ -87,6 +87,7 @@ export {
 export { Form, type FormProps, type FormResult } from './organisms/forms/Form';
 export {
   DynamicForm,
+  defaultFormFields,
   type DynamicFormProps,
   type FormConfig,
   type FieldConfig,

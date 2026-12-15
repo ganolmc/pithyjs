@@ -1,5 +1,17 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.19
+
+### Patch Changes
+
+- d7c10d2: **Breaking (`DynamicForm`):** a form with no `onSubmit`, no safe `action` and no valid `submissionsEmail` now renders inside a disabled `<fieldset>`, with a visible notice: "This form is not accepting messages yet." Its controls cannot be used, so the native `submit` event never fires. Before, it showed the site owner's "Add a destination to receive submissions." to the visitor after they had filled it in, and in a static export the browser posted it to the page itself, so the message was lost (BUG-208).
+
+  Migration: code that handles the form only through a `submit` listener (`<DynamicForm @submit.prevent="handle">`) must pass `onSubmit`. With `onSubmit` set, the form stays enabled, prevents the native navigation and still dispatches `submit`, so the listener keeps working.
+
+  `submissionsEmail` is used only when it is a single email address (new `isEmailAddress` in `@pithyjs/shared`); any other value counts as no destination. The email route always POSTs, because FormSubmit accepts POST only; `method` now applies to a custom `action` only.
+
+  The `ui.dynamic-form` spec describes both in its `submissionsEmail`, `method` and event descriptions.
+
 ## 0.1.0-beta.18
 
 ### Patch Changes

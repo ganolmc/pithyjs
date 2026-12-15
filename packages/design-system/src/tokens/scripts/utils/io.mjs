@@ -10,9 +10,33 @@
  * File I/O and header generation utilities for token generation
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+
+/**
+ * Write via temp file + rename so a concurrent reader (parallel test workers
+ * import these files while a generator test rewrites them) never sees a
+ * truncated file.
+ * @param {string} path
+ * @param {string} content
+ */
+export function writeFileAtomic(path, content) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(tmp, content, "utf-8");
+    renameSync(tmp, path);
+  } catch (error) {
+    // A leftover temp file is untracked output under `_generated`, which the
+    // drift check fails on.
+    try {
+      rmSync(tmp, { force: true });
+    } catch {
+      // Keep the write error; it is the one that explains the failure.
+    }
+    throw error;
+  }
+}
 
 // Patterns for validating token keys and string values to prevent code injection
 // Allows keys starting with digits (e.g., "2xl") - safe when used as quoted strings in TS/SCSS
@@ -127,10 +151,10 @@ export function writeGeneratedFiles(moduleDir, { ts, scss }) {
   const generatedDir = ensureGeneratedDir(moduleDir);
 
   const tsPath = join(generatedDir, "tokens.ts");
-  writeFileSync(tsPath, ts.endsWith("\n") ? ts : ts + "\n", "utf-8");
+  writeFileAtomic(tsPath, ts.endsWith("\n") ? ts : ts + "\n");
 
   const scssPath = join(generatedDir, "_tokens.scss");
-  writeFileSync(scssPath, scss.endsWith("\n") ? scss : scss + "\n", "utf-8");
+  writeFileAtomic(scssPath, scss.endsWith("\n") ? scss : scss + "\n");
 
   return { tsPath, scssPath };
 }

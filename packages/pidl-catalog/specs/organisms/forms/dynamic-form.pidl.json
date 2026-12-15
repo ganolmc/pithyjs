@@ -80,7 +80,7 @@
       "name": "submissionsEmail",
       "label": "Submissions email",
       "type": "string",
-      "description": "Where submissions are delivered. When set (and no Action URL), the form auto-wires a zero-backend destination via https://formsubmit.co/<email> — no server needed. The Action URL, if set, overrides this. Example: you@example.com"
+      "description": "Where submissions are delivered. When set (and no Action URL), the form auto-wires a zero-backend destination via https://formsubmit.co/<email> — no server needed. The Action URL, if set, overrides this. A value that is not a single email address counts as unset. With neither set, the form renders disabled with a notice that it is not accepting messages, and Doctor blocks publish. Example: you@example.com"
     },
     {
       "name": "config",
@@ -94,7 +94,7 @@
       "name": "onSubmit",
       "type": "(values: Record<string, unknown>) => void | Promise<void>",
       "required": false,
-      "description": "Called with current values when form is submitted and valid. Optional when `action` is set — native browser submission handles delivery."
+      "description": "Called with current values when form is submitted and valid. Optional when `action` is set — native browser submission handles delivery. Without it, `action` or `submissionsEmail` the form is disabled and never fires `submit`, so pass it to handle the `submit` event yourself."
     },
     {
       "name": "columns",
@@ -127,7 +127,7 @@
       "type": "enum",
       "enum": ["GET", "POST"],
       "default": "POST",
-      "description": "Native form method when `action` is set."
+      "description": "Native form method for a custom Action URL. The Submissions email route always uses POST."
     },
     {
       "name": "ariaLabel",

@@ -18,6 +18,7 @@ export { escapeHtml } from './html/index.js';
 // Validation utilities
 export { isValidJsIdentifier } from './validation/identifiers.js';
 export { isSafeHref } from './validation/url.js';
+export { isEmailAddress } from './validation/email.js';
 
 // App configuration
 export { defineConfig, type PithyConfig } from './config.js';

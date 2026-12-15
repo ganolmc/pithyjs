@@ -594,6 +594,289 @@ describe('Toast notification organism', () => {
     });
   });
 
+  describe('A stack taller than the viewport', () => {
+    let report: (
+      target: Element,
+      isIntersecting: boolean,
+      shownPx?: number
+    ) => void;
+    let resized: () => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private cb: ResizeObserverCallback) {
+            resized = () => this.cb([], this as unknown as ResizeObserver);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(private cb: IntersectionObserverCallback) {
+            report = (target, isIntersecting, shownPx = 20) =>
+              this.cb(
+                [
+                  {
+                    target,
+                    isIntersecting,
+                    boundingClientRect: { height: 20 },
+                    intersectionRect: { height: isIntersecting ? shownPx : 0 },
+                  } as unknown as IntersectionObserverEntry,
+                ],
+                this as unknown as IntersectionObserver
+              );
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    const size = (el: HTMLElement, scroll: number, client: number) => {
+      Object.defineProperty(el, 'scrollHeight', {
+        configurable: true,
+        get: () => scroll,
+      });
+      Object.defineProperty(el, 'clientHeight', {
+        configurable: true,
+        get: () => client,
+      });
+    };
+
+    const textOf = (id: string) =>
+      byId(id)!.querySelector('.ui-toast-body > :not(.u-sr-only)')!;
+
+    const scrollTo = (el: HTMLElement, top: number) => {
+      el.scrollTop = top;
+      el.dispatchEvent(new Event('scroll'));
+    };
+
+    it('does not let a toast below the visible stack expire until it is seen', () => {
+      vi.useFakeTimers();
+      const id = toaster.error('Payment failed.');
+      vi.advanceTimersByTime(0);
+      report(textOf(id), false);
+      region()!.dispatchEvent(new Event('pointerenter'));
+      region()!.dispatchEvent(new Event('pointerleave'));
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).not.toBeNull();
+
+      report(textOf(id), true);
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).toBeNull();
+    });
+
+    it('waits for the message itself to be seen, not the toast around it', () => {
+      vi.useFakeTimers();
+      const id = toaster.error('Payment failed.');
+      vi.advanceTimersByTime(0);
+      report(byId(id)!, true);
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).not.toBeNull();
+    });
+
+    it('keeps the deadline when the message stays readable across reports', () => {
+      vi.useFakeTimers();
+      const id = toaster.error('Payment failed.');
+      vi.advanceTimersByTime(0);
+      report(textOf(id), true, 20);
+      vi.advanceTimersByTime(4_000);
+      report(textOf(id), true, 16);
+      vi.advanceTimersByTime(1_000 + EXIT_MS);
+      expect(byId(id)).toBeNull();
+    });
+
+    it('brings the newest toast back into view when the viewport shrinks', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 300, 300);
+      host.scrollTop = 0;
+      size(host, 300, 200);
+      resized();
+      expect(host.scrollTop).toBe(300);
+    });
+
+    it('keeps a reader who scrolled up in place when the viewport shrinks', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 500, 300);
+      scrollTo(host, 200);
+      scrollTo(host, 0);
+      size(host, 500, 200);
+      resized();
+      expect(host.scrollTop).toBe(0);
+    });
+
+    it('does not count a line whose letters are still clipped', () => {
+      vi.useFakeTimers();
+      const id = toaster.error('Payment failed.');
+      vi.advanceTimersByTime(0);
+      report(textOf(id), true, 2);
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).not.toBeNull();
+      report(textOf(id), true, 12);
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).toBeNull();
+    });
+
+    it('follows new arrivals again once the stack fits', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 500, 300);
+      scrollTo(host, 200);
+      scrollTo(host, 0);
+      size(host, 200, 300);
+      resized();
+      toaster.info('Second');
+      size(host, 500, 300);
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(500);
+    });
+
+    it('reveals an arrival held back by focus once focus leaves the stack', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 300, 300);
+      host.scrollTop = 0;
+      host.dispatchEvent(new FocusEvent('focusin'));
+      toaster.info('Second');
+      size(host, 500, 300);
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(0);
+      host.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }));
+      expect(host.scrollTop).toBe(500);
+    });
+
+    it('does not start the timer before the first visibility report', () => {
+      vi.useFakeTimers();
+      const id = toaster.error('Payment failed.');
+      vi.advanceTimersByTime(60_000 + EXIT_MS);
+      expect(byId(id)).not.toBeNull();
+    });
+
+    it('reveals a new arrival when the reader is at the newest toast', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 300, 300);
+      host.scrollTop = 0;
+      toaster.info('Second');
+      size(host, 500, 300);
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(500);
+    });
+
+    it('keeps the scroll position of a reader who scrolled up to an older toast', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 500, 300);
+      scrollTo(host, 200);
+      scrollTo(host, 0);
+      toaster.info('Second');
+      size(host, 700, 300);
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(0);
+    });
+
+    it('keeps a focused control in place when a new toast arrives', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      size(host, 300, 300);
+      host.scrollTop = 0;
+      host.dispatchEvent(new FocusEvent('focusin'));
+      toaster.info('Second');
+      size(host, 500, 300);
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(0);
+    });
+
+    it('reveals the last of a burst that overflows before the bodies render', () => {
+      vi.useFakeTimers();
+      toaster.info('First');
+      vi.advanceTimersByTime(0);
+      const host = region()!;
+      Object.defineProperty(host, 'scrollHeight', {
+        configurable: true,
+        get: () =>
+          100 * toasts().length +
+          100 *
+            host.querySelectorAll('.ui-toast-body > :not(.u-sr-only)').length,
+      });
+      Object.defineProperty(host, 'clientHeight', {
+        configurable: true,
+        get: () => 100,
+      });
+      host.scrollTop = host.scrollHeight;
+      toaster.info('Second');
+      toaster.info('Third');
+      toaster.info('Fourth');
+      vi.advanceTimersByTime(0);
+      expect(host.scrollTop).toBe(host.scrollHeight);
+    });
+
+    it('rechecks overflow when the toasts change size without a window resize', () => {
+      toaster.info('First');
+      const host = region()!;
+      size(host, 300, 300);
+      resized();
+      expect(host.hasAttribute('data-scrollable')).toBe(false);
+      size(host, 500, 300);
+      resized();
+      expect(host.hasAttribute('data-scrollable')).toBe(true);
+      size(host, 300, 300);
+      resized();
+      expect(host.hasAttribute('data-scrollable')).toBe(false);
+    });
+
+    it('releases the toasts of a region removed without destroy()', () => {
+      vi.useFakeTimers();
+      toaster.error('Upload failed.');
+      vi.advanceTimersByTime(0);
+      document.body.innerHTML = '';
+      const id = toaster.error('Upload failed.');
+      expect(closeName(id)).not.toMatch(/\(2\)$/);
+      toaster.dismiss(id);
+      vi.advanceTimersByTime(EXIT_MS);
+      expect(pressF6()).toBe(true);
+    });
+
+    it('takes pointer input only while it overflows, so its scrollbar works', () => {
+      vi.useFakeTimers();
+      const first = toaster.info('First');
+      const host = region()!;
+      size(host, 500, 300);
+      toaster.info('Second');
+      vi.advanceTimersByTime(0);
+      expect(host.hasAttribute('data-scrollable')).toBe(true);
+
+      size(host, 200, 300);
+      toaster.dismiss(first);
+      vi.advanceTimersByTime(EXIT_MS);
+      expect(host.hasAttribute('data-scrollable')).toBe(false);
+    });
+  });
+
   describe('Keyboard reach (F6)', () => {
     // @codex:example pithy.ui-kit.toast
     it('F6 moves focus to the first control in the notifications region', () => {

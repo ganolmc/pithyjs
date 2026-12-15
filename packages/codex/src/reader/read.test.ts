@@ -698,7 +698,8 @@ describe('inline limitations', () => {
   });
 });
 
-describe('the repository', () => {
+// Each test scans the whole repo: 3.3-5.7s in CI.
+describe('the repository', { timeout: 30_000 }, () => {
   const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 
   it('holds only valid limitations', () => {

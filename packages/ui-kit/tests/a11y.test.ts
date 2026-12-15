@@ -604,6 +604,26 @@ describe('A11y: Form Organisms', () => {
     await expectNoA11yViolations(el);
   });
 
+  it('<DynamicForm> with no destination has no a11y violations', async () => {
+    const config: FormConfig = {
+      fields: [
+        { name: 'name', type: 'text', label: 'Name', required: true },
+        {
+          name: 'topic',
+          type: 'select',
+          label: 'Topic',
+          options: [{ label: 'Sales', value: 'sales' }],
+        },
+        { name: 'msg', type: 'textarea', label: 'Message' },
+      ],
+    };
+    const { el, destroy } = DynamicForm({ config });
+    destroyers.push(destroy);
+    mount(el);
+    expect(el.querySelector('fieldset[disabled]')).not.toBeNull();
+    await expectNoA11yViolations(el);
+  });
+
   it('<DynamicForm> with textarea has no a11y violations', async () => {
     const config: FormConfig = {
       fields: [{ name: 'msg', type: 'textarea', label: 'Message' }],

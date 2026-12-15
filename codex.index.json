@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T21:01:57.697Z",
+  "updatedAt": "2026-12-14T10:15:15.575Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1888,9 +1888,14 @@
       "title": "<DynamicForm> Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-10-16T10:32:26.177Z",
+      "updated": "2026-12-13T12:52:36.314Z",
       "related": [],
       "apis": [
+        {
+          "name": "defaultFormFields",
+          "stability": "experimental",
+          "signature": "() => FieldConfig[]"
+        },
         {
           "name": "DynamicForm",
           "stability": "stable",
@@ -6733,7 +6738,7 @@
       "title": "Toast Notification Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.338Z",
+      "updated": "2026-12-14T10:15:15.014Z",
       "related": [],
       "apis": [
         {
@@ -9062,6 +9067,21 @@
           "name": "toTextValue",
           "stability": "internal",
           "signature": "(input: unknown) => string"
+        }
+      ]
+    },
+    {
+      "id": "pithy.shared.validation.email",
+      "title": "Email Address Validation",
+      "category": "runtime",
+      "tags": [],
+      "updated": "2026-12-13T12:52:36.313Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "isEmailAddress",
+          "stability": "experimental",
+          "signature": "(value: unknown) => boolean"
         }
       ]
     },

@@ -5,8 +5,7 @@
 
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import { writeFileSync } from "fs";
-import { HEADER, readTokensJson, writeGeneratedFiles } from "../../tokens/scripts/utils/io.mjs";
+import { HEADER, readTokensJson, writeFileAtomic, writeGeneratedFiles } from "../../tokens/scripts/utils/io.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -487,7 +486,7 @@ if (!config) {
   if (cssVars) {
     const generatedDir = join(moduleDir, "_generated");
     const cssVarsPath = join(generatedDir, "_css-variables.scss");
-    writeFileSync(cssVarsPath, cssVars, "utf-8");
+    writeFileAtomic(cssVarsPath, cssVars);
     console.log(`     → ${cssVarsPath}`);
   }
 }

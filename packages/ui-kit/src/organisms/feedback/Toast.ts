@@ -312,6 +312,8 @@ interface ToastRecord {
   timer: ReturnType<typeof setTimeout> | null;
   exitTimer: ReturnType<typeof setTimeout> | null;
   leaving: boolean;
+  visible: boolean;
+  text: HTMLElement | null;
   onEnd: ((e: Event) => void) | null;
   cleanups: Array<() => void>;
 }
@@ -329,11 +331,16 @@ export function createToaster(): Toaster {
   let container: HTMLElement | null = null;
   let pointerInside = false;
   let focusInside = false;
+  let visibility: IntersectionObserver | null = null;
+  let resizing: ResizeObserver | null = null;
+  let follow = true;
+  let lastTop = 0;
+  let revealPending = false;
 
   const isPaused = () => pointerInside || focusInside;
 
   const scheduleTimer = (rec: ToastRecord): void => {
-    if (rec.duration <= 0 || rec.leaving || isPaused()) return;
+    if (rec.duration <= 0 || rec.leaving || !rec.visible || isPaused()) return;
     // Idempotency guard (F1): never leave a previous timer pending. Without
     // this, an unmatched resume (a stray pointerleave/focusout with no prior
     // enter/focusin) would overwrite rec.timer and orphan the old setTimeout.
@@ -349,12 +356,75 @@ export function createToaster(): Toaster {
     rec.timer = setTimeout(() => dismiss(rec.id), rec.remaining);
   };
 
+  const pauseTimer = (rec: ToastRecord): void => {
+    if (rec.timer == null) return;
+    clearTimeout(rec.timer);
+    rec.timer = null;
+    rec.remaining = Math.max(0, rec.remaining - (Date.now() - rec.startTs));
+  };
+
   const pauseTimers = (): void => {
-    for (const rec of records.values()) {
-      if (rec.timer == null) continue;
-      clearTimeout(rec.timer);
-      rec.timer = null;
-      rec.remaining = Math.max(0, rec.remaining - (Date.now() - rec.startTs));
+    for (const rec of records.values()) pauseTimer(rec);
+  };
+
+  const isFollowing = (): boolean =>
+    !container ||
+    container.scrollTop + container.clientHeight >= container.scrollHeight - 1;
+
+  const syncScrollable = (): void => {
+    if (!container) return;
+    const overflows = container.scrollHeight > container.clientHeight;
+    container.toggleAttribute('data-scrollable', overflows);
+    if (!overflows) {
+      follow = true;
+      lastTop = 0;
+    }
+  };
+
+  const onScroll = (): void => {
+    if (!container) return;
+    const top = container.scrollTop;
+    if (isFollowing()) follow = true;
+    else if (top < lastTop) {
+      follow = false;
+      revealPending = false;
+    }
+    lastTop = top;
+  };
+
+  const revealNewest = (): void => {
+    if (!container || !follow) return;
+    if (focusInside) {
+      revealPending = true;
+      return;
+    }
+    revealPending = false;
+    container.scrollTop = container.scrollHeight;
+    lastTop = container.scrollTop;
+  };
+
+  const onResize = (): void => {
+    syncScrollable();
+    if (!isFollowing()) revealNewest();
+  };
+
+  const seen = (entry: IntersectionObserverEntry): boolean => {
+    if (!entry.isIntersecting) return false;
+    const height = entry.boundingClientRect.height;
+    const line = parseFloat(getComputedStyle(entry.target).lineHeight);
+    const needed = Math.min(height, Number.isFinite(line) ? line : height) / 2;
+    return entry.intersectionRect.height >= needed;
+  };
+
+  const onVisibility = (entries: IntersectionObserverEntry[]): void => {
+    for (const entry of entries) {
+      const rec = [...records.values()].find(r => r.text === entry.target);
+      if (!rec) continue;
+      const visible = seen(entry);
+      if (visible === rec.visible) continue;
+      rec.visible = visible;
+      if (rec.visible) scheduleTimer(rec);
+      else pauseTimer(rec);
     }
   };
 
@@ -379,6 +449,7 @@ export function createToaster(): Toaster {
     const related = e.relatedTarget as Node | null;
     if (related && container?.contains(related)) return;
     focusInside = false;
+    if (revealPending) revealNewest();
     if (!isPaused()) resumeTimers();
   };
 
@@ -393,9 +464,35 @@ export function createToaster(): Toaster {
     syncF6Listener();
   };
 
+  const releaseContainer = (): void => {
+    for (const rec of [...records.values()]) teardown(rec);
+    if (container) {
+      container.removeEventListener('pointerenter', onPointerEnter);
+      container.removeEventListener('pointerleave', onPointerLeave);
+      container.removeEventListener('focusin', onFocusIn);
+      container.removeEventListener('focusout', onFocusOut);
+      container.removeEventListener('scroll', onScroll);
+      container.remove();
+      container = null;
+    }
+    visibility?.disconnect();
+    visibility = null;
+    resizing?.disconnect();
+    resizing = null;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', onResize);
+    }
+    pointerInside = false;
+    focusInside = false;
+    follow = true;
+    lastTop = 0;
+    revealPending = false;
+  };
+
   const ensureContainer = (): HTMLElement | null => {
     if (typeof document === 'undefined') return null;
     if (container && container.isConnected) return container;
+    if (container) releaseContainer();
     const el = document.createElement('div');
     el.className = 'ui-toast-region';
     el.setAttribute('role', 'region');
@@ -416,8 +513,20 @@ export function createToaster(): Toaster {
     el.addEventListener('pointerleave', onPointerLeave);
     el.addEventListener('focusin', onFocusIn);
     el.addEventListener('focusout', onFocusOut);
+    el.addEventListener('scroll', onScroll);
     document.body.appendChild(el);
     container = el;
+    if (typeof IntersectionObserver === 'function') {
+      visibility = new IntersectionObserver(onVisibility, {
+        root: el,
+        threshold: Array.from({ length: 101 }, (_, i) => i / 100),
+      });
+    }
+    if (typeof ResizeObserver === 'function') {
+      resizing = new ResizeObserver(onResize);
+      resizing.observe(el);
+    }
+    window.addEventListener('resize', onResize);
     return el;
   };
 
@@ -443,7 +552,10 @@ export function createToaster(): Toaster {
     }
     const hadFocus = rec.el.contains(document.activeElement);
     for (const fn of rec.cleanups) fn();
+    if (rec.text) visibility?.unobserve(rec.text);
+    resizing?.unobserve(rec.el);
     rec.el.remove();
+    syncScrollable();
     if (hadFocus) {
       // Move focus to the nearest still-present toast (successor first, then
       // predecessor) so a keyboard user keeps their place in the stack;
@@ -601,21 +713,23 @@ export function createToaster(): Toaster {
         <span class="ui-toast-icon" aria-hidden="true">
           <Icon name="toneIcon" size="'sm'" decorative="true" />
         </span>
-        <div
-          class="ui-toast-body"
-          [role]="roleAttr"
-          [aria-live]="liveAttr"
-          aria-atomic="true"
-          @ref="bodyRef"
-        ></div>
-        <Button
-          class="ui-toast-action"
-          @if="hasAction"
-          variant="'ghost'"
-          size="'sm'"
-          onClick="onAction"
-          text="actionLabel"
-        />
+        <div class="ui-toast-content">
+          <div
+            class="ui-toast-body"
+            [role]="roleAttr"
+            [aria-live]="liveAttr"
+            aria-atomic="true"
+            @ref="bodyRef"
+          ></div>
+          <Button
+            class="ui-toast-action"
+            @if="hasAction"
+            variant="'ghost'"
+            size="'sm'"
+            onClick="onAction"
+            text="actionLabel"
+          />
+        </div>
         <IconButton
           class="ui-toast-close"
           @if="dismissible"
@@ -657,6 +771,15 @@ export function createToaster(): Toaster {
       const text = Text({ size: 'sm', text: message });
       cleanups.push(text.destroy);
       bodyEl.append(prefix, text.el);
+      if (text.el instanceof HTMLElement) {
+        current.text = text.el;
+        visibility?.observe(text.el);
+      } else {
+        current.visible = true;
+        scheduleTimer(current);
+      }
+      syncScrollable();
+      revealNewest();
     }, 0);
     cleanups.push(() => clearTimeout(announce));
 
@@ -670,10 +793,14 @@ export function createToaster(): Toaster {
       timer: null,
       exitTimer: null,
       leaving: false,
+      visible: visibility === null,
+      text: null,
       onEnd: null,
       cleanups,
     };
     records.set(id, rec);
+    resizing?.observe(el);
+    syncScrollable();
     scheduleTimer(rec);
     // First live toast → the shared F6 listener goes on.
     syncF6Registration();
@@ -686,17 +813,7 @@ export function createToaster(): Toaster {
       show({ ...opts, message, variant });
 
   function destroy(): void {
-    for (const rec of [...records.values()]) teardown(rec);
-    if (container) {
-      container.removeEventListener('pointerenter', onPointerEnter);
-      container.removeEventListener('pointerleave', onPointerLeave);
-      container.removeEventListener('focusin', onFocusIn);
-      container.removeEventListener('focusout', onFocusOut);
-      container.remove();
-      container = null;
-    }
-    pointerInside = false;
-    focusInside = false;
+    releaseContainer();
     // teardown() already syncs per record; this also covers destroy() on an
     // empty toaster, so no F6 listener can survive a destroyed toaster.
     syncF6Registration();

@@ -1,5 +1,13 @@
 # @pithyjs/core
 
+## 0.1.0-beta.28
+
+### Patch Changes
+
+- Updated dependencies [d7c10d2]
+  - @pithyjs/shared@0.1.0-beta.5
+  - @pithyjs/design-system@0.1.0-beta.14
+
 ## 0.1.0-beta.27
 
 ### Patch Changes

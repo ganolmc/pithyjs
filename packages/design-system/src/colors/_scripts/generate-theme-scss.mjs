@@ -85,9 +85,10 @@
  */
 
 import { build } from 'esbuild';
-import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { mkdirSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { writeFileAtomic } from '../../tokens/scripts/utils/io.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const moduleDir = join(__dirname, '..');
@@ -447,10 +448,6 @@ const outputs = {
 console.log('  ✅ colors (static theme stylesheets)');
 for (const [name, content] of Object.entries(outputs)) {
   const path = join(generatedDir, name);
-  writeFileSync(
-    path,
-    content.endsWith('\n') ? content : content + '\n',
-    'utf-8'
-  );
+  writeFileAtomic(path, content.endsWith('\n') ? content : content + '\n');
   console.log(`     → ${path}`);
 }

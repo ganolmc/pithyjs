@@ -6,7 +6,7 @@
 }
 */
 
-import { isSafeHref } from '@pithyjs/shared';
+import { isEmailAddress, isSafeHref } from '@pithyjs/shared';
 import { effect, batch } from '@pithyjs/signals';
 import { createFormState, type FormState, type ValidateOn } from './form-state';
 import type { ValidationRule } from './validation';
@@ -103,6 +103,8 @@ export interface DynamicFormProps {
   /**
    * Called with current values when form is submitted and valid.
    * Optional when `action` is set — the native browser submission handles delivery.
+   * With no `onSubmit`, `action` or `submissionsEmail`, the form renders disabled
+   * with a notice that it is not accepting messages.
    */
   onSubmit?: (values: Record<string, unknown>) => void | Promise<void>;
   /** Number of grid columns (default: 1) */
@@ -117,12 +119,13 @@ export interface DynamicFormProps {
    */
   action?: string;
   /**
-   * Guided submission destination. When set (and no `action`), the form posts
-   * to `https://formsubmit.co/<email>` so a no-code form works with zero backend.
-   * A safe `action` URL, when also set, takes precedence.
+   * Guided submission destination. When set to an email address (and no
+   * `action`), the form POSTs to `https://formsubmit.co/<email>` so a no-code
+   * form works with zero backend. A safe `action` URL, when also set, takes
+   * precedence. A value that is not an email address is ignored.
    */
   submissionsEmail?: string;
-  /** Native form `method` (default: "POST" when `action` is set) */
+  /** Native form `method` for a custom `action` (default: "POST"); the `submissionsEmail` route always POSTs. */
   method?: 'GET' | 'POST';
   /** Accessible label for the form (sets aria-label) */
   ariaLabel?: string;
@@ -134,8 +137,9 @@ export interface DynamicFormProps {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const DEFAULT_FORM_CONFIG: FormConfig = {
-  fields: [
+/** @codexApi {"parent":"pithy.ui-kit.dynamic-form","name":"defaultFormFields","stability":"experimental","signature":"() => FieldConfig[]"} */
+export function defaultFormFields(): FieldConfig[] {
+  return [
     { name: 'name', type: 'text', label: 'Name', required: true },
     { name: 'email', type: 'email', label: 'Email', required: true },
     {
@@ -145,15 +149,14 @@ const DEFAULT_FORM_CONFIG: FormConfig = {
       required: true,
       span: 'full',
     },
-  ],
-  submitLabel: 'Send',
-  honeypot: true,
-};
+  ];
+}
 
 function readConfig(
   config: FormConfig | (() => FormConfig) | undefined
 ): FormConfig {
-  if (config == null) return DEFAULT_FORM_CONFIG;
+  if (config == null)
+    return { fields: defaultFormFields(), submitLabel: 'Send', honeypot: true };
   return typeof config === 'function' ? config() : config;
 }
 
@@ -390,7 +393,8 @@ export function DynamicForm({
   // Blocks re-submit during the 1.5s success-flash window.
   let flashActive = false;
   const cfg = readConfig(configProp);
-  const fields = fieldsProp && fieldsProp.length > 0 ? fieldsProp : cfg.fields;
+  const configuredFields =
+    fieldsProp && fieldsProp.length > 0 ? fieldsProp : cfg.fields;
   const trimmedAction =
     typeof actionProp === 'string' ? actionProp.trim() : undefined;
   const unsafeAction = !!trimmedAction && !isSafeHref(trimmedAction);
@@ -400,12 +404,18 @@ export function DynamicForm({
     );
   }
   const trimmedEmail = submissionsEmail?.trim();
+  const customAction = trimmedAction && !unsafeAction ? trimmedAction : '';
   const action =
-    trimmedAction && !unsafeAction
-      ? trimmedAction
-      : trimmedEmail
-        ? `https://formsubmit.co/${encodeURIComponent(trimmedEmail).replace(/%40/g, '@')}`
-        : undefined;
+    customAction ||
+    (isEmailAddress(trimmedEmail)
+      ? `https://formsubmit.co/${encodeURIComponent(trimmedEmail!).replace(/%40/g, '@')}`
+      : undefined);
+  const hasDestination = !!action || !!onSubmit;
+  // Per field, not only the fieldset: Select's trigger is a div, which
+  // fieldset[disabled] leaves focusable and openable.
+  const fields = hasDestination
+    ? configuredFields
+    : configuredFields.map(f => ({ ...f, disabled: true }));
   const honeypotName =
     cfg.honeypot === true
       ? '_honey'
@@ -448,7 +458,8 @@ export function DynamicForm({
   // Native submission target (e.g. Formsubmit.co)
   if (action) {
     form.action = action;
-    form.method = method ?? 'POST';
+    // FormSubmit accepts POST only; `method` is for a custom Action URL.
+    form.method = customAction ? (method ?? 'POST') : 'POST';
   }
 
   // Static hidden inputs (e.g. Formsubmit.co _subject, _next, _captcha)
@@ -492,7 +503,20 @@ export function DynamicForm({
   if (columns > 1) {
     grid.setAttribute('data-columns', String(columns));
   }
-  form.appendChild(grid);
+  if (hasDestination) {
+    form.appendChild(grid);
+  } else {
+    // Native `disabled`, not Button's aria-disabled: a static export has no
+    // script, and only a disabled fieldset stops the browser submitting.
+    const notice = document.createElement('p');
+    notice.classList.add('ui-dynamic-form-notice');
+    notice.textContent = 'This form is not accepting messages yet.';
+    const fieldset = document.createElement('fieldset');
+    fieldset.classList.add('ui-dynamic-form-disabled');
+    fieldset.disabled = true;
+    fieldset.appendChild(grid);
+    form.append(notice, fieldset);
+  }
 
   // -- Render fields --------------------------------------------------------
   for (const field of fields) {
@@ -676,7 +700,7 @@ export function DynamicForm({
 
   // -- Submit handler -------------------------------------------------------
   const handleSubmit = async (e: Event) => {
-    if (state.isSubmitting() || flashActive) {
+    if (!hasDestination || state.isSubmitting() || flashActive) {
       e.preventDefault();
       return;
     }
@@ -692,12 +716,6 @@ export function DynamicForm({
     if (!valid) {
       e.preventDefault();
       handleValidationFailure(form, state, statusEl);
-      return;
-    }
-
-    if (!action && !onSubmit) {
-      e.preventDefault();
-      statusEl.textContent = 'Add a destination to receive submissions.';
       return;
     }
 

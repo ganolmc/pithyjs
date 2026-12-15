@@ -979,6 +979,7 @@ describe('JIT↔AOT differential fuzz', () => {
         'a bug is either excluded or out of the grammar, not both'
       ).toEqual([]);
     },
-    10_000 + numRuns * 50
+    // 1000 runs: 36s alone in CI, 42-60s+ beside a second worker.
+    10_000 + numRuns * 110
   );
 });

@@ -10,8 +10,8 @@ focus and anything typed before it starts are not kept.
 ## Installation
 
 ```bash
-npm install @pithyjs/ssr happy-dom parse5
-npm install -D vite
+npm install @pithyjs/ssr @pithyjs/core happy-dom parse5
+npm install -D vite@6 @pithyjs/vite-plugin
 ```
 
 `happy-dom` (20 or later) is the DOM the pages render into, and `parse5` is the
@@ -21,11 +21,13 @@ module, and earlier versions cannot `require()` one.
 
 ## Static export
 
-An app needs three things: the PithyJS Vite plugins, a `pithy.config.ts` that
-names the root component, and a client entry that calls `bootstrap()`.
+An app needs the PithyJS Vite plugins, a `pithy.config.ts` that names the root
+component, the root component with a router outlet, at least one route, an
+`index.html` and a client entry that calls `bootstrap()`. These are the
+smallest set of files that exports.
 
 ```ts
-// vite.config.ts
+// vite.config.mts: .mts, since the plugins are ES modules
 import { defineConfig } from 'vite';
 import {
   pithyPlugin,
@@ -44,9 +46,33 @@ export default defineConfig({
 
 ```ts
 // pithy.config.ts
-import { defineConfig } from '@pithyjs/shared';
+import { defineConfig } from '@pithyjs/ssr/client';
 
 export default defineConfig({ app: '/src/App' });
+```
+
+```ts
+// src/App.ts
+import { html } from '@pithyjs/core';
+
+export default function App() {
+  return html`<main><div @routerOutlet></div></main>`;
+}
+```
+
+```ts
+// src/routes/page.ts: the route for /
+import { html } from '@pithyjs/core';
+
+export default function Page() {
+  return html`<h1>Home</h1>`;
+}
+```
+
+```html
+<!-- index.html -->
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
 ```
 
 ```ts
@@ -56,17 +82,30 @@ import { routes } from 'virtual:pithy/routes.gen';
 import config from '../pithy.config';
 import App from './App';
 
-await bootstrap({ App, routes, config });
+// Not a top-level await: Vite's default browser target rejects one.
+bootstrap({ App, routes, config }).catch(console.error);
 ```
 
-Then run the export from the app's directory:
+Then run the export from the app's directory, through package scripts so npm
+runs the installed command:
 
 ```bash
-npx pithy-ssg            # static HTML, no JavaScript
-npx pithy-ssg --hydrate  # also build the client bundle and hydrate it
+npm pkg set scripts.export="pithy-ssg" "scripts.export:hydrate=pithy-ssg --hydrate"
 ```
 
-The pages are written to `out/`. A route that fails to render makes the
+Then run one of the two modes. Static HTML, no JavaScript:
+
+```bash
+npm run export
+```
+
+Or the same HTML plus the client bundle, which hydrates it:
+
+```bash
+npm run export:hydrate
+```
+
+Both write the pages to `out/`, so the second replaces the first. A route that fails to render makes the
 command exit non-zero; `--allow-partial` keeps the pages that did render and
 exits 0.
 
@@ -91,10 +130,10 @@ head({
 
 ## More detail
 
-- [Static export pipeline](https://github.com/PithyJS/pithyjs/blob/master/packages/ssr/src/build/README.md)
-- [Server rendering](https://github.com/PithyJS/pithyjs/blob/master/packages/ssr/src/server/README.md)
-- [Hydration](https://github.com/PithyJS/pithyjs/blob/master/packages/ssr/src/client/README.md)
-- [Head management](https://github.com/PithyJS/pithyjs/blob/master/packages/ssr/src/shared/README.md)
+- [Static export pipeline](https://github.com/ganolmc/pithyjs/blob/main/packages/ssr/src/build/README.md)
+- [Server rendering](https://github.com/ganolmc/pithyjs/blob/main/packages/ssr/src/server/README.md)
+- [Hydration](https://github.com/ganolmc/pithyjs/blob/main/packages/ssr/src/client/README.md)
+- [Head management](https://github.com/ganolmc/pithyjs/blob/main/packages/ssr/src/shared/README.md)
 
 ## License
 

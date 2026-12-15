@@ -10,16 +10,35 @@
 
 .ui-toast-region {
   position: fixed;
-  inset-block-end: var(--space-lg);
-  inset-inline-end: var(--space-lg);
+  inset-block-end: 0;
+  inset-inline-end: 0;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  max-inline-size: min(100%, shared.$measure-half);
+  box-sizing: border-box;
+  // The inset lives in the padding, inside the width and height budget, so a
+  // tall stack scrolls instead of pushing toasts (and Close) off the viewport.
+  // The padding also leaves room for each toast's shadow and exit shift.
+  --_toast-region-gutter: min(var(--space-lg), 5vi);
+
+  padding-block: var(--space-lg);
+  padding-inline: var(--_toast-region-gutter);
+  max-inline-size: min(
+    100%,
+    calc(#{shared.$measure-half} + 2 * var(--_toast-region-gutter))
+  );
+  max-block-size: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 
   // Empty gaps between toasts must not swallow clicks; toasts opt back in.
   pointer-events: none;
+
+  &[data-scrollable] {
+    pointer-events: auto;
+  }
 }
 
 .ui-toast {
@@ -34,15 +53,10 @@
 
   pointer-events: auto;
   display: flex;
-  // Wrapping is what stops a long message being crushed into a column beside
-  // an action that never yields: the body floor below is a minimum, and once it
-  // and the action cannot share a line, the action takes the next one. A short
-  // message never reaches the floor, so `Undo` beside "Page deleted." is
-  // unchanged.
-  flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: min(var(--space-sm), 2.5vi);
+  padding-block: var(--space-md);
+  padding-inline: min(var(--space-md), 5vi);
   color: var(--color-text);
   background: var(--color-surface-bright);
   border: var(--border-width-hairline) var(--border-style-solid)
@@ -102,22 +116,38 @@
   }
 }
 
+.ui-toast-content {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  align-self: center;
+}
+
 .ui-toast-body {
   flex: 1 1 auto;
-  // In `ch` because the constraint is legibility, not layout: an action with
-  // `flex: none` and `white-space: nowrap` never gives ground, so a `0` floor
-  // let the message absorb the whole shortfall — a sentence paired with a
-  // two-word action measured 123px and five ragged lines.
-  min-inline-size: min(100%, 24ch);
-  align-self: center;
+  min-inline-size: 0;
+
+  // Text's break-word still counts a long filename as one unbreakable word in
+  // the toast's intrinsic width, which pushed the icon off a narrow viewport.
+  .ui-text {
+    overflow-wrap: anywhere;
+  }
 }
 
 .ui-toast-action {
   flex: none;
-  align-self: center;
-  // Once wrapped it owns the row, so it aligns with the message rather than
-  // sitting under the close button.
+  max-inline-size: 100%;
   margin-inline-end: auto;
+}
+
+.ui-toast-content > .ui-button.ui-toast-action {
+  min-inline-size: min(var(--control-min-width), 100%) !important;
+  padding-inline: min(var(--control-padding-x-sm), 10%) !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ui-toast-close {

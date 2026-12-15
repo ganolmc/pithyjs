@@ -89,3 +89,22 @@ $_max-gap: map.get(map.get(spacing.$spacing-fluid, md), max);
   gap: var(--space-sm);
   padding-block-start: var(--space-sm);
 }
+
+.ui-dynamic-form-disabled {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  // Chrome drops clicks on disabled controls; Studio selects blocks on click.
+  :is(input, textarea, select, button) {
+    pointer-events: none;
+  }
+}
+
+.ui-dynamic-form-notice {
+  margin: 0;
+  margin-block-end: var(--space-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

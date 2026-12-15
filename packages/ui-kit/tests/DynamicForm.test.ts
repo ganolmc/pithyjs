@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  defaultFormFields,
   DynamicForm,
   type DynamicFormProps,
   type FormConfig,
@@ -106,6 +107,17 @@ describe('DynamicForm — rendering', () => {
 // ---------------------------------------------------------------------------
 // A11y labelling
 // ---------------------------------------------------------------------------
+
+describe('DynamicForm — default fields', () => {
+  it('gives each caller default field records of its own', () => {
+    defaultFormFields()[0].label = 'Changed';
+    expect(defaultFormFields()[0].label).toBe('Name');
+    const { el, destroy } = DynamicForm({});
+    expect(el.textContent).toContain('Name');
+    expect(el.textContent).not.toContain('Changed');
+    destroy();
+  });
+});
 
 describe('DynamicForm — a11y labelling', () => {
   it('applies aria-label when provided', () => {
@@ -1120,29 +1132,28 @@ describe('DynamicForm — action / method', () => {
     warnSpy.mockRestore();
   });
 
-  it('surfaces a guidance notice in the status region when neither action nor onSubmit is provided', () => {
+  it('renders disabled, with a visitor notice, when it has no destination', () => {
     const { el } = makeDynamicForm({
       config: {
         fields: [{ name: 'name', type: 'text', label: 'Name', required: true }],
       },
       onSubmit: undefined,
     });
-    const nameInput = el.querySelector<HTMLInputElement>('input[name="name"]')!;
-    nameInput.value = 'Ada';
-    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
 
-    const event = new Event('submit', { bubbles: true, cancelable: true });
-    const preventSpy = vi.spyOn(event, 'preventDefault');
-    expect(() => el.dispatchEvent(event)).not.toThrow();
-
-    expect(preventSpy).toHaveBeenCalled();
-    const status = el.querySelector("[role='status']");
-    expect(status!.textContent).toBe(
-      'Add a destination to receive submissions.'
+    const fieldset = el.querySelector<HTMLFieldSetElement>(
+      'fieldset.ui-dynamic-form-disabled'
     );
+    expect(fieldset!.disabled).toBe(true);
+    expect(fieldset!.querySelector('input[name="name"]')).not.toBeNull();
+    expect(fieldset!.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(el.querySelector('.ui-dynamic-form-notice')!.textContent).toBe(
+      'This form is not accepting messages yet.'
+    );
+    expect(el.textContent).not.toContain('destination');
+    expect(el.hasAttribute('action')).toBe(false);
   });
 
-  it('shows validation errors (not the destination notice) when a required field is empty and neither action nor onSubmit is provided', () => {
+  it('blocks a programmatic submit without validating when it has no destination', () => {
     const { el } = makeDynamicForm({
       config: {
         fields: [{ name: 'name', type: 'text', label: 'Name', required: true }],
@@ -1150,14 +1161,94 @@ describe('DynamicForm — action / method', () => {
       onSubmit: undefined,
     });
 
-    submitForm(el);
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
 
-    const status = el.querySelector("[role='status']");
-    expect(status!.textContent).toContain('error');
-    expect(status!.textContent).not.toBe(
-      'Add a destination to receive submissions.'
-    );
+    expect(event.defaultPrevented).toBe(true);
+    expect(el.querySelector("[role='status']")!.textContent).toBe('');
     expect(el.hasAttribute('data-submitting')).toBe(false);
+  });
+
+  it.each([
+    ['onSubmit', { onSubmit: vi.fn() }],
+    ['action', { onSubmit: undefined, action: 'https://example.com/f' }],
+    ['submissionsEmail', { onSubmit: undefined, submissionsEmail: 'a@b.test' }],
+  ] as const)('stays enabled, with no notice, when %s is set', (_, props) => {
+    const { el } = makeDynamicForm(props);
+    expect(el.querySelector('fieldset.ui-dynamic-form-disabled')).toBeNull();
+    expect(el.querySelector('.ui-dynamic-form-notice')).toBeNull();
+    expect(el.querySelector(':scope > .ui-dynamic-form-grid')).not.toBeNull();
+  });
+
+  it('disables every field atom, including the Select trigger, when it has no destination', () => {
+    const config = {
+      fields: [
+        { name: 'name', type: 'text' as const, label: 'Name' },
+        {
+          name: 'topic',
+          type: 'select' as const,
+          label: 'Topic',
+          options: [{ label: 'Sales', value: 'sales' }],
+        },
+      ],
+    };
+    const off = makeDynamicForm({ config, onSubmit: undefined }).el;
+    const trigger = off.querySelector<HTMLElement>("[role='combobox']")!;
+    expect(trigger.getAttribute('aria-disabled')).toBe('true');
+    trigger.click();
+    expect(trigger.getAttribute('aria-expanded')).not.toBe('true');
+    expect(
+      off.querySelector('input[name="name"]')!.closest('[data-disabled]')
+    ).not.toBeNull();
+
+    const on = makeDynamicForm({ config }).el;
+    expect(
+      on.querySelector("[role='combobox']")!.hasAttribute('aria-disabled')
+    ).toBe(false);
+    expect(
+      on.querySelector('input[name="name"]')!.closest('[data-disabled]')
+    ).toBeNull();
+  });
+
+  it('disables radio, checkbox, toggle and dependsOn fields when it has no destination', () => {
+    const { el } = makeDynamicForm({
+      onSubmit: undefined,
+      config: {
+        fields: [
+          {
+            name: 'plan',
+            type: 'radio',
+            label: 'Plan',
+            options: [{ label: 'A', value: 'a' }],
+          },
+          { name: 'agree', type: 'checkbox', label: 'Agree' },
+          { name: 'news', type: 'toggle', label: 'News' },
+          {
+            name: 'company',
+            type: 'text',
+            label: 'Company',
+            dependsOn: { field: 'agree', value: true },
+          },
+        ],
+      },
+    });
+    const controls = el.querySelectorAll<HTMLInputElement>(
+      'input:not([type="hidden"]):not([name="_honey"])'
+    );
+    expect(controls.length).toBeGreaterThanOrEqual(4);
+    for (const c of controls) expect(c.disabled).toBe(true);
+  });
+
+  it('renders disabled when the only action is unsafe', () => {
+    const { el } = makeDynamicForm({
+      onSubmit: undefined,
+      action: 'javascript:alert(1)',
+    });
+    expect(
+      el.querySelector<HTMLFieldSetElement>(
+        'fieldset.ui-dynamic-form-disabled'
+      )!.disabled
+    ).toBe(true);
   });
 });
 
@@ -1263,6 +1354,50 @@ describe('DynamicForm — flat props', () => {
       'https://formsubmit.co/owner@example.com'
     );
   });
+
+  it('always POSTs on the `submissionsEmail` route, whatever `method` says', () => {
+    const { el } = DynamicForm({
+      fields: [{ name: 'email', type: 'email', label: 'Email' }],
+      submissionsEmail: 'owner@example.com',
+      method: 'GET',
+      onSubmit: undefined,
+    });
+    expect((el as HTMLFormElement).method.toLowerCase()).toBe('post');
+  });
+
+  it('keeps `method` for a custom `action`', () => {
+    const { el } = DynamicForm({
+      fields: [{ name: 'q', type: 'text', label: 'Q' }],
+      action: 'https://example.com/search',
+      method: 'GET',
+      onSubmit: undefined,
+    });
+    expect((el as HTMLFormElement).method.toLowerCase()).toBe('get');
+  });
+
+  it.each([
+    'tbd',
+    'owner@firm..test',
+    'owner..alerts@firm.test',
+    '<owner@firm.test',
+    '\uD800@firm.test',
+    '[your email]',
+  ])(
+    'renders disabled, with no action, for the non-address `submissionsEmail` %s',
+    submissionsEmail => {
+      const { el } = DynamicForm({
+        fields: [{ name: 'email', type: 'email', label: 'Email' }],
+        submissionsEmail,
+        onSubmit: undefined,
+      });
+      expect(el.hasAttribute('action')).toBe(false);
+      expect(
+        el.querySelector<HTMLFieldSetElement>(
+          'fieldset.ui-dynamic-form-disabled'
+        )!.disabled
+      ).toBe(true);
+    }
+  );
 
   it('sets no action for a whitespace-only `submissionsEmail`', () => {
     const { el } = DynamicForm({
