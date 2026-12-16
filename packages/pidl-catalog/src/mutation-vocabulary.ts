@@ -114,11 +114,11 @@ Testimonials:
   { "op": "block.add", "pageId": "home", "id": "testimonials-title", "component": "ui.heading", "props": { "text": "What customers say", "level": 2 } },
   { "op": "block.add", "pageId": "home", "id": "testimonials", "component": "ui.grid", "props": { "columns": "auto-fit" } },
   { "op": "block.addToSlot", "parentId": "testimonials", "slot": "default", "id": "quote-1", "component": "ui.card", "props": { "variant": "outlined" } },
-  { "op": "block.addToSlot", "parentId": "quote-1", "slot": "default", "component": "ui.text", "props": { "text": "[customer quote]", "as": "blockquote" } },
-  { "op": "block.addToSlot", "parentId": "quote-1", "slot": "footer", "component": "ui.text", "props": { "text": "[customer name]", "size": "sm", "color": "text-muted" } },
+  { "op": "block.addToSlot", "parentId": "quote-1", "slot": "default", "component": "ui.text", "props": { "text": "[your customer quote]", "as": "blockquote" } },
+  { "op": "block.addToSlot", "parentId": "quote-1", "slot": "footer", "component": "ui.text", "props": { "text": "[your customer name]", "size": "sm", "color": "text-muted" } },
   { "op": "block.addToSlot", "parentId": "testimonials", "slot": "default", "id": "quote-2", "component": "ui.card", "props": { "variant": "outlined" } },
-  { "op": "block.addToSlot", "parentId": "quote-2", "slot": "default", "component": "ui.text", "props": { "text": "[customer quote]", "as": "blockquote" } },
-  { "op": "block.addToSlot", "parentId": "quote-2", "slot": "footer", "component": "ui.text", "props": { "text": "[customer name]", "size": "sm", "color": "text-muted" } }
+  { "op": "block.addToSlot", "parentId": "quote-2", "slot": "default", "component": "ui.text", "props": { "text": "[your customer quote]", "as": "blockquote" } },
+  { "op": "block.addToSlot", "parentId": "quote-2", "slot": "footer", "component": "ui.text", "props": { "text": "[your customer name]", "size": "sm", "color": "text-muted" } }
 ]
 \`\`\`
 

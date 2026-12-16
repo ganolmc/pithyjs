@@ -1,5 +1,11 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.20
+
+### Patch Changes
+
+- 119fecd: The testimonials recipe now writes `[your customer quote]` and `[your customer name]`, the placeholder form the publish check recognises.
+
 ## 0.1.0-beta.19
 
 ### Patch Changes
