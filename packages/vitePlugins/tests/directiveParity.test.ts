@@ -8,7 +8,7 @@ import {
   forEachDirectiveAttr,
   forEachDomDirectiveAttr,
 } from '../../compiler/src/directives';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
 
 /**
  * The two compilation paths must agree on what a directive puts in the DOM.

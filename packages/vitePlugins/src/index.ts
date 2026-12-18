@@ -33,14 +33,14 @@ export {
 export type {
   ComponentScopesMap,
   ComponentScopeConfig,
-} from './babelPlugin/extractUsedIdentifiers';
+} from '@pithyjs/template-transform';
 
 // The plugin's component-attribute checks, callable without a build
 export {
   validateTemplate,
   type ValidateTemplateOptions,
 } from './babelPlugin/validateTemplate';
-export type { TemplateFinding } from './babelPlugin/babelPlugin';
+export type { TemplateFinding } from '@pithyjs/template-transform';
 
 // Build optimization plugin (chunk naming, vendor splitting)
 export { pithyBuild } from './buildPlugin/plugin';

@@ -6,7 +6,7 @@
       "why": "A bare word fails three ways: `as=\"strong\"` reads an undefined variable and throws `ReferenceError`, so the component is gone; `aria-label=\"Copy link\"` does not parse and the attribute is silently dropped; `title=\"status\"` reads the browser global `window.status`. The Vite plugin warns about these in `.ts` modules (in a `.pithy` file, only about a value that does not parse); nothing warns at runtime.",
       "example": "import { html } from '@pithyjs/core';\nimport { signal } from '@pithyjs/signals';\nimport { Button, Show, Text } from '@pithyjs/ui-kit';\n\nexport default function Save() {\n  const dirty = signal(true);\n  const save = () => dirty.set(false);\n  return html`\n    <Show when=\"dirty\">\n      <Text as=\"'strong'\" weight=\"'semibold'\">Unsaved changes</Text>\n      <Text slot=\"fallback\">All changes saved</Text>\n    </Show>\n    <Button variant=\"'ghost'\" ariaLabel=\"'Save draft'\" onClick=\"save\">Save</Button>\n  `;\n}",
       "source": {
-        "file": "packages/vitePlugins/src/babelPlugin/babelPlugin.ts",
+        "file": "packages/template-transform/src/babelPlugin/babelPlugin.ts",
         "anchor": "a component attribute is a JavaScript expression, and this one"
       }
     },

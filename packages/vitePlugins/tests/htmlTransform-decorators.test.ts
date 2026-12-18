@@ -6,13 +6,13 @@ vi.mock('@babel/traverse', async importOriginal => {
   return { ...mod, default: { default: traverseFn } };
 });
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { transformWithEsbuild, type ResolvedConfig } from 'vite';
 import { compilePithyModule } from '../src/pithyPlugin/plugin';
-import {
-  htmlTransformPlugin,
-  transformTypeScriptModule,
-} from '../src/htmlTransform/htmlTransform';
+import { htmlTransformPlugin } from '../src/htmlTransform/htmlTransform';
+import { transformTypeScriptModule } from '../../template-transform/src/transform';
 import { validateTemplate } from '../src/index';
 
 const PRELUDE =
@@ -329,6 +329,63 @@ describe('htmlTransformPlugin with decorators (BUG-169)', () => {
       expect(code).toContain(dynamic);
     }
   );
+
+  it.each([false, true])(
+    'compiles a tag bound through import(), createImportExpressions %s',
+    createImportExpressions => {
+      const dir = mkdtempSync(join(process.cwd(), '.fixture-'));
+      try {
+        writeFileSync(
+          join(dir, '.babelrc.json'),
+          JSON.stringify({ parserOpts: { createImportExpressions } })
+        );
+        const plugin = htmlTransformPlugin({
+          aot: true,
+          strictAot: true,
+        }) as any;
+        plugin.configResolved({
+          command: 'build',
+          plugins: [],
+        } as unknown as ResolvedConfig);
+        const result = plugin.transform(
+          "export async function markup() {\n  const { html } = await import('@pithyjs/core');\n  return html`<p>Hi</p>`;\n}\n",
+          join(dir, 'view.ts')
+        );
+        expect(result.code).toMatch(/function __f_\w+\(__ctx\)/);
+        expect(result.code).not.toContain('html`');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  );
+
+  it('skips a template-free core loader only esbuild parses, under strictAot', () => {
+    const plugin = htmlTransformPlugin({ aot: true, strictAot: true }) as any;
+    plugin.configResolved({
+      command: 'build',
+      plugins: [],
+    } as unknown as ResolvedConfig);
+    const code =
+      "import msg from './data.json' assert { type: 'json' };\n" +
+      "export const load = () => import('@pithyjs/core').then(m => m.loadModule);\n" +
+      'export const markup = (page: { html: string }) => page.html + msg.text;\n';
+    expect(plugin.transform(code, '/app/loader.ts')).toBeUndefined();
+  });
+
+  it('lowers a .pithy module the template pass declines', async () => {
+    const plugin = htmlTransformPlugin() as any;
+    plugin.configResolved({
+      command: 'build',
+      esbuild: { target: 'es2019' },
+    } as ResolvedConfig);
+    const { code } = await plugin.transform(
+      "export const load = () => import('@pithyjs/core').then(m => m.loadModule);\n" +
+        'export const markup = page => page?.html;\n',
+      '/src/Widget.pithy'
+    );
+    expect(code).toContain('loadModule');
+    expect(code).not.toContain('?.');
+  });
 
   it('lowers a .pithy module when only esbuild.supported is set', async () => {
     const compiled = await compilePithyModule(

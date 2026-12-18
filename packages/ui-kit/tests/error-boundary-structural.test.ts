@@ -136,6 +136,171 @@ function SlotPortal() {
   document.body.append(...Array.from(main.childNodes));
   return html('<i>portal</i>', {});
 }
+function PortalBranch() {
+  return html(
+    '<div><section @if="on()"><Modal><Boom></Boom></Modal></section></div>',
+    {
+      on: () => true,
+      Modal,
+      Boom,
+      __importedIdentifiers: new Set(['Modal', 'Boom']),
+    }
+  );
+}
+function Shf() {
+  return html(
+    '<div @error="shf"><i>sok</i><div @fallback><slot></slot></div></div>',
+    { shf: signal<Error | null>(null) }
+  );
+}
+function CardInside() {
+  return html('<section><Card><Boom></Boom></Card></section>', {
+    Card,
+    Boom,
+    __importedIdentifiers: new Set(['Card', 'Boom']),
+  });
+}
+function SideInside() {
+  return html('<section><Card><Side></Side></Card></section>', {
+    Card,
+    Side,
+    __importedIdentifiers: new Set(['Card', 'Side']),
+  });
+}
+function InnerOwned() {
+  return html(
+    '<div @error="inner"><i>iok</i><p @fallback><Boom></Boom></p></div>',
+    {
+      inner: signal<Error | null>(null),
+      Boom,
+      __importedIdentifiers: new Set(['Boom']),
+    }
+  );
+}
+function InnerInside() {
+  return html('<section><InnerOwned></InnerOwned></section>', {
+    InnerOwned,
+    __importedIdentifiers: new Set(['InnerOwned']),
+  });
+}
+function ShfInside() {
+  return html('<section><Shf><Boom></Boom></Shf></section>', {
+    Shf,
+    Boom,
+    __importedIdentifiers: new Set(['Shf', 'Boom']),
+  });
+}
+function Shf2() {
+  return html(
+    '<div @error="shf2"><i>s2ok</i><div @fallback><ShfInside></ShfInside></div></div>',
+    {
+      shf2: signal<Error | null>(null),
+      ShfInside,
+      __importedIdentifiers: new Set(['ShfInside']),
+    }
+  );
+}
+function EbInside() {
+  return html(
+    '<section><ErrorBoundary><i>ebok</i><div slot="fallback"><Boom></Boom></div></ErrorBoundary></section>',
+    {
+      ErrorBoundary,
+      Boom,
+      __importedIdentifiers: new Set(['ErrorBoundary', 'Boom']),
+    }
+  );
+}
+function BoomInside() {
+  return html('<section><Boom></Boom></section>', {
+    Boom,
+    __importedIdentifiers: new Set(['Boom']),
+  });
+}
+function Styled() {
+  return html('<section style="display: flex"><slot></slot></section>', {});
+}
+function IfRoot() {
+  return html('<p @if="on()">ifroot</p>', { on: () => true });
+}
+function TextOnly() {
+  return html('just text', {});
+}
+function TwoRoots() {
+  return html('<i>FB1</i><i>FB2</i>', {});
+}
+function ImportantRoot() {
+  return html(
+    '<section style="display: flex !important"><slot></slot></section>',
+    {}
+  );
+}
+const noneTone = signal('color: red');
+function NoneRoot() {
+  return html(
+    '<section style="display: none" [style]="tone()"><slot></slot></section>',
+    { tone: noneTone }
+  );
+}
+const rootLayout = signal('display: grid');
+function LayoutRoot() {
+  return html('<p style="display: flex" [style]="layout()">FB</p>', {
+    layout: rootLayout,
+  });
+}
+const portalErr = signal<Error | null>(null);
+function PortalSetsError() {
+  const content = renderChildren();
+  let target = document.getElementById('portal-target');
+  if (!target) {
+    target = document.createElement('aside');
+    target.id = 'portal-target';
+    document.body.append(target);
+  }
+  target.append(content.el as Node);
+  portalErr.set(new Error('prior'));
+  return html('<i>portal</i>', {});
+}
+function BoundaryCard() {
+  return html(
+    '<article @error="child"><b>FB</b><p @fallback>Child</p></article>',
+    { child: signal<Error | null>(null) }
+  );
+}
+function OwnFb() {
+  return html(
+    '<article @error="receiver"><i>Receiver healthy</i><div @fallback><slot></slot></div></article>',
+    { receiver: signal<Error | null>(null) }
+  );
+}
+const middleErr = signal<Error | null>(null);
+function MiddleReceiver() {
+  return html(
+    '<div @error="middle"><slot></slot><p @fallback>middle</p></div>',
+    { middle: middleErr }
+  );
+}
+const nearErr = signal<Error | null>(null);
+function NearReceiver() {
+  return html('<div @error="near"><slot></slot><p @fallback>near</p></div>', {
+    near: nearErr,
+  });
+}
+const receiverAErr = signal<Error | null>(null);
+function ReceiverA() {
+  return html('<div @error="a"><slot></slot><p @fallback>A</p></div>', {
+    a: receiverAErr,
+  });
+}
+function FrameFallback() {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const doc = frame.contentDocument as Document;
+  const fragment = doc.createDocumentFragment();
+  const p = doc.createElement('p');
+  p.textContent = 'FB';
+  fragment.append(p);
+  return { el: fragment, destroy: () => frame.remove() };
+}
 function Row(props: { v?: unknown }) {
   return html('<b>{{ v }}</b>', { v: props.v });
 }
@@ -153,6 +318,30 @@ const parity = createParity({
   Layout,
   Modal,
   Msg,
+  PortalBranch,
+  IfRoot,
+  TwoRoots,
+  TextOnly,
+  NoneRoot,
+  LayoutRoot,
+  PortalSetsError,
+  OwnFb,
+  BoundaryCard,
+  MiddleReceiver,
+  NearReceiver,
+  ReceiverA,
+  ImportantRoot,
+  FrameFallback,
+  Shf,
+  CardInside,
+  SideInside,
+  InnerOwned,
+  InnerInside,
+  ShfInside,
+  Shf2,
+  EbInside,
+  BoomInside,
+  Styled,
   Shield,
   Show,
   Side,
@@ -1152,6 +1341,35 @@ describe("a crash in a boundary's own hidden fallback (BUG-136)", () => {
       'slot in a slot',
       '<div @fallback><Card><Card><Boom></Boom></Card></Card></div>',
     ],
+    ['component tag as @fallback', '<Card @fallback><Boom></Boom></Card>'],
+    [
+      "portal in a branch of a component's own template",
+      '<div @fallback><PortalBranch></PortalBranch></div>',
+    ],
+    [
+      "slot in a nested boundary's fallback",
+      '<div @fallback><div @error="n"><i>nok</i><div @fallback><Card><Boom></Boom></Card></div></div></div>',
+    ],
+    [
+      "renderChildren in a nested boundary's fallback",
+      '<div @fallback><div @error="n"><i>nok</i><div @fallback><Forward><Boom></Boom></Forward></div></div></div>',
+    ],
+    [
+      "component tag as a nested boundary's @fallback",
+      '<div @fallback><div @error="n"><i>nok</i><Card @fallback><Boom></Boom></Card></div></div>',
+    ],
+    [
+      "slot in a component-owned boundary's fallback, in a nested fallback",
+      '<div @fallback><div @error="n"><i>nok</i><div @fallback><Card><Shf><Boom></Boom></Shf></Card></div></div></div>',
+    ],
+    [
+      "renderChildren in a component-owned boundary's fallback, in a nested fallback",
+      '<div @fallback><div @error="n"><i>nok</i><div @fallback><Forward><Shf><Boom></Boom></Shf></Forward></div></div></div>',
+    ],
+    [
+      "component-owned boundary's fallback in a nested fallback in slot content",
+      '<div @fallback><Card><div @error="n"><i>nok</i><div @fallback><Shf><Boom></Boom></Shf></div></div></Card></div>',
+    ],
   ] as const;
   const shownSlots = [
     ['slot', '<Card><Boom></Boom></Card>'],
@@ -1164,6 +1382,7 @@ describe("a crash in a boundary's own hidden fallback (BUG-136)", () => {
   const scopeOf = (): Scope => ({
     err: sig(null),
     outer: sig(null),
+    n: sig(null),
     on: sig(true),
     xs: sig([1]),
     k: sig('a'),
@@ -1223,6 +1442,323 @@ describe("a crash in a boundary's own hidden fallback (BUG-136)", () => {
         expect(recordedTags()).toEqual([]);
       });
     }
+
+    for (const [kind, fallback, selector] of [
+      ['component root', '<Styled @fallback><b>FB</b></Styled>', 'section'],
+      ['plain element', '<p @fallback style="display: flex">FB</p>', 'p'],
+    ] as const) {
+      it(`${path}: a ${kind} @fallback keeps its own inline display when shown`, () => {
+        const scope = scopeOf();
+        const host = mount(
+          render(`<div @error="err"><i>ok</i>${fallback}</div>`, scope)
+        );
+        const root = () => host.querySelector(selector) as HTMLElement;
+
+        expect(root().style.display).toBe('none');
+        scope.err.set(new Error('later'));
+        expect(root().style.display).toBe('flex');
+        scope.err.set(null);
+        expect(root().style.display).toBe('none');
+      });
+
+      it(`${path}: a ${kind} @fallback keeps its own inline display when its boundary crashed first`, () => {
+        const scope = scopeOf();
+        const host = mount(
+          render(`<div @error="err"><Bad></Bad>${fallback}</div>`, scope)
+        );
+
+        expect((scope.err() as Error | null)?.message).toBe('bad');
+        expect(
+          (host.querySelector(selector) as HTMLElement).style.display
+        ).toBe('flex');
+      });
+    }
+
+    it(`${path}: a @fallback authored hidden still shows on error`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><p @fallback style="display: none">FB</p></div>',
+          scope
+        )
+      );
+      scope.err.set(new Error('later'));
+
+      expect((host.querySelector('p') as HTMLElement).style.display).toBe('');
+    });
+
+    it(`${path}: a shown @fallback follows its live [style] binding`, () => {
+      const layout = sig('display: grid');
+      const scope: Scope = { ...scopeOf(), layout };
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><p @fallback style="display: flex" [style]="layout()">FB</p></div>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('p') as HTMLElement;
+
+      scope.err.set(new Error('later'));
+      expect(fallback().style.display).toBe('grid');
+      layout.set('display: inline-grid');
+      expect(fallback().style.display).toBe('inline-grid');
+      scope.err.set(null);
+      expect(fallback().style.display).toBe('none');
+    });
+
+    it(`${path}: a component root authored hidden, with a [style] binding, shows on error`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><NoneRoot @fallback><b>FB</b></NoneRoot></div>',
+          scope
+        )
+      );
+      const root = () => host.querySelector('section') as HTMLElement;
+
+      expect(root().style.display).toBe('none');
+      scope.err.set(new Error('later'));
+      expect(root().style.display).not.toBe('none');
+      expect(root().style.color).toBe('red');
+      noneTone.set('color: blue');
+      expect(root().style.display).not.toBe('none');
+      expect(root().style.color).toBe('blue');
+      noneTone.set('color: red');
+    });
+
+    it(`${path}: a component root shows its authored display once its binding stops setting one`, () => {
+      rootLayout.set('display: grid');
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><LayoutRoot @fallback></LayoutRoot></div>',
+          scope
+        )
+      );
+      const root = () => host.querySelector('p') as HTMLElement;
+
+      rootLayout.set('color: blue');
+      scope.err.set(new Error('later'));
+      expect(root().style.display).toBe('flex');
+      rootLayout.set('color: red');
+      expect(root().style.display).toBe('flex');
+    });
+
+    it(`${path}: a @fallback keeps its authored display beside a [style] binding that sets other properties`, () => {
+      const scope: Scope = { ...scopeOf(), layout: sig('color: red') };
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><p @fallback style="display: flex" [style]="layout()">FB</p></div>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('p') as HTMLElement;
+
+      scope.err.set(new Error('later'));
+      expect(fallback().style.display).toBe('flex');
+      expect(fallback().style.color).toBe('red');
+      scope.layout.set('color: blue');
+      expect(fallback().style.display).toBe('flex');
+    });
+
+    for (const [kind, fallback, selector] of [
+      [
+        'plain element',
+        '<p @fallback style="display: flex !important">FB</p>',
+        'p',
+      ],
+      [
+        'component root',
+        '<ImportantRoot @fallback><b>FB</b></ImportantRoot>',
+        'section',
+      ],
+    ] as const)
+      it(`${path}: a ${kind} @fallback keeps the priority of its inline display`, () => {
+        const scope = scopeOf();
+        const host = mount(
+          render(`<div @error="err"><i>ok</i>${fallback}</div>`, scope)
+        );
+        const style = () => (host.querySelector(selector) as HTMLElement).style;
+
+        scope.err.set(new Error('later'));
+        expect(style().display).toBe('flex');
+        expect(style().getPropertyPriority('display')).toBe('important');
+      });
+
+    it(`${path}: a fragment from another document as @fallback is hidden and shown`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><FrameFallback @fallback></FrameFallback></div>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('p') as HTMLElement;
+
+      expect(fallback().style.display).toBe('none');
+      scope.err.set(new Error('later'));
+      expect(fallback().style.display).toBe('');
+      expect(host.querySelector('i')).toBeNull();
+      scope.err.set(null);
+      expect(fallback().style.display).toBe('none');
+    });
+
+    it(`${path}: a component tag as @fallback with @if is hidden, and shown on error`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><Card @if="on()" @fallback><b>FB</b></Card></div>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('article') as HTMLElement;
+
+      expect(fallback().style.display).toBe('none');
+      scope.err.set(new Error('later'));
+      expect(strip(host)).toBe('<div><article><b>FB</b></article></div>');
+    });
+
+    for (const [kind, toggles] of [
+      ['shown later', [true]],
+      ['removed and shown again', [false, true]],
+    ] as const)
+      it(`${path}: a component tag as @fallback with @if ${kind} is hidden, and shown on error`, () => {
+        const scope: Scope = {
+          ...scopeOf(),
+          on: sig(!toggles.length || toggles[0] !== true),
+        };
+        const host = mount(
+          render(
+            '<div @error="err"><i>ok</i><Card @if="on()" @fallback><b>FB</b></Card></div>',
+            scope
+          )
+        );
+        for (const on of toggles) scope.on.set(on);
+        const fallback = () => host.querySelector('article') as HTMLElement;
+
+        expect(fallback().style.display).toBe('none');
+        expect(host.querySelector('i')?.textContent).toBe('ok');
+        scope.err.set(new Error('later'));
+        expect(strip(host)).toBe('<div><article><b>FB</b></article></div>');
+      });
+
+    it(`${path}: a @fallback whose display a binding sets warns`, async () => {
+      const warn = vi.mocked(console.warn);
+      mount(
+        render(
+          '<div @error="err"><i>ok</i><p @fallback [style.display]="d()">F</p></div>',
+          { ...scopeOf(), d: sig('grid') }
+        )
+      );
+      await Promise.resolve();
+
+      expect(warn.mock.calls.flat().join(' ')).toContain(
+        'overrides the boundary'
+      );
+    });
+
+    it(`${path}: a component tag as @fallback is hidden, and shown when the boundary takes an error`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<div @error="err"><i>ok</i><Card @fallback><b>FB</b></Card></div>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('article') as HTMLElement;
+
+      expect(fallback().style.display).toBe('none');
+      scope.err.set(new Error('later'));
+      expect(strip(host)).toBe('<div><article><b>FB</b></article></div>');
+      scope.err.set(null);
+      expect(fallback().style.display).toBe('none');
+      expect(host.querySelector('i')?.textContent).toBe('ok');
+    });
+
+    for (const [inner, recorded] of [
+      ['<Bad></Bad>', ['boom']],
+      ['<i>ok</i>', []],
+    ] as const)
+      it(`${path} (static): a branch crash in the fallback of a ${recorded.length ? 'shown' : 'hidden'} nested boundary inside an active one is ${recorded.length ? '' : 'not '}recorded`, () => {
+        ssr();
+        const scope: Scope = { ...scopeOf(), inner: sig(null) };
+        mount(
+          render(
+            `<main @error="outer"><div @error="inner">${inner}<p @fallback><span @if="on()"><Boom></Boom></span></p></div><Bad></Bad><p @fallback>OUTER</p></main>`,
+            scope
+          )
+        );
+
+        expect((scope.outer() as Error | null)?.message).toBe('bad');
+        expect(recordedTags()).toEqual(recorded);
+      });
+
+    it(`${path}: a component in a branch as @fallback whose root is a boundary is hidden, shown and hidden again`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<main @error="err"><i>OK</i><BoundaryCard @if="on()" @fallback></BoundaryCard></main>',
+          scope
+        )
+      );
+      const fallback = () => host.querySelector('article') as HTMLElement;
+
+      expect(fallback().style.display).toBe('none');
+      expect(host.querySelector('i')?.textContent).toBe('OK');
+      scope.err.set(new Error('later'));
+      expect(fallback().style.display).not.toBe('none');
+      expect(host.querySelector('b')?.textContent).toBe('FB');
+      expect(host.querySelector('i')).toBeNull();
+      scope.err.set(null);
+      expect(fallback().style.display).toBe('none');
+      expect(host.querySelector('i')?.textContent).toBe('OK');
+    });
+
+    it(`${path}: a component in a branch as @fallback whose root is a boundary shows for a crash in the content`, () => {
+      const scope = scopeOf();
+      const host = mount(
+        render(
+          '<main @error="err"><Boom></Boom><i>OK</i><BoundaryCard @if="on()" @fallback></BoundaryCard></main>',
+          scope
+        )
+      );
+
+      expect((scope.err() as Error | null)?.message).toBe('boom');
+      expect(
+        (host.querySelector('article') as HTMLElement).style.display
+      ).not.toBe('none');
+      expect(host.querySelector('b')?.textContent).toBe('FB');
+    });
+
+    for (const [tag, reason] of [
+      ['IfRoot', 'a root that @if/@for can replace'],
+      ['TextOnly', 'renders no element'],
+      ['TwoRoots', 'renders more than one root'],
+    ] as const)
+      for (const cond of ['', ' @if="on()"'])
+        it(`${path}: a <${tag}${cond} @fallback> whose root cannot be hidden warns`, () => {
+          const warn = vi.mocked(console.warn);
+          mount(
+            render(
+              `<div @error="err"><i>ok</i><${tag}${cond} @fallback></${tag}></div>`,
+              scopeOf()
+            )
+          );
+
+          expect(warn.mock.calls.flat().join(' ')).toContain(reason);
+        });
+
+    it(`${path}: a <Card @fallback> does not warn`, () => {
+      const warn = vi.mocked(console.warn);
+      mount(
+        render(
+          '<div @error="err"><i>ok</i><Card @fallback><b>FB</b></Card></div>',
+          scopeOf()
+        )
+      );
+
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('@fallback>');
+    });
 
     it(`${path}: a boundary in a component's own template hands its fallback crash out`, () => {
       const scope = scopeOf();
@@ -1946,6 +2482,174 @@ describe("a crash in a boundary's own hidden fallback (BUG-136)", () => {
   }
 });
 
+describe('a boundary in slot content, with a slot receiver in its content', () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
+    collectUnhandledSSRRenderCrashes();
+  });
+
+  const receivers = [
+    ['a slot', '<Card><Boom></Boom></Card>'],
+    ['renderChildren', '<Forward><Boom></Boom></Forward>'],
+    ["a slot in a component's own template", '<CardInside></CardInside>'],
+  ] as const;
+  const inFallback = [
+    ["a slot in a component's own template", '<CardInside></CardInside>'],
+    [
+      "a portal in a branch of a component's own template",
+      '<PortalBranch></PortalBranch>',
+    ],
+    [
+      "a component-owned boundary's fallback in a component's own template",
+      '<InnerInside></InnerInside>',
+    ],
+    [
+      "a component-owned boundary's slot in a component's own template",
+      '<ShfInside></ShfInside>',
+    ],
+    [
+      "an <ErrorBoundary> in a component's own template",
+      '<EbInside></EbInside>',
+    ],
+  ] as const;
+  const deepFallbacks = [
+    [
+      'an <ErrorBoundary>',
+      '<ErrorBoundary><i>ok</i><div slot="fallback"><Boom></Boom></div></ErrorBoundary>',
+    ],
+    ['a component-owned boundary', '<Shf><Boom></Boom></Shf>'],
+    ['a component-owned boundary in its template', '<InnerOwned></InnerOwned>'],
+  ] as const;
+  const ownedFallbacks = [
+    ['a component-owned boundary', '<Shf2></Shf2>'],
+    [
+      'an <ErrorBoundary>',
+      '<ErrorBoundary><i>ok</i><div slot="fallback"><EbInside></EbInside></div></ErrorBoundary>',
+    ],
+  ] as const;
+
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
+    for (const static_ of [false, true]) {
+      const mode = static_ ? ' (static)' : '';
+      for (const [kind, receiver] of receivers)
+        it(`${path}${mode}: ${kind} crash goes to the boundary in slot content, not the enclosing one`, () => {
+          if (static_)
+            (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+          const scope: Scope = { err: sig(null), n: sig(null) };
+          const host = mount(
+            render(
+              `<div @error="err"><Layout><div @error="n">${receiver}<p @fallback>N</p></div></Layout><p @fallback>E</p></div>`,
+              scope
+            )
+          );
+
+          expect((scope.n() as Error | null)?.message).toBe('boom');
+          expect(scope.err()).toBeNull();
+          expect(strip(host)).toContain('<p>N</p>');
+          if (static_) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+        });
+
+      for (const [kind, receiver] of inFallback)
+        it(`${path}${mode}: ${kind} crash in that boundary's hidden fallback goes out`, () => {
+          if (static_)
+            (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+          const scope: Scope = { err: sig(null), n: sig(null) };
+          mount(
+            render(
+              `<div @error="err"><Layout><div @error="n"><i>nok</i><div @fallback>${receiver}</div></div></Layout><p @fallback>E</p></div>`,
+              scope
+            )
+          );
+
+          expect(scope.n()).toBeNull();
+          expect((scope.err() as Error | null)?.message).toBe('boom');
+        });
+
+      for (const [kind, owner] of ownedFallbacks)
+        it(`${path}${mode}: a crash in a boundary inside ${kind}'s hidden fallback, in slot content, goes out`, () => {
+          if (static_)
+            (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+          const scope: Scope = { err: sig(null) };
+          const host = mount(
+            render(
+              `<div @error="err"><Layout>${owner}</Layout><p @fallback>E</p></div>`,
+              scope
+            )
+          );
+
+          expect((scope.err() as Error | null)?.message).toBe('boom');
+          expect(strip(host)).toBe('<div><p>E</p></div>');
+        });
+
+      for (const [kind, inner] of deepFallbacks)
+        it(`${path}${mode}: a crash in ${kind} two fallbacks deep in a boundary in slot content goes out`, () => {
+          if (static_)
+            (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+          const scope: Scope = { err: sig(null), n: sig(null), b: sig(null) };
+          mount(
+            render(
+              `<div @error="err"><Layout><div @error="n"><i>nok</i><div @fallback><div @error="b"><i>bok</i><div @fallback>${inner}</div></div></div></div></Layout><p @fallback>E</p></div>`,
+              scope
+            )
+          );
+
+          expect(scope.n()).toBeNull();
+          expect(scope.b()).toBeNull();
+          expect((scope.err() as Error | null)?.message).toBe('boom');
+        });
+
+      it(`${path}${mode}: an <ErrorBoundary> in slot content hides the @for items that crashed`, () => {
+        if (static_)
+          (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+        const scope: Scope = { err: sig(null), xs: sig([1, 2]) };
+        const host = mount(
+          render(
+            '<div @error="err"><Layout><ErrorBoundary><div @for="x of xs()"><Card><Boom></Boom></Card></div><div slot="fallback">EF</div></ErrorBoundary></Layout><p @fallback>E</p></div>',
+            scope
+          )
+        );
+
+        expect(scope.err()).toBeNull();
+        expect(strip(host)).not.toContain('<boom>');
+        expect(strip(host)).toContain('EF');
+        if (static_) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      });
+
+      it(`${path}${mode}: a slot in an <ErrorBoundary>'s fallback, in a boundary in slot content, goes to that boundary`, () => {
+        if (static_)
+          (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+        const scope: Scope = { err: sig(null), n: sig(null) };
+        mount(
+          render(
+            '<div @error="err"><Layout><div @error="n"><ErrorBoundary><i>ok</i><div slot="fallback"><Card><BoomInside></BoomInside></Card></div></ErrorBoundary><p @fallback>N</p></div></Layout><p @fallback>E</p></div>',
+            scope
+          )
+        );
+
+        expect((scope.n() as Error | null)?.message).toBe('boom');
+        expect(scope.err()).toBeNull();
+      });
+
+      it(`${path}${mode}: a slot in that boundary's shown fallback renders`, () => {
+        if (static_)
+          (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+        sideCalls = 0;
+        const scope: Scope = { err: sig(null), n: sig(null) };
+        const host = mount(
+          render(
+            '<div @error="err"><Layout><div @error="n"><Bad></Bad><div @fallback><SideInside></SideInside></div></div></Layout><p @fallback>E</p></div>',
+            scope
+          )
+        );
+
+        expect((scope.n() as Error | null)?.message).toBe('bad');
+        expect(sideCalls).toBe(1);
+        expect(strip(host)).toContain('<i>side</i>');
+        if (static_) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      });
+    }
+});
+
 describe('the log for a fallback crash no boundary takes (dev and JIT)', () => {
   for (const [path, render] of [
     ['dev', parity.renderDev],
@@ -1994,4 +2698,435 @@ describe('the log for a fallback crash no boundary takes (dev and JIT)', () => {
       error.mockRestore();
     });
   }
+});
+
+describe('a boundary in slot content takes a crash a nested boundary passes out (BUG-219)', () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
+    collectUnhandledSSRRenderCrashes();
+  });
+
+  const nested = [
+    ['a component-owned boundary', '<Shf><Boom></Boom></Shf>'],
+    [
+      'an <ErrorBoundary>',
+      '<ErrorBoundary><i>ebok</i><div slot="fallback"><Boom></Boom></div></ErrorBoundary>',
+    ],
+  ] as const;
+  const receivers = [
+    ['a slot', 'Layout'],
+    ['renderChildren', 'Forward'],
+    ['a slot in an <article>', 'Card'],
+  ] as const;
+  const outerFrames = [
+    ['no outer frame', (t: string) => t],
+    ["a component-owned boundary's fallback", (t: string) => `<Shf>${t}</Shf>`],
+    [
+      'a component @fallback',
+      (t: string) =>
+        `<div @error="top"><i>t</i><Card @fallback>${t}</Card></div>`,
+    ],
+  ] as const;
+  const scopeOf = () => ({
+    err: sig(null),
+    n: sig(null),
+    top: sig(null),
+  });
+
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
+    for (const [outerKind, wrap] of outerFrames)
+      for (const [receiverKind, R] of receivers)
+        for (const [kind, inner] of nested)
+          for (const ssr of [false, true])
+            it(`${path}${ssr ? ' (static)' : ''}: ${kind} in ${receiverKind}, inside ${outerKind}`, () => {
+              if (ssr)
+                (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+              const scope = scopeOf();
+              mount(
+                render(
+                  wrap(
+                    `<div @error="err"><${R}><div @error="n">${inner}<p @fallback>N</p></div></${R}><p @fallback>E</p></div>`
+                  ),
+                  scope
+                )
+              );
+
+              expect((scope.n() as Error | null)?.message).toBe('boom');
+              expect(scope.err()).toBeNull();
+              if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+            });
+});
+
+describe('an <ErrorBoundary> in a slot, with a nested fallback crash in a branch', () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
+    collectUnhandledSSRRenderCrashes();
+  });
+
+  // A static render on dev and JIT drops it: BUG-220.
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
+    for (const ssr of path === 'build' ? [false, true] : [false])
+      it(`${path}${ssr ? ' (static)' : ''}: the <ErrorBoundary> takes it, not the receiver's boundary`, () => {
+        if (ssr) (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+        let taken: unknown = null;
+        const scope = {
+          n: sig(null),
+          yes: sig(true),
+          ebh: sig((e: unknown) => (taken = e)),
+        };
+        mount(
+          render(
+            '<Guard><ErrorBoundary onError="ebh()"><section @if="yes()"><div @error="n"><i>ok</i><div @fallback><Card><Boom></Boom></Card></div></div></section><div slot="fallback">EF</div></ErrorBoundary></Guard>',
+            scope
+          )
+        );
+
+        expect((taken as Error | null)?.message).toBe('boom');
+        if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      });
+});
+
+describe('crashes the review of bdde450c2 found', () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
+    collectUnhandledSSRRenderCrashes();
+    portalErr.set(null);
+    document.getElementById('portal-target')?.remove();
+  });
+
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const) {
+    it(`${path} (static): a crash portaled out of a boundary that already shows an error is recorded`, () => {
+      (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+      mount(
+        render(
+          '<div @error="portalErr"><PortalSetsError><div @if="yes()"><Boom></Boom></div></PortalSetsError><p @fallback>Outer fallback</p></div>',
+          { portalErr: portalErr as Signal<unknown>, yes: sig(true) }
+        )
+      );
+
+      expect(
+        collectUnhandledSSRRenderCrashes().map(c => c.tag.toLowerCase())
+      ).toEqual(['boom']);
+    });
+
+    for (const ssr of [false, true])
+      it(`${path}${ssr ? ' (static)' : ''}: a crash passing a boundary in a receiver's fallback slot passes the receiver too`, () => {
+        if (ssr) (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+        const scope: Scope = { outer: sig(null), inner: sig(null) };
+        const host = mount(
+          render(
+            '<div @error="outer"><OwnFb><div @error="inner"><i>Inner healthy</i><p @fallback><Boom></Boom></p></div></OwnFb><p @fallback>Outer fallback</p></div>',
+            scope
+          )
+        );
+
+        expect((scope.outer() as Error | null)?.message).toBe('boom');
+        expect(scope.inner()).toBeNull();
+        expect(host.textContent).not.toContain('Inner healthy');
+        if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      });
+  }
+});
+
+describe('a boundary in a branch in fallback-side slot content (review round 8)', () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
+    collectUnhandledSSRRenderCrashes();
+  });
+
+  const frames = [
+    ["a component boundary's fallback slot", (t: string) => `<Shf>${t}</Shf>`],
+    [
+      'a component @fallback',
+      (t: string) =>
+        `<div @error="top"><i>t</i><Card @fallback>${t}</Card></div>`,
+    ],
+  ] as const;
+  const branches = [
+    ['@if', (t: string) => `<section @if="yes()">${t}</section>`],
+    ['@for', (t: string) => `<section @for="x of xs()">${t}</section>`],
+  ] as const;
+
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
+    for (const [frameKind, frame] of frames)
+      for (const [branchKind, branch] of branches)
+        for (const ssr of [false, true])
+          it(`${path}${ssr ? ' (static)' : ''}: ${branchKind} in ${frameKind} — the outer boundary in the slot takes the crash`, () => {
+            if (ssr)
+              (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+            const scope: Scope = {
+              b1: sig(null),
+              b2: sig(null),
+              top: sig(null),
+              yes: sig(true),
+              xs: sig([1]),
+            };
+            const host = mount(
+              render(
+                frame(
+                  `<div @error="b1">${branch('<div @error="b2"><i>ok2</i><div @fallback><Boom></Boom></div></div>')}<p @fallback>F1</p></div>`
+                ),
+                scope
+              )
+            );
+
+            expect((scope.b1() as Error | null)?.message).toBe('boom');
+            expect(scope.b2()).toBeNull();
+            expect(scope.top()).toBeNull();
+            if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+          });
+});
+
+describe('a branch crash while a portal moves a boundary under its own recorded child', () => {
+  for (const [path, render] of paths)
+    for (const active of [false, true])
+      it(`${path}: reaches the boundary above both${active ? ', both showing errors' : ''}`, () => {
+        const scope: Scope = {
+          top: sig(null),
+          outer: sig(null),
+          inner: sig(null),
+          on: sig(false),
+        };
+        mount(
+          render(
+            '<main @error="top"><Forward><div @error="outer"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Forward><p @fallback>Top</p></main>',
+            scope
+          )
+        );
+        const o = document.querySelector('[data-error="outer"]') as Element;
+        const i = o.querySelector('[data-error="inner"]') as Element;
+        if (active) {
+          scope.outer.set(new Error('outer'));
+          scope.inner.set(new Error('inner'));
+        }
+        document.body.append(i);
+        (active ? i : (i.querySelector('p') as Element)).append(o);
+        scope.on.set(true);
+        document.body.append(o);
+
+        expect((scope.top() as Error | null)?.message).toBe('boom');
+        i.remove();
+        o.remove();
+      });
+});
+
+describe('a branch crash while a portal moves a wrapped boundary under its own recorded child', () => {
+  for (const [path, render] of paths)
+    for (const active of [false, true])
+      it(`${path}: reaches the boundary above both${active ? ', both showing errors' : ''}`, () => {
+        const scope: Scope = {
+          top: sig(null),
+          outer: sig(null),
+          inner: sig(null),
+          on: sig(false),
+        };
+        mount(
+          render(
+            '<main @error="top"><Forward><article><div @error="outer"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></article></Forward><p @fallback>Top</p></main>',
+            scope
+          )
+        );
+        const o = document.querySelector('[data-error="outer"]') as Element;
+        const i = o.querySelector('[data-error="inner"]') as Element;
+        if (active) {
+          scope.outer.set(new Error('outer'));
+          scope.inner.set(new Error('inner'));
+        }
+        document.body.append(i);
+        (active ? i : (i.querySelector('p') as Element)).append(o);
+        scope.on.set(true);
+        document.body.append(o);
+
+        expect((scope.top() as Error | null)?.message).toBe('boom');
+        i.remove();
+        o.remove();
+      });
+});
+
+describe('a branch crash while a portal moves a wrapped boundary out of a fallback', () => {
+  for (const [path, render] of paths)
+    it(`${path}: passes the boundary whose fallback held the wrapper`, () => {
+      const scope: Scope = {
+        above: sig(null),
+        top: sig(null),
+        outer: sig(null),
+        inner: sig(null),
+        on: sig(false),
+      };
+      mount(
+        render(
+          '<main @error="above"><section @error="top"><i>healthy</i><aside @fallback><Forward><article><div @error="outer"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></article></Forward></aside></section><p @fallback>Above</p></main>',
+          scope
+        )
+      );
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const i = o.querySelector('[data-error="inner"]') as Element;
+      document.body.append(i);
+      (i.querySelector('p') as Element).append(o);
+      scope.on.set(true);
+
+      expect((scope.above() as Error | null)?.message).toBe('boom');
+      expect(scope.top()).toBeNull();
+      i.remove();
+    });
+});
+
+describe('a branch crash under a slot receiver whose recorded child a portal moved below it', () => {
+  for (const [path, render] of paths)
+    it(`${path}: reaches the receiver the DOM places it in`, () => {
+      middleErr.set(null);
+      const scope: Scope = {
+        top: sig(null),
+        outer: sig(null),
+        inner: sig(null),
+        on: sig(false),
+      };
+      mount(
+        render(
+          '<main @error="top"><Forward><div @error="outer"><MiddleReceiver><div @error="inner"><p @fallback><span @if="on()"><Boom></Boom></span></p></div></MiddleReceiver><p @fallback>outer</p></div></Forward><p @fallback>Top</p></main>',
+          scope
+        )
+      );
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const m = o.querySelector('[data-error="middle"]') as Element;
+      const i = m.querySelector('[data-error="inner"]') as Element;
+      (document.querySelector('main') as Element).append(m);
+      document.body.append(i);
+      i.append(o);
+      scope.on.set(true);
+
+      expect(middleErr()?.message).toBe('boom');
+      expect(scope.top()).toBeNull();
+      i.remove();
+    });
+});
+
+describe('a branch crash under two slot receivers whose recorded child a portal moved below them', () => {
+  for (const [path, render] of paths)
+    it(`${path}: reaches the nearer receiver the DOM places it in`, () => {
+      middleErr.set(null);
+      nearErr.set(null);
+      const scope: Scope = {
+        top: sig(null),
+        outer: sig(null),
+        inner: sig(null),
+        on: sig(false),
+      };
+      mount(
+        render(
+          '<main @error="top"><Forward><div @error="outer"><MiddleReceiver><NearReceiver><div @error="inner"><p @fallback><span @if="on()"><Boom></Boom></span></p></div></NearReceiver></MiddleReceiver><p @fallback>outer</p></div></Forward><p @fallback>Top</p></main>',
+          scope
+        )
+      );
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const m = o.querySelector('[data-error="middle"]') as Element;
+      const n = m.querySelector('[data-error="near"]') as Element;
+      const i = m.querySelector('[data-error="inner"]') as Element;
+      (document.querySelector('main') as Element).append(m);
+      document.body.append(n, i);
+      i.append(o);
+      scope.on.set(true);
+
+      expect(nearErr()?.message).toBe('boom');
+      expect(middleErr()).toBeNull();
+      expect(scope.top()).toBeNull();
+      n.remove();
+      i.remove();
+    });
+});
+
+describe('a branch crash whose receiver leads into a cycle a portal made above it', () => {
+  for (const [path, render] of paths)
+    it(`${path}: stays with the receiver`, () => {
+      receiverAErr.set(null);
+      const scope: Scope = {
+        top: sig(null),
+        b: sig(null),
+        c: sig(null),
+        d: sig(null),
+        on: sig(false),
+      };
+      mount(
+        render(
+          '<main @error="top"><Forward><ReceiverA><div @error="b"><Forward><div @error="c"><Forward><div @error="d"><p @fallback>D</p></div></Forward><p @fallback>C</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></ReceiverA></Forward><aside>healthy</aside><p @fallback>Top</p></main>',
+          scope
+        )
+      );
+      const [A, B, C, D] = ['a', 'b', 'c', 'd'].map(
+        k => document.querySelector(`[data-error="${k}"]`) as Element
+      );
+      document.body.append(B, C, D);
+      C.append(A);
+      D.append(C);
+      scope.b.set(new Error('inner'));
+      scope.on.set(true);
+
+      expect(receiverAErr()?.message).toBe('boom');
+      expect(scope.top()).toBeNull();
+      D.remove();
+    });
+});
+
+describe('a branch crash while portals move five boundaries into crossing recorded loops', () => {
+  for (const [path, render] of paths)
+    it(`${path}: reaches the boundary above all five`, () => {
+      const scope: Scope = { top: sig(null), on: sig(false) };
+      let tpl = '';
+      for (let k = 5; k > 0; k--) {
+        scope[`b${k}`] = sig(null);
+        const fb =
+          k === 5 ? '<span @if="on()"><Boom></Boom></span>' : String(k);
+        tpl = `<Forward><div @error="b${k}">${tpl}<p @fallback>${fb}</p></div></Forward>`;
+      }
+      mount(
+        render(`<main @error="top">${tpl}<p @fallback>Top</p></main>`, scope)
+      );
+      const [a, b, c, d, e] = [1, 2, 3, 4, 5].map(
+        k => document.querySelector(`[data-error="b${k}"]`) as Element
+      );
+      document.body.append(a, b, c, d, e);
+      for (let k = 1; k <= 5; k++) scope[`b${k}`].set(new Error(`b${k}`));
+      d.append(a);
+      c.append(b);
+      e.append(d);
+      scope.on.set(true);
+
+      expect((scope.top() as Error | null)?.message).toBe('boom');
+      [a, b, c, d, e].forEach(el => el.remove());
+    });
+});
+
+describe('a branch crash while portals move three boundaries into a recorded loop', () => {
+  for (const [path, render] of paths)
+    for (const active of [false, true])
+      it(`${path}: reaches the boundary above all three${active ? ', all showing errors' : ''}`, () => {
+        const scope: Scope = {
+          top: sig(null),
+          outer: sig(null),
+          middle: sig(null),
+          inner: sig(null),
+          on: sig(false),
+        };
+        mount(
+          render(
+            '<main @error="top"><Forward><div @error="outer"><Forward><div @error="middle"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback>middle</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Forward><p @fallback>Top</p></main>',
+            scope
+          )
+        );
+        const o = document.querySelector('[data-error="outer"]') as Element;
+        const m = o.querySelector('[data-error="middle"]') as Element;
+        const i = m.querySelector('[data-error="inner"]') as Element;
+        document.body.append(m, i);
+        scope.middle.set(new Error('middle'));
+        if (active) {
+          scope.outer.set(new Error('outer'));
+          scope.inner.set(new Error('inner'));
+        }
+        (active ? i : (i.querySelector('p') as Element)).append(o);
+        scope.on.set(true);
+
+        expect((scope.top() as Error | null)?.message).toBe('boom');
+        i.remove();
+        m.remove();
+      });
 });

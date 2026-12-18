@@ -118,6 +118,7 @@ export function resetSSRRenderCrashes(): void {
   crashRegistry().clear();
   const g = pithyGlobals();
   g.__pithyAttributedCrashes = [];
+  g.__pithyCoveredCrashes = [];
   g.__pithyRenderDepth = 0;
 }
 
@@ -157,10 +158,17 @@ function takeAttributedCrash(el: Element): AttributedCrash | undefined {
  *
  * A crash in a branch, slot or component built detached is attributed to its
  * boundary instead (`deferCrash`); whatever is still attributed here is
- * recorded.
+ * recorded. A repeat failure the boundary that took the first one still shows
+ * (`settleFailure`) is settled here if no render ended since.
  */
 /** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"collectUnhandledSSRRenderCrashes","stability":"stable","signature":"() => SSRRenderCrash[]"} */
 export function collectUnhandledSSRRenderCrashes(): SSRRenderCrash[] {
+  settleRepeatFailures();
+  const g = pithyGlobals();
+  for (const { el, tag, error, ops } of (g.__pithyCoveredCrashes ??
+    []) as RepeatFailure[])
+    if (!ops.hidden(el)) recordSSRRenderCrash(el, tag, error);
+  g.__pithyCoveredCrashes = [];
   resolveAttributedCrashes('collect');
   const registry = crashRegistry();
   const unhandled = [...registry.values()];
@@ -204,6 +212,112 @@ export interface Attribution {
   onCaptured?: () => void;
 }
 
+interface RepeatFailure {
+  el: Element;
+  tag: string;
+  error: Error;
+  boundary: BoundaryInfo;
+  attribution: Attribution;
+  ops: CrashOps;
+}
+
+// A repeat failure is part of the crash its boundary shows only if that
+// boundary hides it once placed (a projected slot); one left visible (moved by
+// a portal) escalates past it, as any other failure there would.
+/** A component that rendered after failing again drops the failure held for it. */
+/** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"dropRepeatFailure","stability":"internal","signature":"(el: Element) => void"} */
+export function dropRepeatFailure(el: Element): void {
+  const g = pithyGlobals();
+  const list = g.__pithyCoveredCrashes as RepeatFailure[] | undefined;
+  if (list?.length) g.__pithyCoveredCrashes = list.filter(f => f.el !== el);
+}
+
+// `scope`: a static render's component pass, before its text is bound; only
+// failures whose boundary, or one it escalates to, it built are settled there.
+// Each entry leaves the list only on its turn, so a component that a delivery
+// makes render again can still drop its own, and a delivery that moves another
+// into scope, or makes another fail, settles it here. A delivery can hold its
+// failure again; one held again at a boundary it already started from, whose
+// chain of parents is unchanged (a portal cycle), waits for a later pass. A
+// failure is told apart by its attribution, which a hold carries and each bind
+// creates.
+function settleRepeatFailures(scope?: ParentNode): void {
+  const g = pithyGlobals();
+  const started = new Map<Attribution, Map<BoundaryInfo, BoundaryInfo[]>>();
+  const due = (f: RepeatFailure) => {
+    const chain = started.get(f.attribution)?.get(f.boundary);
+    if (!chain) return true;
+    const now = parentsOf(f);
+    return now.length !== chain.length || now.some((b, i) => b !== chain[i]);
+  };
+  for (;;) {
+    const list = (g.__pithyCoveredCrashes ?? []) as RepeatFailure[];
+    const at = list.findIndex(
+      f => due(f) && !blockedByCycle(f) && (!scope || builtIn(scope, f))
+    );
+    if (at < 0) return;
+    const [failure] = list.splice(at, 1);
+    const { el, tag, error, boundary, attribution, ops } = failure;
+    const from = started.get(attribution) ?? new Map();
+    started.set(attribution, from.set(boundary, parentsOf(failure)));
+    try {
+      if (ops.hidden(el)) continue;
+      if (!ops.settle(el, tag, error, ops.parent(boundary), attribution))
+        if (attribution.message) console.error(attribution.message, error);
+    } catch (err) {
+      if (isSSRMode()) recordSSRRenderCrash(el, tag, error);
+      console.error('❌ Resolving a component crash failed:', err);
+    }
+  }
+}
+
+function parentsOf(failure: RepeatFailure): BoundaryInfo[] {
+  const chain: BoundaryInfo[] = [];
+  for (
+    let b = failure.ops.parent(failure.boundary);
+    b && b !== failure.boundary && !chain.includes(b);
+    b = failure.ops.parent(b)
+  )
+    chain.push(b);
+  return chain;
+}
+
+// The boundaries delivery would pass over, fallbacks the retry sits in and
+// active ones, can loop through a portal; settling then never ends.
+function blockedByCycle({ el, boundary, ops }: RepeatFailure): boolean {
+  const seen = new Set<BoundaryInfo>();
+  for (
+    let b = ops.parent(boundary);
+    b && (ops.ownFallback(b, el) || showsError(b));
+    b = ops.parent(b)
+  ) {
+    if (seen.has(b)) return true;
+    seen.add(b);
+  }
+  return false;
+}
+
+// A portal can briefly put a boundary inside its own recorded child.
+function builtIn(scope: ParentNode, failure: RepeatFailure): boolean {
+  const seen = new Set<BoundaryInfo>();
+  for (
+    let b: BoundaryInfo | null = failure.boundary;
+    b && !seen.has(b);
+    b = failure.ops.parent(b)
+  ) {
+    seen.add(b);
+    if (scope.contains(b.element)) return true;
+  }
+  return false;
+}
+
+interface Taken {
+  boundary: BoundaryInfo;
+  error: unknown;
+  render: number;
+}
+const takenBy = new WeakMap<Element, Taken>();
+
 function settleFailure(
   el: Element,
   tag: string,
@@ -221,9 +335,39 @@ function settleFailure(
     )
       return true;
   }
+  // A component bound again after its slot is projected can fail again in the
+  // same render. Whether the boundary that took its first failure hides it is
+  // known only once it is placed, so it is settled when the render ends.
+  const taken = takenBy.get(el);
+  if (
+    boundary &&
+    taken?.boundary === boundary &&
+    taken.render !== 0 &&
+    taken.render === currentRender() &&
+    untrack(() => boundary.errorSignal()) === taken.error &&
+    (!boundary.element.contains(el) || isInHiddenContent(el))
+  ) {
+    if (isSSRMode()) clearSSRRenderCrash(el);
+    (pithyGlobals().__pithyCoveredCrashes ??= []).push({
+      el,
+      tag,
+      error,
+      boundary,
+      attribution,
+      ops,
+    } satisfies RepeatFailure);
+    return true;
+  }
   // A boundary in scope is not a boundary that accepted: an already-active one
   // with no free ancestor rejects, and that is as unhandled as having none.
+  const free = !!boundary && !showsError(boundary);
   const accepted = boundary ? setBoundaryError(boundary, error) : false;
+  if (accepted && free)
+    takenBy.set(el, {
+      boundary: boundary as BoundaryInfo,
+      error,
+      render: currentRender(),
+    });
 
   if (isSSRMode()) {
     if (accepted || isInHiddenContent(el)) clearSSRRenderCrash(el);
@@ -328,6 +472,7 @@ export function withinRender<T>(fn: () => T): T {
     renderDepth(-1);
     // Never throws, so a failed render keeps its own error. Its caller disposes
     // what it bound, boundaries included, so its own crashes are only reported.
+    if (renderDepth() === 0) settleRepeatFailures();
     if (failed && renderDepth() === 0) reportCrashesOf(render);
     else resolveAttributedCrashes();
   }
@@ -343,6 +488,19 @@ function branchFailures(): WeakSet<Element> {
 export function logFailure(el: Element, log: () => void): void {
   if (inBranch()) branchFailures().add(el);
   log();
+}
+
+/** Marks `el` when a boundary took its failure while its branch was built. */
+/** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"markAcceptedInBranch","stability":"internal","signature":"(el: Element) => void"} */
+export function markAcceptedInBranch(el: Element): void {
+  if (inBranch())
+    (pithyGlobals().__pithyBranchAccepted ??= new WeakSet()).add(el);
+}
+
+/** Whether a boundary took `el`'s failure while its branch was built; only the pass over projected content skips it (BUG-214). */
+/** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"acceptedInBranch","stability":"internal","signature":"(el: Element) => boolean"} */
+export function acceptedInBranch(el: Element): boolean {
+  return !!pithyGlobals().__pithyBranchAccepted?.has(el);
 }
 
 /** Whether `el` failed while its branch was built; the pass that binds the inserted branch would retry it (BUG-161). */
@@ -426,6 +584,8 @@ export function resolveAttributedCrashes(
   mode: 'render' | 'task' | 'collect' = 'render',
   scope?: ParentNode
 ): void {
+  if (scope && mode === 'render' && renderDepth() > 0 && isSSRMode())
+    settleRepeatFailures(scope);
   const list = heldCrashes();
   if (!list?.length) return;
   const midRender = mode === 'render' && renderDepth() > 0;
@@ -487,6 +647,7 @@ export function resolveAttributedCrashes(
       reportResolveFailure(group, err);
     }
   }
+  if (midRender && groups.size) settleRepeatFailures(scope);
 }
 
 function reportResolveFailure(crashes: AttributedCrash[], err: unknown): void {
@@ -545,7 +706,7 @@ function resolveGroup(
     if (!outer && !run.final && !boundary.element.isConnected) hold(crash);
     else if (partOfShown(crash, outsideOwnFallback(crash, outer)))
       logCrash(crash);
-    else deliver(crash, outer, run);
+    else deliver(crash, outer, run, showsError(boundary));
   }
 }
 
@@ -592,15 +753,18 @@ function showsError(boundary: BoundaryInfo): boolean {
 function deliver(
   crash: AttributedCrash,
   from: BoundaryInfo | null,
-  run: Run
+  run: Run,
+  shownFallback = false
 ): void {
   const { handled, final } = run;
+  let shownContent = false;
   for (let at = from; at; at = crash.ops.parent(at)) {
     if (crash.ops.ownFallback(at, crash.el)) {
       if (!final && !at.element.isConnected && !crash.ops.parent(at)) {
         hold(crash);
         return;
       }
+      shownFallback ||= showsError(at);
       settleContent(at, run);
       continue;
     }
@@ -608,7 +772,13 @@ function deliver(
       logCrash(crash);
       return;
     }
-    if (showsError(at)) continue;
+    if (showsError(at)) {
+      // Portaled out of `at`, it stays visible beside the fallback.
+      shownContent ||=
+        !shownFallback &&
+        (!crash.el.isConnected || at.element.contains(crash.el));
+      continue;
+    }
     let accepted = false;
     try {
       accepted = crash.ops.settle(crash.el, crash.tag, crash.error, at);
@@ -625,7 +795,9 @@ function deliver(
     } else logCrash(crash);
     return;
   }
-  unhandled(crash);
+  // No boundary was free, but one showing an error hides the content it is in.
+  if (shownContent) logCrash(crash);
+  else unhandled(crash);
 }
 
 /**
@@ -635,7 +807,9 @@ function deliver(
  */
 /** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"resolveBeforeFallback","stability":"internal","signature":"(el: Element) => void"} */
 export function resolveBeforeFallback(el: Element): void {
-  if (!isSSRMode() || !heldCrashes()?.length) return;
+  if (!isSSRMode()) return;
+  if (!heldCrashes()?.length && !pithyGlobals().__pithyCoveredCrashes?.length)
+    return;
   const owner = el.closest('[data-fallback]')?.closest('[data-error]');
   if (owner) resolveAttributedCrashes('render', owner);
 }

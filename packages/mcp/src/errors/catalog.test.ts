@@ -61,7 +61,7 @@ describe('explainError', () => {
     });
     if (r.found) {
       expect(r.citations).toEqual([
-        { file: 'packages/vitePlugins/src/babelPlugin/babelPlugin.ts' },
+        { file: 'packages/template-transform/src/babelPlugin/babelPlugin.ts' },
       ]);
     }
   });

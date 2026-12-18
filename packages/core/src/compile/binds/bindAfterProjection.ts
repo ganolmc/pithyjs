@@ -13,7 +13,7 @@ export function bindAfterProjection(
   disposers: (() => void)[]
 ): void {
   // components — materialize custom tags, including those in projected content
-  bindComponentTags(fragment, context, disposers);
+  bindComponentTags(fragment, context, disposers, true);
   resolveAttributedCrashes('render', fragment);
   bindAfterComponents(fragment, context, disposers);
 }

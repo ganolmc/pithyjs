@@ -290,9 +290,12 @@ The `@for` directive provides keyed, reactive list rendering with:
 | forgetCrash | ssr-crashes | `(el: Element) => void` | internal | - |
 | collectUnhandledSSRRenderCrashes | ssr-crashes | `() => SSRRenderCrash[]` | stable | - |
 | reportComponentFailure | ssr-crashes | `(el: Element, tag: string, error: Error, boundary: BoundaryInfo | null, attribution?: Attribution) => boolean` | internal | - |
+| dropRepeatFailure | ssr-crashes | `(el: Element) => void` | internal | - |
 | hasCrashed | ssr-crashes | `(el: Element) => boolean` | internal | - |
 | withinRender | ssr-crashes | `<T>(fn: () => T) => T` | internal | - |
 | logFailure | ssr-crashes | `(el: Element, log: () => void) => void` | internal | - |
+| markAcceptedInBranch | ssr-crashes | `(el: Element) => void` | internal | - |
+| acceptedInBranch | ssr-crashes | `(el: Element) => boolean` | internal | - |
 | failedInBranch | ssr-crashes | `(el: Element) => boolean` | internal | - |
 | deferCrash | ssr-crashes | `(el: Element, tag: string, error: Error, attribution?: Attribution) => boolean` | internal | - |
 | resolveAttributedCrashes | ssr-crashes | `(mode?: 'render' | 'task' | 'collect', scope?: ParentNode) => void` | internal | - |
@@ -309,12 +312,14 @@ The `@for` directive provides keyed, reactive list rendering with:
 | onDestroy | onDestroy | `(fn: () => void) => void` | stable | - |
 | bindBoundAttributes | attributes | `(root: Element | DocumentFragment, context: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
 | styleWriter | attributes | `(el: Element) => (text: string) => void` | internal | - |
+| baseStyleProp | attributes | `(el: Element, prop: string) => readonly [string, string]` | internal | - |
+| setBaseStyleProp | attributes | `(el: Element, prop: string, value: string | null, priority?: string) => void` | internal | - |
 | setStyleProp | attributes | `(el: Element, prop: string, value: string | null, priority?: string) => void` | internal | - |
 | UNCOMPILED | attributes | `Error` | internal | - |
 | writeBound | attributes | `(el: Element, attr: string, expr: string, writeStyle: ((text: string) => void) | null, read: () => unknown) => void` | internal | - |
 | bindClassDirectives | classes | `(root: Element | DocumentFragment, ctx: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
 | applyClassGroup | classes | `(el: Element, result: unknown, owned: Set<string>) => void` | internal | - |
-| bindComponentTags | components | `(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
+| bindComponentTags | components | `(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[], projected?: boolean) => void` | stable | - |
 | bindDefaultTwoWay | two-way-binding | `(fragment: Element | DocumentFragment, context: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
 | bindEventHandlers | events | `(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
 | bindStyleProperties | styles | `(el: Element, ctx: Record<string, unknown>, disposers: (() => void)[]) => void` | internal | Binds `[style.prop]="expr"`, which the parser emits as `data-style-prop`, through the same `applyStyle` a build uses. Only names the element declared are bound; an author's own `data-style-*` attribute is left alone. |
@@ -436,9 +441,12 @@ pnpm test -- --watch    # Watch mode
 | forgetCrash | - | - | - | Missing unit, integration, e2e |
 | collectUnhandledSSRRenderCrashes | - | - | - | Missing unit, integration, e2e |
 | reportComponentFailure | - | - | - | Missing unit, integration, e2e |
+| dropRepeatFailure | - | - | - | Missing unit, integration, e2e |
 | hasCrashed | - | - | - | Missing unit, integration, e2e |
 | withinRender | - | - | - | Missing unit, integration, e2e |
 | logFailure | - | - | - | Missing unit, integration, e2e |
+| markAcceptedInBranch | - | - | - | Missing unit, integration, e2e |
+| acceptedInBranch | - | - | - | Missing unit, integration, e2e |
 | failedInBranch | - | - | - | Missing unit, integration, e2e |
 | deferCrash | - | - | - | Missing unit, integration, e2e |
 | resolveAttributedCrashes | - | - | - | Missing unit, integration, e2e |
@@ -455,6 +463,8 @@ pnpm test -- --watch    # Watch mode
 | onDestroy | ✓ | - | - | Missing integration, e2e |
 | bindBoundAttributes | - | - | - | Missing unit, integration, e2e |
 | styleWriter | - | - | - | Missing unit, integration, e2e |
+| baseStyleProp | - | - | - | Missing unit, integration, e2e |
+| setBaseStyleProp | - | - | - | Missing unit, integration, e2e |
 | setStyleProp | - | - | - | Missing unit, integration, e2e |
 | UNCOMPILED | - | - | - | Missing unit, integration, e2e |
 | writeBound | - | - | - | Missing unit, integration, e2e |

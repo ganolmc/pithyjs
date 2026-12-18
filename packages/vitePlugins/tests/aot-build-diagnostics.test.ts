@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { parseFragment } from 'parse5';
 import { parseTemplate } from '../../compiler/src/parse/parseTemplate';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
 
 // B1 M8–M10: dev warns at render; a build warns at transform time instead.
 describe('AOT: build-time copies of dev authoring warnings (B1 M8–M10)', () => {

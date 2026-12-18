@@ -27,6 +27,9 @@
       "@pithyjs/compiler/*": [
         "packages/compiler/src/*"
       ],
+      "@pithyjs/template-transform": [
+        "packages/template-transform/src/index.ts"
+      ],
       "@pithyjs/codex/reader": [
         "packages/codex/src/reader/index.ts"
       ],

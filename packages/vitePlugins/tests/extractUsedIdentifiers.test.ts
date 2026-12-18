@@ -14,7 +14,7 @@ vi.mock('@babel/traverse', async importOriginal => {
 import {
   extractUsedIdentifiers,
   ComponentScopesMap,
-} from '../src/babelPlugin/extractUsedIdentifiers';
+} from '../../template-transform/src/babelPlugin/extractUsedIdentifiers';
 import { PithyNode } from '../../compiler/src';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────

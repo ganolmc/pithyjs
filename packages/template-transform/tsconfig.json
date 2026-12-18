@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "target": "ESNext",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@pithyjs/compiler": ["../compiler/src/index.ts"],
+      "@pithyjs/compiler/*": ["../compiler/src/*"],
+      "@pithyjs/core": ["../core/src/index.ts"],
+      "@pithyjs/core/*": ["../core/src/*"],
+      "@pithyjs/signals": ["../signals/src/index.ts"],
+      "@pithyjs/signals/*": ["../signals/src/*"],
+      "@pithyjs/shared": ["../shared/src/index.ts"],
+      "@pithyjs/shared/*": ["../shared/src/*"]
+    }
+  },
+  "include": ["src", "tests"]
+}

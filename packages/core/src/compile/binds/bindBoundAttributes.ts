@@ -86,6 +86,52 @@ export function styleWriter(el: Element): (text: string) => void {
   };
 }
 
+/**
+ * One property of the element's own style, beneath every binding: the authored
+ * `style`, which a whole-style binding composes on top of.
+ */
+/** @codexApi {"parent":"pithy.runtime.attributes","name":"baseStyleProp","stability":"internal","signature":"(el: Element, prop: string) => readonly [string, string]"} */
+export function baseStyleProp(
+  el: Element,
+  prop: string
+): readonly [string, string] {
+  const owners = nodeExpando(el).__styleOwners;
+  const style = owners?.strings.length
+    ? declarations(owners.strings[0])
+    : (el as Partial<ElementCSSInlineStyle>).style;
+  return [
+    style?.getPropertyValue(prop) ?? '',
+    style?.getPropertyPriority(prop) ?? '',
+  ];
+}
+
+/** @codexApi {"parent":"pithy.runtime.attributes","name":"setBaseStyleProp","stability":"internal","signature":"(el: Element, prop: string, value: string | null, priority?: string) => void"} */
+export function setBaseStyleProp(
+  el: Element,
+  prop: string,
+  value: string | null,
+  priority = ''
+): void {
+  const owners = nodeExpando(el).__styleOwners;
+  if (owners?.strings.length) {
+    const base = declarations(owners.strings[0]);
+    if (value === null) base.removeProperty(prop);
+    else base.setProperty(prop, value, priority);
+    owners.strings[0] = base.cssText;
+    renderStyle(el, owners);
+    return;
+  }
+  const style = (el as Partial<ElementCSSInlineStyle>).style;
+  if (value === null) style?.removeProperty(prop);
+  else style?.setProperty(prop, value, priority);
+}
+
+function declarations(text: string): CSSStyleDeclaration {
+  const scratch = document.createElement('div');
+  scratch.setAttribute('style', text);
+  return scratch.style;
+}
+
 /** @codexApi {"parent":"pithy.runtime.attributes","name":"setStyleProp","stability":"internal","signature":"(el: Element, prop: string, value: string | null, priority?: string) => void"} */
 export function setStyleProp(
   el: Element,

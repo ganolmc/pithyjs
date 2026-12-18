@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import pithyBabelPlugin from '../src/babelPlugin/babelPlugin';
+import pithyBabelPlugin from '../../template-transform/src/babelPlugin/babelPlugin';
 import {
   readsTemplates,
   transformTypeScriptModule,
-} from '../src/htmlTransform/htmlTransform';
+} from '../../template-transform/src/transform';
 import {
   htmlTransformPlugin,
   pithyPlugin,
@@ -170,6 +170,12 @@ describe('validateTemplate', () => {
       'function dec(v: any) { return v; }\n@dec\nexport class Model {}',
     ],
     ['an accessor', 'export class Model { accessor value = 1; }'],
+    [
+      'a core loader beside an unrelated .html, in syntax Babel rejects',
+      "import data from './data.json' assert { type: 'json' };\n" +
+        "export const load = () => import('@pithyjs/core').then(m => m.loadModule);\n" +
+        'export const markup = (page: { html: string }) => page.html + data;',
+    ],
   ])(
     'skips a module with no template, as the chain does: %s',
     async (_c, code) => {
@@ -191,6 +197,15 @@ describe('validateTemplate', () => {
     const code = `import { html as h } from '@pithyjs/core'; import { Text } from '@pithyjs/ui-kit';\nconst x = h\`<Text title="status" />\`;`;
     const found = await validateTemplate(code, { filename: '/app/page.ts' });
     expect(found.map(f => f.attr)).toEqual(['title']);
+  });
+
+  it('checks a literal call bound through a guarded import of core', async () => {
+    const code =
+      "import { Foo } from './foo';\nexport async function markup() {\n  try {\n    const { html } = await import('@pithyjs/core');\n    return html('<Foo title=\"unknownName\" />', {\n      Foo,\n      __importedIdentifiers: new Set(['Foo']),\n    });\n  } catch {\n    return 'offline';\n  }\n}\n";
+    const found = await validateTemplate(code, { filename: '/app/page.ts' });
+    expect(found.map(f => [f.attr, f.unbound])).toEqual([
+      ['title', ['unknownName']],
+    ]);
   });
 
   it('throws when the module does not parse', async () => {

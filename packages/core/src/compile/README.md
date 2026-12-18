@@ -913,8 +913,24 @@ nodes it outputs with the boundary they were rendered for, and with whether
 they were rendered into its fallback, so a crash in moved fallback content
 still passes that boundary. A branch built in a fallback records the same for
 the slots it renders. A branch shown later inside moved content, and some
-nested portals, are not covered (BUG-195), nor is a portal in a branch of a
-component's own template in a fallback (BUG-196). A root a component
+nested portals, are not covered (BUG-195). A component's render carries
+whether its placeholder sits in a fallback, so a branch its detached template
+builds keeps that. A component tag can be the `@fallback`: the root it renders
+replaces the placeholder as the fallback. Only its first element is: a
+component that renders more than one root, no element, or a root an `@if` or
+`@for` replaces leaves the rest visible, and DEV warns. Wrap such a component
+in an element. The `@fallback`, plain or a component tag, must be a direct
+child of the `@error` element: one nested in another element is found, but
+showing the error hides that element with the content. A fallback's own inline
+`display`, with its `!important`, comes back when it shows, and a `[style]`
+binding on it keeps applying. The DEV warning for a `[style.display]` binding
+that keeps a fallback visible checks once, a microtask after the boundary
+registers, and only if the fallback is in the document then: a template mounted
+later, or a binding that changes after that check, is not warned about. A
+boundary written in slot content takes the crashes of slots rendered in its
+content, before the boundary the outer slot was rendered for; so does a
+component-owned boundary or `<ErrorBoundary>` inside it, when a crash passes
+that inner boundary. A root a component
 mounts during its setup carries no mark, so its crash is recorded. One that is neither in
 place nor hidden waits to the end of the task, then is recorded.
 

@@ -51,6 +51,21 @@ describe('htmlTransformPlugin AOT config', () => {
     expect(result.code).not.toMatch(/\bhtml\s*\(/);
   });
 
+  it('passes strictAot through: a JIT fallback throws', () => {
+    const code = 'const name = 1;\nconst x = html`<div>${name}</div>`;';
+    const lenient = getPlugin();
+    lenient.configResolved(fakeConfig('build'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(() => lenient.transform(code, '/src/a.ts')).not.toThrow();
+    } finally {
+      warn.mockRestore();
+    }
+    const strict = getPlugin({ strictAot: true });
+    strict.configResolved(fakeConfig('build'));
+    expect(() => strict.transform(code, '/src/a.ts')).toThrow(/jit-fallback/);
+  });
+
   it('defaults aot to false on the dev server pithy-ssg marks', () => {
     const plugin = getPlugin();
     plugin.configResolved({

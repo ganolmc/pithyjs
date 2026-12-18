@@ -627,7 +627,7 @@ The `__applyBindings` function connects pre-built DOM fragments (from AOT factor
 import { __applyBindings } from '@pithyjs/core/runtime/applyBindings';
 ```
 
-**Related:** [AOT Codegen README](../../../../packages/vitePlugins/src/aotCodegen/README.md) | [Babel Plugin README](../../../../packages/vitePlugins/src/babelPlugin/README.md) | [Progress Tracker](../../../../docs/ssr/aot/progress-tracker.md)
+**Related:** [AOT Codegen README](../../../../packages/template-transform/src/aotCodegen/README.md) | [Babel Plugin README](../../../../packages/template-transform/src/babelPlugin/README.md) | [Progress Tracker](../../../../docs/ssr/aot/progress-tracker.md)
 
 ### API
 

@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/vite-plugin",
-  "version": "0.2.0-beta.31",
+  "version": "0.2.0-beta.32",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PithyJS/pithyjs.git",
@@ -32,23 +32,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@babel/core": "^7.27.4",
-    "@babel/parser": "^7.27.5",
-    "@babel/traverse": "^7.27.4",
-    "@babel/types": "^7.27.3",
     "@pithyjs/compiler": "workspace:*",
     "@pithyjs/design-system": "workspace:*",
     "@pithyjs/router": "workspace:*",
-    "@pithyjs/shared": "workspace:*",
-    "fast-glob": "^3.3.0",
-    "parse5": "^7.3.0"
+    "@pithyjs/template-transform": "workspace:*",
+    "fast-glob": "^3.3.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.27.4",
+    "@babel/parser": "^7.27.5",
     "@types/babel__core": "^7.20.5",
-    "@types/babel__traverse": "^7.28.0",
-    "happy-dom": "^15.11.7",
-    "vite": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "happy-dom": "^15.11.7",
+    "parse5": "^7.3.0",
+    "vite": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {

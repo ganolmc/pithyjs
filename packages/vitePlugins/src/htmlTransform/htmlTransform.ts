@@ -15,77 +15,11 @@
 */
 
 import type { ESBuildOptions, PluginOption, ResolvedConfig } from 'vite';
-import pithyBabelPlugin, {
-  type PithyBabelPluginOptions,
-} from '../babelPlugin/babelPlugin';
-import type { ComponentScopesMap } from '../babelPlugin/extractUsedIdentifiers';
-import * as babel from '@babel/core';
-
-/**
- * Whether the template transform reads `code` at all: it holds an `html`
- * tagged template, or imports `html` from `@pithyjs/core` (an alias included).
- * Any other module skips Babel, so syntax only esbuild handles still builds.
- *
- * @param code - The module source.
- * @returns `true` when the transform parses it.
- */
-export function readsTemplates(code: string): boolean {
-  return (
-    code.includes('html`') ||
-    /\bhtml\s*(?:!|\s+as\s+[\w.]+)?[\s)]*`/.test(code) ||
-    /import\s*\{[^}]*\bhtml\b[^}]*\}\s*from\s+['"]@pithyjs\/core['"]/.test(code)
-  );
-}
-
-const DECORATOR_DIALECTS: babel.ParserOptions['plugins'][] = [
-  [
-    'typescript',
-    'decorators-legacy',
-    'decoratorAutoAccessors',
-    'explicitResourceManagement',
-  ],
-  [
-    'typescript',
-    ['decorators', {}],
-    'decoratorAutoAccessors',
-    'explicitResourceManagement',
-  ],
-];
-
-const dropTypeOnlyImportEquals = (): babel.PluginObj => ({
-  visitor: {
-    TSImportEqualsDeclaration(path) {
-      if (path.node.importKind === 'type') path.remove();
-    },
-  },
-});
-
-const parsedTo = (err: unknown): number => (err as { pos?: number }).pos ?? -1;
-
-export function transformTypeScriptModule(
-  code: string,
-  options: Omit<babel.TransformOptions, 'parserOpts'>
-): babel.BabelFileResult | null {
-  let parseError: unknown;
-  for (const plugins of DECORATOR_DIALECTS) {
-    try {
-      return babel.transformSync(code, {
-        ...options,
-        plugins: [dropTypeOnlyImportEquals, ...(options.plugins ?? [])],
-        parserOpts: {
-          sourceType: 'module',
-          plugins,
-          createParenthesizedExpressions: true,
-        },
-      });
-    } catch (err) {
-      if ((err as { code?: string }).code !== 'BABEL_PARSE_ERROR') throw err;
-      if (parseError === undefined || parsedTo(err) > parsedTo(parseError))
-        parseError = err;
-    }
-  }
-  throw parseError;
-}
+import {
+  transformTemplates,
+  type ComponentScopesMap,
+  type TransformTemplatesResult,
+} from '@pithyjs/template-transform';
 
 /** Set on the inline config of the dev server `buildSSG()` renders through. */
 export const SSG_SERVER_MARK = '__pithySsg';
@@ -160,41 +94,24 @@ export function htmlTransformPlugin(
     transform(code: string, id: string) {
       // Strip Vite query/hash suffixes (e.g. component.ts?import → component.ts)
       const normalizedId = id.split(/[?#]/, 1)[0];
-      // Fast-path: skip files with no pithy tagged templates.
-      // Check for html` (common case) or aliased html import from @pithyjs/core.
       const isPithy = normalizedId.endsWith('.pithy');
       if (!normalizedId.endsWith('.ts') && !isPithy) return;
-      const reads = readsTemplates(code);
-      if (!reads && !(isPithy && lowering)) return;
-      if (!reads) return lowerPithy(code, null, normalizedId);
-
-      const babelPluginOptions: PithyBabelPluginOptions = {
+      const transformed = transformTemplates(code, normalizedId, {
         componentScopes: options?.componentScopes,
         aot: resolvedAot,
         strictAot: options?.strictAot,
-        filename: normalizedId,
-      };
-
-      const result = transformTypeScriptModule(code, {
-        filename: normalizedId,
-        plugins: [() => pithyBabelPlugin(babelPluginOptions)],
-        configFile: false,
         sourceMaps,
       });
-
-      const transformed = {
-        code: result?.code ?? code,
-        map: result?.map ?? null,
-      };
-      return isPithy && lowering
+      if (!(isPithy && lowering)) return transformed ?? undefined;
+      return transformed
         ? lowerPithy(transformed.code, transformed.map, normalizedId)
-        : transformed;
+        : lowerPithy(code, null, normalizedId);
     },
   };
 
   async function lowerPithy(
     code: string,
-    map: babel.BabelFileResult['map'] | null,
+    map: TransformTemplatesResult['map'],
     id: string
   ) {
     const { transformWithEsbuild } = await import('vite');

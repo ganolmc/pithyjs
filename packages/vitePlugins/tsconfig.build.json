@@ -20,6 +20,7 @@
     { "path": "../router" },
     { "path": "../compiler" },
     { "path": "../shared" },
-    { "path": "../design-system" }
+    { "path": "../design-system" },
+    { "path": "../template-transform/tsconfig.build.json" }
   ]
 }

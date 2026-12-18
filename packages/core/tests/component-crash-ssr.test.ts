@@ -38,22 +38,25 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bindComponentTags } from '../src/compile/binds/bindComponentsTags';
 import { applyComponent } from '../src/runtime/bindings/applyComponent';
 import { html } from '../src/runtime/html';
+import { renderChildren } from '../src/compile/renderChildren';
 import { __applyBindings } from '../src/runtime/applyBindings';
 import {
   registerBoundary,
   boundaryForElement,
   withBranchBoundary,
+  type BoundaryInfo,
 } from '../src/compile/binds/bindErrorBoundary';
 import {
   collectUnhandledSSRRenderCrashes,
   deferCrash,
   resetSSRRenderCrashes,
+  resolveAttributedCrashes,
   withinRender,
 } from '../src/compile/ssrCrashes';
 import type { CompDesc } from '../src/runtime/bindings/types';
 import { isRenderableComponentEl } from '../src/compile/componentResult';
 import { Window } from 'happy-dom';
-import { signal } from '@pithyjs/signals';
+import { effect, signal, type Signal } from '@pithyjs/signals';
 
 const CRASH_MESSAGE = 'BUG-018 render probe';
 
@@ -1115,5 +1118,1635 @@ describe('a render that fails', () => {
     await Promise.resolve();
 
     expect(err()?.message).toBe(CRASH_MESSAGE);
+  });
+});
+
+describe('a visible component that fails again', () => {
+  for (const binder of ['JIT', 'AOT'] as const)
+    for (const [when, between, oneRender] of [
+      [
+        'in a later render, its boundary showing another error',
+        (outer: Signal<Error | null>) => {
+          outer.set(null);
+          outer.set(new Error('unrelated'));
+        },
+        false,
+      ],
+      ['in the same render', () => {}, true],
+      [
+        'in the same render, its boundary cleared and set to the same error',
+        (outer: Signal<Error | null>) => {
+          const shown = outer();
+          outer.set(null);
+          outer.set(shown);
+        },
+        true,
+      ],
+    ] as const)
+      it(`is reported ${when} — ${binder}`, () => {
+        setSSR(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const outer = signal<Error | null>(null);
+        const inner = signal<Error | null>(new Error('inner'));
+        let attempt = 0;
+        const RetryCard = () => {
+          throw new Error(
+            ++attempt === 1 ? 'first failure' : 'separate failure'
+          );
+        };
+        const root = document.createElement('div');
+        root.innerHTML =
+          '<div data-error="inner"><div data-fallback><retrycard data-pid="r1"></retrycard></div></div><p data-fallback>Outer fallback</p>';
+        root.setAttribute('data-error', 'outer');
+        document.body.appendChild(root);
+        const ctx: Record<string, unknown> = { RetryCard, outer, inner };
+        const disposers: (() => void)[] = [];
+        registerBoundary(root, ctx, disposers);
+        registerBoundary(root.firstElementChild as Element, ctx, disposers);
+        const card = root.querySelector('retrycard') as Element;
+        const bind = () => {
+          if (binder === 'JIT') bindComponentTags(root, ctx, disposers);
+          else
+            applyComponent(
+              { t: 'comp', pid: 'r1', tag: 'RetryCard', props: {} },
+              card,
+              ctx,
+              disposers,
+              new Map([['r1', card]])
+            );
+        };
+        const twice = () => {
+          bind();
+          expect(outer()?.message).toBe('first failure');
+          between(outer);
+          bind();
+        };
+
+        if (oneRender) withinRender(twice);
+        else
+          withinRender(() => {
+            bind();
+            expect(outer()?.message).toBe('first failure');
+            expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+            between(outer);
+          });
+        if (!oneRender) withinRender(bind);
+        const unhandled = collectUnhandledSSRRenderCrashes();
+        expect(card.isConnected).toBe(true);
+        expect(unhandled.map(c => c.error.message)).toEqual([
+          'separate failure',
+        ]);
+
+        for (const dispose of disposers) dispose();
+        root.remove();
+      });
+});
+
+describe('a component a portal moves out of the boundary that took its failure', () => {
+  for (const branch of [false, true])
+    for (const target of ['connected', 'attached later'] as const)
+      it(`is reported when it fails again visible there, target ${target}${branch ? ', in a branch' : ''} — JIT`, () => {
+        setSSR(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const outer = signal<Error | null>(null);
+        const inner = signal<Error | null>(new Error('inner'));
+        let attempt = 0;
+        const RetryCard = () => {
+          throw new Error(++attempt === 1 ? 'first failure' : 'second failure');
+        };
+        const aside = document.createElement('aside');
+        const Portal = () => {
+          const content = renderChildren();
+          if (target === 'connected') document.body.appendChild(aside);
+          aside.append(content.el as Node);
+          bindComponentTags(aside, { RetryCard }, []);
+          if (target === 'attached later') document.body.appendChild(aside);
+          return { el: document.createComment('portal'), destroy() {} };
+        };
+
+        const res = html(
+          `<div data-error="outer"><Portal>${branch ? '<section @if="on()">' : ''}<div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div>${branch ? '</section>' : ''}</Portal><p data-fallback>Outer fallback</p></div>`,
+          {
+            Portal,
+            RetryCard,
+            outer,
+            inner,
+            on: () => true,
+            __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+          }
+        );
+        document.body.appendChild(res.el as Node);
+
+        expect(attempt).toBe(2);
+        expect(outer()?.message).toBe('first failure');
+        expect(aside.querySelector('retrycard')).not.toBeNull();
+        expect(
+          collectUnhandledSSRRenderCrashes().map(c => c.error.message)
+        ).toEqual(['second failure']);
+        res.destroy?.();
+        aside.remove();
+      });
+});
+
+describe('a component a portal leaves visible beside a free ancestor boundary', () => {
+  for (const ssr of [true, false])
+    for (const branch of [false, true])
+      for (const target of ['connected', 'attached later'] as const)
+        it(`gives its second failure to that ancestor, target ${target}${ssr ? ', static' : ''}${branch ? ', in a branch' : ''} — JIT`, () => {
+          setSSR(ssr || undefined);
+          vi.spyOn(console, 'error').mockImplementation(() => {});
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+          const top = signal<Error | null>(null);
+          const outer = signal<Error | null>(null);
+          const inner = signal<Error | null>(new Error('inner'));
+          let attempt = 0;
+          const RetryCard = () => {
+            throw new Error(
+              ++attempt === 1 ? 'first failure' : 'second failure'
+            );
+          };
+          const app = document.createElement('div');
+          document.body.appendChild(app);
+          const aside = document.createElement('aside');
+          const Portal = () => {
+            const content = renderChildren();
+            if (target === 'connected') app.appendChild(aside);
+            aside.append(content.el as Node);
+            bindComponentTags(aside, { RetryCard }, []);
+            if (target === 'attached later') app.appendChild(aside);
+            return { el: document.createComment('portal'), destroy() {} };
+          };
+
+          const res = html(
+            `<main data-error="top"><div data-error="outer"><Portal>${branch ? '<section @if="on()">' : ''}<div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div>${branch ? '</section>' : ''}</Portal><p data-fallback>Outer fallback</p></div><p data-fallback>Top fallback</p></main>`,
+            {
+              Portal,
+              RetryCard,
+              top,
+              outer,
+              inner,
+              on: () => true,
+              __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+            }
+          );
+          app.prepend(res.el as Node);
+
+          expect(attempt).toBe(2);
+          expect(outer()?.message).toBe('first failure');
+          expect(top()?.message).toBe('second failure');
+          expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+          res.destroy?.();
+          app.remove();
+        });
+});
+
+describe('a component a portal moves out of the boundary that took its failure, then renders', () => {
+  for (const branch of [false, true])
+    for (const target of ['connected', 'attached later'] as const)
+      it(`is not reported once a later bind succeeds, target ${target}${branch ? ', in a branch' : ''} — JIT`, () => {
+        setSSR(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const outer = signal<Error | null>(null);
+        const inner = signal<Error | null>(new Error('inner'));
+        let attempt = 0;
+        const RetryCard = () => {
+          if (++attempt < 3) throw new Error(`failure ${attempt}`);
+          const el = document.createElement('strong');
+          el.textContent = 'Recovered';
+          return { el, destroy() {} };
+        };
+        const aside = document.createElement('aside');
+        const Portal = () => {
+          const content = renderChildren();
+          if (target === 'connected') document.body.appendChild(aside);
+          aside.append(content.el as Node);
+          bindComponentTags(aside, { RetryCard }, []);
+          bindComponentTags(aside, { RetryCard }, []);
+          if (target === 'attached later') document.body.appendChild(aside);
+          return { el: document.createComment('portal'), destroy() {} };
+        };
+
+        const res = html(
+          `<div data-error="outer"><Portal>${branch ? '<section @if="on()">' : ''}<div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div>${branch ? '</section>' : ''}</Portal><p data-fallback>Outer fallback</p></div>`,
+          {
+            Portal,
+            RetryCard,
+            outer,
+            inner,
+            on: () => true,
+            __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+          }
+        );
+        document.body.appendChild(res.el as Node);
+
+        expect(attempt).toBe(3);
+        expect(aside.querySelector('strong')?.textContent).toBe('Recovered');
+        expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+        res.destroy?.();
+        aside.remove();
+      });
+});
+
+describe('the fallback of the ancestor that takes a portaled retry', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`reads its error in a static render, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        throw new Error(++attempt === 1 ? 'first failure' : 'second failure');
+      };
+      let shown: unknown = 'not mounted';
+      const Details = (props: { err?: Error | null }) => {
+        shown = props.err?.message;
+        return { el: document.createElement('span'), destroy() {} };
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const aside = document.createElement('aside');
+      const Portal = () => {
+        const content = renderChildren();
+        if (target === 'connected') app.appendChild(aside);
+        aside.append(content.el as Node);
+        bindComponentTags(aside, { RetryCard }, []);
+        if (target === 'attached later') app.appendChild(aside);
+        return { el: document.createComment('portal'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><div data-error="outer"><Portal><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></Portal><p data-fallback>Outer fallback</p></div><p data-fallback>{{ top()?.message || 'Pending error' }}<Details err="top()"></Details></p></main>`,
+        {
+          Portal,
+          RetryCard,
+          Details,
+          top,
+          outer,
+          inner,
+          __importedIdentifiers: new Set(['Portal', 'RetryCard', 'Details']),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(top()?.message).toBe('second failure');
+      expect(app.querySelector('main > p')?.textContent).toContain(
+        'second failure'
+      );
+      expect(shown).toBe('second failure');
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a held retry the ancestor it reaches makes render again', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`is not reported, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        if (++attempt < 4) throw new Error(`failure ${attempt}`);
+        const el = document.createElement('strong');
+        el.textContent = 'Recovered';
+        return { el, destroy() {} };
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const aside = document.createElement('aside');
+      const disposeEffect = effect(() => {
+        if (top()) bindComponentTags(aside, { RetryCard }, []);
+      });
+      const Portal = () => {
+        const content = renderChildren();
+        if (target === 'connected') app.appendChild(aside);
+        aside.append(content.el as Node);
+        bindComponentTags(aside, { RetryCard }, []);
+        bindComponentTags(aside, { RetryCard }, []);
+        if (target === 'attached later') app.appendChild(aside);
+        return { el: document.createComment('portal'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><div data-error="outer"><Portal><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></Portal><p data-fallback>Outer fallback</p></div><p data-fallback>Top fallback</p></main>`,
+        {
+          Portal,
+          RetryCard,
+          top,
+          outer,
+          inner,
+          __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(4);
+      expect(aside.querySelector('strong')?.textContent).toBe('Recovered');
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      (disposeEffect as () => void)();
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('an ancestor a held retry reaches through slot ownership', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`reads the error in its static fallback, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        throw new Error(++attempt === 1 ? 'first failure' : 'second failure');
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const outerTarget = document.createElement('aside');
+      const innerTarget = document.createElement('aside');
+      const OuterReceiver = () => {
+        const res = html(
+          '<div data-error="outer"><slot></slot><p data-fallback>Outer</p></div>',
+          { outer }
+        );
+        const outerEl = (res.el as ParentNode).firstElementChild as Element;
+        const innerEl = outerEl.querySelector(
+          '[data-error="inner"]'
+        ) as Element;
+        if (target === 'connected') app.append(outerTarget, innerTarget);
+        outerTarget.append(outerEl);
+        innerTarget.append(innerEl);
+        bindComponentTags(innerTarget, { RetryCard }, []);
+        if (target === 'attached later') app.append(outerTarget, innerTarget);
+        return { el: document.createComment('receiver'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><Forward><OuterReceiver><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></OuterReceiver></Forward><p data-fallback>{{ top()?.message || 'Pending error' }}</p></main>`,
+        {
+          Forward: () => renderChildren(),
+          OuterReceiver,
+          RetryCard,
+          top,
+          inner,
+          __importedIdentifiers: new Set([
+            'Forward',
+            'OuterReceiver',
+            'RetryCard',
+          ]),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(2);
+      expect(outer()?.message).toBe('first failure');
+      expect(top()?.message).toBe('second failure');
+      expect(app.querySelector('main > p')?.textContent).toContain(
+        'second failure'
+      );
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a boundary a portal briefly puts inside its own recorded child', () => {
+  for (const wrapped of [false, true])
+    for (const target of ['connected', 'attached later'] as const)
+      it(`does not stop the render${wrapped ? ' when a template wraps both' : ''}, target ${target} — JIT`, () => {
+        setSSR(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const top = signal<Error | null>(null);
+        const outer = signal<Error | null>(null);
+        const inner = signal<Error | null>(new Error('inner'));
+        let attempt = 0;
+        const RetryCard = () => {
+          if (++attempt < 3) throw new Error(`failure ${attempt}`);
+          const el = document.createElement('strong');
+          el.textContent = 'Recovered';
+          return { el, destroy() {} };
+        };
+        const app = document.createElement('div');
+        document.body.appendChild(app);
+        const outerTarget = document.createElement('aside');
+        const innerTarget = document.createElement('aside');
+        const OuterReceiver = () => {
+          const res = html(
+            '<div data-error="outer"><slot></slot><p data-fallback>Outer</p></div>',
+            { outer }
+          );
+          const outerEl = (res.el as ParentNode).firstElementChild as Element;
+          const innerEl = outerEl.querySelector(
+            '[data-error="inner"]'
+          ) as Element;
+          if (target === 'connected') app.append(outerTarget, innerTarget);
+          outerTarget.append(outerEl);
+          innerTarget.append(innerEl);
+          bindComponentTags(innerTarget, { RetryCard }, []);
+          innerEl.append(outerEl);
+          if (wrapped)
+            html('<Wrap></Wrap>', {
+              Wrap: () => ({ el: innerEl, destroy() {} }),
+              __importedIdentifiers: new Set(['Wrap']),
+            });
+          else html('<span>{{ label }}</span>', { label: 'between' });
+          innerTarget.append(innerEl);
+          outerTarget.append(outerEl);
+          bindComponentTags(innerTarget, { RetryCard }, []);
+          if (target === 'attached later') app.append(outerTarget, innerTarget);
+          return { el: document.createComment('receiver'), destroy() {} };
+        };
+
+        const res = html(
+          `<main data-error="top"><Forward><OuterReceiver><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></OuterReceiver></Forward><p data-fallback>Top fallback</p></main>`,
+          {
+            Forward: () => renderChildren(),
+            OuterReceiver,
+            RetryCard,
+            top,
+            inner,
+            __importedIdentifiers: new Set([
+              'Forward',
+              'OuterReceiver',
+              'RetryCard',
+            ]),
+          }
+        );
+        app.prepend(res.el as Node);
+
+        if (wrapped) {
+          expect(attempt).toBe(2);
+          expect(top()?.message).toBe('failure 2');
+        } else {
+          expect(attempt).toBe(3);
+          expect(innerTarget.querySelector('strong')?.textContent).toBe(
+            'Recovered'
+          );
+        }
+        expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+        res.destroy?.();
+        app.remove();
+      });
+});
+
+describe('a retry held while a portal briefly puts a boundary inside its own recorded child', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`goes to the ancestor once the portal restores its parent, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        throw new Error(`failure ${++attempt}`);
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const outerTarget = document.createElement('aside');
+      const innerTarget = document.createElement('aside');
+      const OuterReceiver = () => {
+        const res = html(
+          '<div data-error="outer"><slot></slot><p data-fallback>Outer</p></div>',
+          { outer }
+        );
+        const outerEl = (res.el as ParentNode).firstElementChild as Element;
+        const innerEl = outerEl.querySelector(
+          '[data-error="inner"]'
+        ) as Element;
+        if (target === 'connected') app.append(outerTarget, innerTarget);
+        outerTarget.append(outerEl);
+        innerTarget.append(innerEl);
+        bindComponentTags(innerTarget, { RetryCard }, []);
+        innerEl.append(outerEl);
+        html('<Wrap></Wrap>', {
+          Wrap: () => ({ el: innerEl, destroy() {} }),
+          __importedIdentifiers: new Set(['Wrap']),
+        });
+        innerTarget.append(innerEl);
+        outerTarget.append(outerEl);
+        if (target === 'attached later') app.append(outerTarget, innerTarget);
+        return { el: document.createComment('receiver'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><Forward><OuterReceiver><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></OuterReceiver></Forward><p data-fallback>{{ top()?.message || 'Pending' }}</p></main>`,
+        {
+          Forward: () => renderChildren(),
+          OuterReceiver,
+          RetryCard,
+          top,
+          inner,
+          __importedIdentifiers: new Set([
+            'Forward',
+            'OuterReceiver',
+            'RetryCard',
+          ]),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(2);
+      expect(top()?.message).toBe('failure 2');
+      expect(app.querySelector('main > p')?.textContent).toContain('failure 2');
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a retry moved out of a fallback while a portal cycles two active boundaries', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`goes to the ancestor once the portal restores placement, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        throw new Error(`failure ${++attempt}`);
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const outerTarget = document.createElement('aside');
+      const innerTarget = document.createElement('aside');
+      const OuterReceiver = () => {
+        const res = html(
+          '<div data-error="outer"><slot></slot><p data-fallback>Outer</p></div>',
+          { outer }
+        );
+        const outerEl = (res.el as ParentNode).firstElementChild as Element;
+        const innerEl = outerEl.querySelector(
+          '[data-error="inner"]'
+        ) as Element;
+        if (target === 'connected') app.append(outerTarget, innerTarget);
+        outerTarget.append(outerEl);
+        innerTarget.append(innerEl);
+        bindComponentTags(innerTarget, { RetryCard }, []);
+        const fb = innerEl.querySelector(':scope > [data-fallback]') as Element;
+        const retry = fb.firstElementChild as Element;
+        innerEl.append(outerEl, retry);
+        html('<Wrap></Wrap>', {
+          Wrap: () => ({ el: innerEl, destroy() {} }),
+          __importedIdentifiers: new Set(['Wrap']),
+        });
+        fb.append(retry);
+        innerTarget.append(innerEl);
+        outerTarget.append(outerEl);
+        if (target === 'attached later') app.append(outerTarget, innerTarget);
+        return { el: document.createComment('receiver'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><Forward><OuterReceiver><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></OuterReceiver></Forward><p data-fallback>{{ top()?.message || 'Pending' }}</p></main>`,
+        {
+          Forward: () => renderChildren(),
+          OuterReceiver,
+          RetryCard,
+          top,
+          inner,
+          __importedIdentifiers: new Set([
+            'Forward',
+            'OuterReceiver',
+            'RetryCard',
+          ]),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(2);
+      expect(top()?.message).toBe('failure 2');
+      expect(app.querySelector('main > p')?.textContent).toContain('failure 2');
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a retry whose placeholder sits in the fallbacks of two boundaries a portal cycles', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`does not stop the render, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      let attempt = 0;
+      const RetryCard = () => {
+        throw new Error(`failure ${++attempt}`);
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const outerTarget = document.createElement('aside');
+      const innerTarget = document.createElement('aside');
+      const OuterReceiver = () => {
+        const res = html(
+          '<div data-error="outer"><slot></slot><p data-fallback>Outer</p></div>',
+          { outer }
+        );
+        const outerEl = (res.el as ParentNode).firstElementChild as Element;
+        const innerEl = outerEl.querySelector(
+          '[data-error="inner"]'
+        ) as Element;
+        if (target === 'connected') app.append(outerTarget, innerTarget);
+        outerTarget.append(outerEl);
+        innerTarget.append(innerEl);
+        bindComponentTags(innerTarget, { RetryCard }, []);
+        const innerFallback = innerEl.querySelector(
+          ':scope > [data-fallback]'
+        ) as Element;
+        const outerFallback = outerEl.querySelector(
+          ':scope > [data-fallback]'
+        ) as Element;
+        const placeholder = innerFallback.firstElementChild as Element;
+        innerFallback.append(outerEl);
+        outerFallback.append(placeholder);
+        html('<Wrap></Wrap>', {
+          Wrap: () => ({ el: innerEl, destroy() {} }),
+          __importedIdentifiers: new Set(['Wrap']),
+        });
+        innerFallback.append(placeholder);
+        innerTarget.append(innerEl);
+        outerTarget.append(outerEl);
+        if (target === 'attached later') app.append(outerTarget, innerTarget);
+        return { el: document.createComment('receiver'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><Forward><OuterReceiver><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></OuterReceiver></Forward><p data-fallback>{{ top()?.message || 'Pending' }}</p></main>`,
+        {
+          Forward: () => renderChildren(),
+          OuterReceiver,
+          RetryCard,
+          top,
+          inner,
+          __importedIdentifiers: new Set([
+            'Forward',
+            'OuterReceiver',
+            'RetryCard',
+          ]),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(2);
+      expect(top()?.message).toBe('failure 2');
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a held retry another delivery moves under a boundary being rendered', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`reaches that boundary before its static fallback binds, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const aTop = signal<Error | null>(null);
+      const outerA = signal<Error | null>(null);
+      const innerA = signal<Error | null>(new Error('inner A'));
+      const outerB = signal<Error | null>(null);
+      const innerB = signal<Error | null>(new Error('inner B'));
+      const c = signal<Error | null>(null);
+      const attempts = { A: 0, B: 0 };
+      const retry = (name: 'A' | 'B') => () => {
+        throw new Error(
+          `${++attempts[name] === 1 ? 'first' : 'second'} ${name}`
+        );
+      };
+      const RetryA = retry('A');
+      const RetryB = retry('B');
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const asideA = document.createElement('aside');
+      const stagingB = document.createElement('aside');
+      const asideB = document.createElement('aside');
+      const attach = () => app.append(asideA, stagingB, asideB);
+      let outerBEl: Element | null = null;
+      const anchor = document.createElement('b');
+      const Anchor = () => ({ el: anchor, destroy() {} });
+      const disposeEffect = effect(() => {
+        if (aTop() && outerBEl) anchor.parentElement?.prepend(outerBEl);
+      });
+      const PortalA = () => {
+        const content = renderChildren();
+        if (target === 'connected') attach();
+        asideA.append(content.el as Node);
+        bindComponentTags(asideA, { RetryA }, []);
+        return { el: document.createComment('portal A'), destroy() {} };
+      };
+      const ReceiverB = () => {
+        const res = html(
+          '<div data-error="outerB"><slot></slot><p data-fallback>OB</p></div>',
+          { outerB }
+        );
+        outerBEl = (res.el as ParentNode).firstElementChild as Element;
+        const innerEl = outerBEl.querySelector(
+          '[data-error="innerB"]'
+        ) as Element;
+        stagingB.append(outerBEl);
+        asideB.append(innerEl);
+        bindComponentTags(asideB, { RetryB }, []);
+        if (target === 'attached later') attach();
+        return { el: document.createComment('receiver B'), destroy() {} };
+      };
+
+      const res = html(
+        `<main><div data-error="aTop"><div data-error="outerA"><PortalA><div data-error="innerA"><p data-fallback><RetryA></RetryA></p></div></PortalA><p data-fallback>OA</p></div><p data-fallback>ATop</p></div><Forward><ReceiverB><div data-error="innerB"><p data-fallback><RetryB></RetryB></p></div></ReceiverB></Forward><div data-error="c"><i>c ok</i><Anchor></Anchor><p data-fallback>{{ c()?.message || 'Awaiting B' }}</p></div></main>`,
+        {
+          Forward: () => renderChildren(),
+          Anchor,
+          PortalA,
+          ReceiverB,
+          RetryA,
+          RetryB,
+          aTop,
+          outerA,
+          innerA,
+          innerB,
+          c,
+          __importedIdentifiers: new Set([
+            'Forward',
+            'Anchor',
+            'PortalA',
+            'ReceiverB',
+            'RetryA',
+            'RetryB',
+          ]),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempts).toEqual({ A: 2, B: 2 });
+      expect(aTop()?.message).toBe('second A');
+      expect(c()?.message).toBe('second B');
+      expect(app.querySelector('[data-error="c"] > p')?.textContent).toContain(
+        'second B'
+      );
+      (disposeEffect as () => void)();
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a retry an error subscriber creates during a static checkpoint', () => {
+  const cases = [
+    ['a held retry', 'held'],
+    ['an ordinary crash', 'ordinary'],
+  ] as const;
+  for (const [delivery, kind] of cases)
+    for (const target of ['connected', 'attached later'] as const)
+      it(`reaches the boundary being rendered before its static fallback binds when ${delivery} makes it, target ${target} — JIT`, () => {
+        setSSR(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const aTop = signal<Error | null>(null);
+        const outerA = signal<Error | null>(null);
+        const innerA = signal<Error | null>(new Error('inner A'));
+        const outerB = signal<Error | null>(null);
+        const innerB = signal<Error | null>(new Error('inner B'));
+        const c = signal<Error | null>(null);
+        const attempts = { A: 0, B: 0 };
+        const retry = (name: 'A' | 'B') => () => {
+          throw new Error(
+            `${++attempts[name] === 1 ? 'first' : 'second'} ${name}`
+          );
+        };
+        const RetryA = retry('A');
+        const RetryB = retry('B');
+        const Boom = () => {
+          throw new Error('a boom');
+        };
+        const Detached = () =>
+          html('<div><Boom></Boom></div>', {
+            Boom,
+            __importedIdentifiers: new Set(['Boom']),
+          });
+        const app = document.createElement('div');
+        document.body.appendChild(app);
+        const asideA = document.createElement('aside');
+        const asideB = document.createElement('aside');
+        const attach = () => app.append(asideA, asideB);
+        if (target === 'connected') attach();
+        let rebound = false;
+        const disposeEffect = effect(() => {
+          if (!aTop() || rebound) return;
+          rebound = true;
+          bindComponentTags(asideB, { RetryB }, []);
+        });
+        const PortalA = () => {
+          const content = renderChildren();
+          asideA.append(content.el as Node);
+          bindComponentTags(asideA, { RetryA }, []);
+          return { el: document.createComment('portal A'), destroy() {} };
+        };
+        const ReceiverB = () => {
+          const res = html(
+            '<div data-error="outerB"><slot></slot><p data-fallback>OB</p></div>',
+            { outerB }
+          );
+          asideB.append(
+            (res.el as ParentNode).querySelector(
+              '[data-error="innerB"]'
+            ) as Element
+          );
+          if (target === 'attached later') attach();
+          return res;
+        };
+        const a =
+          kind === 'held'
+            ? '<div data-error="outerA"><PortalA><div data-error="innerA"><p data-fallback><RetryA></RetryA></p></div></PortalA><p data-fallback>OA</p></div>'
+            : '<i>a ok</i><Detached></Detached>';
+
+        const res = html(
+          `<main><div data-error="aTop">${a}<p data-fallback>ATop</p></div><div data-error="c"><i>c ok</i><Forward><ReceiverB><div data-error="innerB"><p data-fallback><RetryB></RetryB></p></div></ReceiverB></Forward><p data-fallback>{{ c()?.message || 'Awaiting B' }}</p></div></main>`,
+          {
+            Forward: () => renderChildren(),
+            Detached,
+            PortalA,
+            ReceiverB,
+            RetryA,
+            RetryB,
+            aTop,
+            outerA,
+            innerA,
+            innerB,
+            c,
+            __importedIdentifiers: new Set([
+              'Forward',
+              'Detached',
+              'PortalA',
+              'ReceiverB',
+              'RetryA',
+              'RetryB',
+            ]),
+          }
+        );
+        app.prepend(res.el as Node);
+        expect(attempts.B).toBe(2);
+        expect(c()?.message).toBe('second B');
+        expect(
+          app.querySelector('[data-error="c"] > p')?.textContent
+        ).toContain('second B');
+        expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+        (disposeEffect as () => void)();
+        res.destroy?.();
+        app.remove();
+      });
+});
+
+describe('a portaled placeholder that fails twice more before its retries settle', () => {
+  for (const guarded of [true, false])
+    for (const third of [
+      'before the checkpoint',
+      "in mid's subscriber",
+    ] as const)
+      for (const target of ['connected', 'attached later'] as const)
+        it(`gives top the third failure before its static fallback binds, ${guarded ? 'an active guard above outer' : 'mid directly above outer'}, third bind ${third}, target ${target} — JIT`, () => {
+          setSSR(true);
+          vi.spyOn(console, 'error').mockImplementation(() => {});
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+          const top = signal<Error | null>(null);
+          const mid = signal<Error | null>(null);
+          const guard = signal<Error | null>(null);
+          const outer = signal<Error | null>(null);
+          const inner = signal<Error | null>(new Error('inner'));
+          const names = ['first', 'second', 'third', 'fourth'];
+          let attempt = 0;
+          const RetryCard = () => {
+            throw new Error(`${names[attempt++]} failure`);
+          };
+          const app = document.createElement('div');
+          document.body.appendChild(app);
+          const aside = document.createElement('aside');
+          let rebound = false;
+          const disposeEffect = effect(() => {
+            if (third !== "in mid's subscriber" || !mid() || rebound) return;
+            rebound = true;
+            bindComponentTags(aside, { RetryCard }, []);
+          });
+          const Portal = () => {
+            const content = renderChildren();
+            if (target === 'connected') app.appendChild(aside);
+            aside.append(content.el as Node);
+            if (guarded) guard.set(new Error('guard'));
+            bindComponentTags(aside, { RetryCard }, []);
+            if (third === 'before the checkpoint')
+              bindComponentTags(aside, { RetryCard }, []);
+            if (target === 'attached later') app.appendChild(aside);
+            return { el: document.createComment('portal'), destroy() {} };
+          };
+          const outerHtml =
+            '<div data-error="outer"><Portal><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></Portal><p data-fallback>Outer</p></div>';
+          const midContent = guarded
+            ? `<div data-error="guard">${outerHtml}<p data-fallback>G</p></div>`
+            : outerHtml;
+
+          const res = html(
+            `<main data-error="top"><div data-error="mid">${midContent}<p data-fallback>M</p></div><p data-fallback>{{ top()?.message || 'Pending error' }}</p></main>`,
+            {
+              Portal,
+              RetryCard,
+              top,
+              mid,
+              guard,
+              outer,
+              inner,
+              __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+            }
+          );
+          app.prepend(res.el as Node);
+
+          expect(attempt).toBe(3);
+          expect(mid()?.message).toBe('second failure');
+          expect(top()?.message).toBe('third failure');
+          expect(app.querySelector('main > p')?.textContent).toContain(
+            'third failure'
+          );
+          expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+          (disposeEffect as () => void)();
+          res.destroy?.();
+          app.remove();
+        });
+});
+
+describe('two binds of a portaled placeholder that throw the same error', () => {
+  for (const target of ['connected', 'attached later'] as const)
+    it(`both reach their boundaries before the static fallback binds, target ${target} — JIT`, () => {
+      setSSR(true);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const top = signal<Error | null>(null);
+      const mid = signal<Error | null>(null);
+      const guard = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(new Error('inner'));
+      const cached = new Error('cached failure');
+      let attempt = 0;
+      const RetryCard = () => {
+        throw ++attempt === 1 ? new Error('first failure') : cached;
+      };
+      const app = document.createElement('div');
+      document.body.appendChild(app);
+      const aside = document.createElement('aside');
+      const Portal = () => {
+        const content = renderChildren();
+        if (target === 'connected') app.appendChild(aside);
+        aside.append(content.el as Node);
+        guard.set(new Error('guard'));
+        bindComponentTags(aside, { RetryCard }, []);
+        bindComponentTags(aside, { RetryCard }, []);
+        if (target === 'attached later') app.appendChild(aside);
+        return { el: document.createComment('portal'), destroy() {} };
+      };
+
+      const res = html(
+        `<main data-error="top"><div data-error="mid"><div data-error="guard"><div data-error="outer"><Portal><div data-error="inner"><p data-fallback><RetryCard></RetryCard></p></div></Portal><p data-fallback>Outer</p></div><p data-fallback>G</p></div><p data-fallback>M</p></div><p data-fallback>{{ top()?.message || 'Pending error' }}</p></main>`,
+        {
+          Portal,
+          RetryCard,
+          top,
+          mid,
+          guard,
+          outer,
+          inner,
+          __importedIdentifiers: new Set(['Portal', 'RetryCard']),
+        }
+      );
+      app.prepend(res.el as Node);
+
+      expect(attempt).toBe(3);
+      expect(mid()).toBe(cached);
+      expect(top()).toBe(cached);
+      expect(app.querySelector('main > p')?.textContent).toContain(
+        'cached failure'
+      );
+      expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+      res.destroy?.();
+      app.remove();
+    });
+});
+
+describe('a retry held in a portal cycle that another delivery repairs', () => {
+  for (const moved of ['its parent', 'a higher ancestor'] as const)
+    it(`is settled again in the same static checkpoint once ${moved} moves`, () => {
+      setSSR(true);
+      const scope = document.createElement('main');
+      const boundary = () => {
+        const element = document.createElement('section');
+        scope.append(element);
+        return { element, errorSignal: () => null } as unknown as BoundaryInfo;
+      };
+      const [x, y, top] = [boundary(), boundary(), boundary()];
+      let repaired = false;
+      const delivered: string[] = [];
+      const queue = () =>
+        ((globalThis as Record<string, unknown>).__pithyCoveredCrashes ??=
+          []) as unknown[];
+      const entry = (
+        name: string,
+        at: BoundaryInfo,
+        settle: (b: BoundaryInfo | null) => boolean
+      ) => {
+        const el = document.createElement(name);
+        scope.append(el);
+        const attribution = {};
+        const ops = {
+          hidden: () => false,
+          ownFallback: () => false,
+          parent: (b: BoundaryInfo) =>
+            b === x
+              ? repaired && moved === 'its parent'
+                ? top
+                : y
+              : b === y
+                ? repaired && moved === 'a higher ancestor'
+                  ? top
+                  : x
+                : null,
+          settle: (
+            _el: Element,
+            _tag: string,
+            _error: Error,
+            b: BoundaryInfo | null
+          ) => settle(b),
+        };
+        const error = new Error(name);
+        const hold = (b: BoundaryInfo) =>
+          queue().push({ el, tag: name, error, boundary: b, attribution, ops });
+        hold(at);
+        return hold;
+      };
+      let queuedB = false;
+      const holdA = entry('retry-a', x, b => {
+        if (b === top) delivered.push('A');
+        else holdA(b as BoundaryInfo);
+        if (b === x && !queuedB) {
+          queuedB = true;
+          entry('retry-b', top, () => {
+            repaired = true;
+            delivered.push('B');
+            return true;
+          });
+        }
+        return true;
+      });
+
+      let atCheckpoint: string[] = [];
+      withinRender(() => {
+        resolveAttributedCrashes('render', scope);
+        atCheckpoint = [...delivered];
+      });
+
+      expect(atCheckpoint).toEqual(['B', 'A']);
+      expect(queue()).toEqual([]);
+    });
+});
+
+describe('a retry deferred by a fallback cycle that another delivery breaks', () => {
+  it('is settled in the same static checkpoint', () => {
+    setSSR(true);
+    const scope = document.createElement('main');
+    const boundary = () => {
+      const element = document.createElement('section');
+      scope.append(element);
+      return { element, errorSignal: () => null } as unknown as BoundaryInfo;
+    };
+    const [inner, outer, top] = [boundary(), boundary(), boundary()];
+    let inBoth = true;
+    const delivered: string[] = [];
+    const queue = () =>
+      ((globalThis as Record<string, unknown>).__pithyCoveredCrashes ??=
+        []) as unknown[];
+    const entry = (name: string, at: BoundaryInfo, settle: () => void) => {
+      const el = document.createElement(name);
+      scope.append(el);
+      queue().push({
+        el,
+        tag: name,
+        error: new Error(name),
+        boundary: at,
+        attribution: {},
+        ops: {
+          hidden: () => false,
+          ownFallback: (b: BoundaryInfo) =>
+            name === 'retry-a' && (b === inner || (inBoth && b === outer)),
+          parent: (b: BoundaryInfo) =>
+            b === inner ? outer : b === outer ? inner : null,
+          settle: () => {
+            settle();
+            return true;
+          },
+        },
+      });
+    };
+    entry('retry-a', outer, () => delivered.push('A'));
+    entry('retry-b', top, () => {
+      inBoth = false;
+      delivered.push('B');
+    });
+
+    let atCheckpoint: string[] = [];
+    withinRender(() => {
+      resolveAttributedCrashes('render', scope);
+      atCheckpoint = [...delivered];
+    });
+
+    expect(atCheckpoint).toEqual(['B', 'A']);
+    expect(queue()).toEqual([]);
+  });
+});
+
+describe('a retry held at an active boundary that another delivery frees', () => {
+  it('is settled in the same static checkpoint', () => {
+    setSSR(true);
+    const scope = document.createElement('main');
+    let outerActive = true;
+    const boundary = (active: () => boolean) => {
+      const element = document.createElement('section');
+      scope.append(element);
+      return {
+        element,
+        errorSignal: () => (active() ? new Error('active') : null),
+      } as unknown as BoundaryInfo;
+    };
+    const inner = boundary(() => true);
+    const outer = boundary(() => outerActive);
+    const top = boundary(() => false);
+    const delivered: string[] = [];
+    const queue = () =>
+      ((globalThis as Record<string, unknown>).__pithyCoveredCrashes ??=
+        []) as unknown[];
+    const entry = (name: string, at: BoundaryInfo, settle: () => void) => {
+      const el = document.createElement(name);
+      scope.append(el);
+      const failure = {
+        el,
+        tag: name,
+        error: new Error(name),
+        boundary: at,
+        attribution: {},
+        ops: {
+          hidden: () => false,
+          ownFallback: (b: BoundaryInfo) => name === 'retry-a' && b === inner,
+          parent: (b: BoundaryInfo) =>
+            b === inner ? outer : b === outer ? inner : null,
+          settle: () => {
+            settle();
+            return true;
+          },
+        },
+      };
+      queue().push(failure);
+      return failure;
+    };
+    const a = entry('retry-a', outer, () => {
+      if (outerActive) queue().push(a);
+      else delivered.push('A');
+    });
+    entry('retry-b', top, () => {
+      outerActive = false;
+      delivered.push('B');
+    });
+
+    let atCheckpoint: string[] = [];
+    withinRender(() => {
+      resolveAttributedCrashes('render', scope);
+      atCheckpoint = [...delivered];
+    });
+
+    expect(atCheckpoint).toEqual(['B', 'A']);
+    expect(queue()).toEqual([]);
+  });
+});
+
+describe('a component crashing in a fallback in a branch of slot content (BUG-214)', () => {
+  const cases = {
+    'a boundary in a branch a slot projects':
+      '<div @error="a"><i>ok</i><aside @fallback><Forward><div @error="b"><Branch><div @error="c"><i>ok</i><aside @fallback><Boom></Boom></aside></div></Branch><p @fallback>B</p></div></Forward></aside></div>',
+    'a branch in slot content':
+      '<div @error="a"><Card><section @if="on()"><div @error="b"><i>inner</i><div @fallback><Boom></Boom></div></div></section></Card><p @fallback>MF</p></div>',
+  };
+  for (const [shape, template] of Object.entries(cases))
+    for (const ssr of [false, true])
+      it(`runs once, ${shape}${ssr ? ' (static)' : ''} — JIT`, () => {
+        setSSR(ssr);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        let calls = 0;
+        const res = html(template, {
+          a: signal(null),
+          b: signal(null),
+          c: signal(null),
+          on: () => true,
+          Forward: () => renderChildren(),
+          Branch: () =>
+            html('<section><i @if="on()"><slot></slot></i></section>', {
+              on: () => true,
+            }),
+          Card: () => html('<article><slot></slot></article>', {}),
+          Boom: () => {
+            calls++;
+            throw new Error('boom');
+          },
+          __importedIdentifiers: new Set(['Forward', 'Branch', 'Card', 'Boom']),
+        });
+        document.body.append(res.el as Node);
+
+        expect(calls).toBe(1);
+        res.destroy?.();
+      });
+});
+
+describe('a branch crash while a portal moves a boundary under its own recorded child', () => {
+  for (const active of [false, true])
+    it(`reaches the boundary above both once they are placed${active ? ', both showing errors' : ''} — JIT`, () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(null);
+      const on = signal(false);
+      const res = html(
+        '<main @error="top"><Forward><div @error="outer"><Portal><div @error="inner"><p @fallback>inner</p></div></Portal><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Forward><p @fallback>Top</p></main>',
+        {
+          top,
+          outer,
+          inner,
+          on,
+          Forward: () => renderChildren(),
+          Portal: () => renderChildren(),
+          Boom: () => {
+            throw new Error('boom');
+          },
+          __importedIdentifiers: new Set(['Forward', 'Portal', 'Boom']),
+        }
+      );
+      document.body.append(res.el as Node);
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const i = o.querySelector('[data-error="inner"]') as Element;
+      if (active) {
+        outer.set(new Error('outer'));
+        inner.set(new Error('inner'));
+      }
+      document.body.append(i);
+      (active ? i : (i.querySelector('p') as Element)).append(o);
+      on.set(true);
+      document.body.append(o);
+
+      expect(top()?.message).toBe('boom');
+      res.destroy?.();
+      i.remove();
+      o.remove();
+    });
+});
+
+describe('a branch crash while portals move three boundaries into a recorded loop', () => {
+  for (const active of [false, true])
+    it(`reaches the boundary above all three${active ? ', all showing errors' : ''} — JIT`, () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const middle = signal<Error | null>(null);
+      const inner = signal<Error | null>(null);
+      const on = signal(false);
+      const res = html(
+        '<main @error="top"><Forward><div @error="outer"><Portal><div @error="middle"><Portal><div @error="inner"><p @fallback>inner</p></div></Portal><p @fallback>middle</p></div></Portal><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Forward><p @fallback>Top</p></main>',
+        {
+          top,
+          outer,
+          middle,
+          inner,
+          on,
+          Forward: () => renderChildren(),
+          Portal: () => renderChildren(),
+          Boom: () => {
+            throw new Error('boom');
+          },
+          __importedIdentifiers: new Set(['Forward', 'Portal', 'Boom']),
+        }
+      );
+      document.body.append(res.el as Node);
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const m = o.querySelector('[data-error="middle"]') as Element;
+      const i = m.querySelector('[data-error="inner"]') as Element;
+      document.body.append(m, i);
+      middle.set(new Error('middle'));
+      if (active) {
+        outer.set(new Error('outer'));
+        inner.set(new Error('inner'));
+      }
+      (active ? i : (i.querySelector('p') as Element)).append(o);
+      on.set(true);
+
+      expect(top()?.message).toBe('boom');
+      res.destroy?.();
+      i.remove();
+      m.remove();
+    });
+});
+
+describe('a branch crash while a portal moves a wrapped boundary under its own recorded child', () => {
+  for (const active of [false, true])
+    it(`reaches the boundary above both once they are placed${active ? ', both showing errors' : ''} — JIT`, () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const top = signal<Error | null>(null);
+      const outer = signal<Error | null>(null);
+      const inner = signal<Error | null>(null);
+      const on = signal(false);
+      const res = html(
+        '<main @error="top"><Forward><article><div @error="outer"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></article></Forward><p @fallback>Top</p></main>',
+        {
+          top,
+          outer,
+          inner,
+          on,
+          Forward: () => renderChildren(),
+          Boom: () => {
+            throw new Error('boom');
+          },
+          __importedIdentifiers: new Set(['Forward', 'Boom']),
+        }
+      );
+      document.body.append(res.el as Node);
+      const o = document.querySelector('[data-error="outer"]') as Element;
+      const i = o.querySelector('[data-error="inner"]') as Element;
+      if (active) {
+        outer.set(new Error('outer'));
+        inner.set(new Error('inner'));
+      }
+      document.body.append(i);
+      (active ? i : (i.querySelector('p') as Element)).append(o);
+      on.set(true);
+      document.body.append(o);
+
+      expect(top()?.message).toBe('boom');
+      res.destroy?.();
+      i.remove();
+      o.remove();
+    });
+});
+
+describe('a branch crash while a portal moves a wrapped boundary out of a fallback', () => {
+  it('passes the boundary whose fallback held the wrapper — JIT', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const above = signal<Error | null>(null);
+    const top = signal<Error | null>(null);
+    const outer = signal<Error | null>(null);
+    const inner = signal<Error | null>(null);
+    const on = signal(false);
+    const res = html(
+      '<main @error="above"><section @error="top"><i>healthy</i><aside @fallback><Forward><article><div @error="outer"><Forward><div @error="inner"><p @fallback>inner</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></article></Forward></aside></section><p @fallback>Above</p></main>',
+      {
+        above,
+        top,
+        outer,
+        inner,
+        on,
+        Forward: () => renderChildren(),
+        Boom: () => {
+          throw new Error('boom');
+        },
+        __importedIdentifiers: new Set(['Forward', 'Boom']),
+      }
+    );
+    document.body.append(res.el as Node);
+    const o = document.querySelector('[data-error="outer"]') as Element;
+    const i = o.querySelector('[data-error="inner"]') as Element;
+    document.body.append(i);
+    (i.querySelector('p') as Element).append(o);
+    on.set(true);
+
+    expect(above()?.message).toBe('boom');
+    expect(top()).toBeNull();
+    res.destroy?.();
+    i.remove();
+  });
+});
+
+describe('a branch crash under a slot receiver whose recorded child a portal moved below it', () => {
+  it('reaches the receiver the DOM places it in — JIT', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const top = signal<Error | null>(null);
+    const outer = signal<Error | null>(null);
+    const middle = signal<Error | null>(null);
+    const inner = signal<Error | null>(null);
+    const on = signal(false);
+    const res = html(
+      '<main @error="top"><Forward><div @error="outer"><Receiver><div @error="inner"><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Receiver><p @fallback>outer</p></div></Forward><p @fallback>Top</p></main>',
+      {
+        top,
+        outer,
+        inner,
+        on,
+        Forward: () => renderChildren(),
+        Receiver: () =>
+          html(
+            '<div @error="middle"><slot></slot><p @fallback>middle</p></div>',
+            {
+              middle,
+            }
+          ),
+        Boom: () => {
+          throw new Error('boom');
+        },
+        __importedIdentifiers: new Set(['Forward', 'Receiver', 'Boom']),
+      }
+    );
+    document.body.append(res.el as Node);
+    const o = document.querySelector('[data-error="outer"]') as Element;
+    const m = o.querySelector('[data-error="middle"]') as Element;
+    const i = m.querySelector('[data-error="inner"]') as Element;
+    (document.querySelector('main') as Element).append(m);
+    document.body.append(i);
+    i.append(o);
+    on.set(true);
+
+    expect(middle()?.message).toBe('boom');
+    expect(top()).toBeNull();
+    res.destroy?.();
+    i.remove();
+  });
+});
+
+describe('a branch crash under two slot receivers whose recorded child a portal moved below them', () => {
+  it('reaches the nearer receiver the DOM places it in — JIT', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const top = signal<Error | null>(null);
+    const outer = signal<Error | null>(null);
+    const middle = signal<Error | null>(null);
+    const near = signal<Error | null>(null);
+    const inner = signal<Error | null>(null);
+    const on = signal(false);
+    const res = html(
+      '<main @error="top"><Forward><div @error="outer"><Receiver><NearReceiver><div @error="inner"><p @fallback><span @if="on()"><Boom></Boom></span></p></div></NearReceiver></Receiver><p @fallback>outer</p></div></Forward><p @fallback>Top</p></main>',
+      {
+        top,
+        outer,
+        inner,
+        on,
+        Forward: () => renderChildren(),
+        Receiver: () =>
+          html(
+            '<div @error="middle"><slot></slot><p @fallback>middle</p></div>',
+            {
+              middle,
+            }
+          ),
+        NearReceiver: () =>
+          html('<div @error="near"><slot></slot><p @fallback>near</p></div>', {
+            near,
+          }),
+        Boom: () => {
+          throw new Error('boom');
+        },
+        __importedIdentifiers: new Set([
+          'Forward',
+          'Receiver',
+          'NearReceiver',
+          'Boom',
+        ]),
+      }
+    );
+    document.body.append(res.el as Node);
+    const o = document.querySelector('[data-error="outer"]') as Element;
+    const m = o.querySelector('[data-error="middle"]') as Element;
+    const n = m.querySelector('[data-error="near"]') as Element;
+    const i = m.querySelector('[data-error="inner"]') as Element;
+    (document.querySelector('main') as Element).append(m);
+    document.body.append(n, i);
+    i.append(o);
+    on.set(true);
+
+    expect(near()?.message).toBe('boom');
+    expect(middle()).toBeNull();
+    expect(top()).toBeNull();
+    res.destroy?.();
+    n.remove();
+    i.remove();
+  });
+});
+
+describe('a branch crash whose receiver leads into a cycle a portal made above it', () => {
+  it('stays with the receiver — JIT', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const top = signal<Error | null>(null);
+    const a = signal<Error | null>(null);
+    const b = signal<Error | null>(null);
+    const c = signal<Error | null>(null);
+    const d = signal<Error | null>(null);
+    const on = signal(false);
+    const res = html(
+      '<main @error="top"><Forward><Receiver><div @error="b"><Forward><div @error="c"><Forward><div @error="d"><p @fallback>D</p></div></Forward><p @fallback>C</p></div></Forward><p @fallback><span @if="on()"><Boom></Boom></span></p></div></Receiver></Forward><aside>healthy</aside><p @fallback>Top</p></main>',
+      {
+        top,
+        b,
+        c,
+        d,
+        on,
+        Forward: () => renderChildren(),
+        Receiver: () =>
+          html('<div @error="a"><slot></slot><p @fallback>A</p></div>', { a }),
+        Boom: () => {
+          throw new Error('boom');
+        },
+        __importedIdentifiers: new Set(['Forward', 'Receiver', 'Boom']),
+      }
+    );
+    document.body.append(res.el as Node);
+    const [A, B, C, D] = ['a', 'b', 'c', 'd'].map(
+      k => document.querySelector(`[data-error="${k}"]`) as Element
+    );
+    document.body.append(B, C, D);
+    C.append(A);
+    D.append(C);
+    b.set(new Error('inner'));
+    on.set(true);
+
+    expect(a()?.message).toBe('boom');
+    expect(top()).toBeNull();
+    res.destroy?.();
+    D.remove();
+  });
+});
+
+describe('a branch crash while portals move five boundaries into crossing recorded loops', () => {
+  it('reaches the boundary above all five — JIT', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const top = signal<Error | null>(null);
+    const errs = [1, 2, 3, 4, 5].map(() => signal<Error | null>(null));
+    const on = signal(false);
+    let tpl = '';
+    for (let k = 5; k > 0; k--) {
+      const fb = k === 5 ? '<span @if="on()"><Boom></Boom></span>' : String(k);
+      tpl = `<Forward><div @error="b${k}">${tpl}<p @fallback>${fb}</p></div></Forward>`;
+    }
+    const res = html(`<main @error="top">${tpl}<p @fallback>Top</p></main>`, {
+      top,
+      b1: errs[0],
+      b2: errs[1],
+      b3: errs[2],
+      b4: errs[3],
+      b5: errs[4],
+      on,
+      Forward: () => renderChildren(),
+      Boom: () => {
+        throw new Error('boom');
+      },
+      __importedIdentifiers: new Set(['Forward', 'Boom']),
+    });
+    document.body.append(res.el as Node);
+    const [a, b, c, d, e] = [1, 2, 3, 4, 5].map(
+      k => document.querySelector(`[data-error="b${k}"]`) as Element
+    );
+    document.body.append(a, b, c, d, e);
+    errs.forEach((err, k) => err.set(new Error(`b${k + 1}`)));
+    d.append(a);
+    c.append(b);
+    e.append(d);
+    on.set(true);
+
+    expect(top()?.message).toBe('boom');
+    res.destroy?.();
+    [a, b, c, d, e].forEach(el => el.remove());
   });
 });

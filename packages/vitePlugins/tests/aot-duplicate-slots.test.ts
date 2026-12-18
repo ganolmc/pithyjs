@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseFragment } from 'parse5';
 import { parseTemplate } from '../../compiler/src/parse/parseTemplate';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
 
 // BUG-185: a later `<slot>` of a name in one factory is marked to show only its fallback.
 const code = (src: string) => {

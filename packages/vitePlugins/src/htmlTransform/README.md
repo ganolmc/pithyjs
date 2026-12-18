@@ -5,7 +5,7 @@
 
 ## Overview
 
-Vite plugin that transforms `.ts` files containing `html\`...\`` tagged templates. Acts as the bridge between Vite's build pipeline and the [Babel HTML Context Plugin](../babelPlugin/README.md).
+Vite plugin that transforms `.ts` files containing `html\`...\`` tagged templates. Acts as the bridge between Vite's build pipeline and the [Babel HTML Context Plugin](../../../template-transform/src/babelPlugin/README.md).
 
 ## Public API
 
@@ -64,6 +64,6 @@ All other files are skipped (returns `undefined`).
 
 ## Related Documentation
 
-- **[Babel HTML Context Plugin](../babelPlugin/README.md)** — The Babel plugin that performs the actual transform
-- **[AOT Codegen](../aotCodegen/README.md)** — Factory and binding descriptor generation
+- **[Babel HTML Context Plugin](../../../template-transform/src/babelPlugin/README.md)** — The Babel plugin that performs the actual transform
+- **[AOT Codegen](../../../template-transform/src/aotCodegen/README.md)** — Factory and binding descriptor generation
 - **[Progress Tracker](../../../../docs/ssr/aot/progress-tracker.md)** — Full AOT implementation status

@@ -256,7 +256,7 @@ describe('Data Attribute Forwarding on Component Tags', () => {
     // runtime/bindings/applyComponent.ts, ~130) evaluate the prop expression
     // inside try/catch and silently drop it on failure — that path never
     // crashes. The real crash comes from the Vite babel plugin
-    // (packages/vitePlugins/src/babelPlugin/babelPlugin.ts, ~409): it scans
+    // (packages/template-transform/src/babelPlugin/babelPlugin.ts, ~409): it scans
     // every template expression for identifiers and hoists each one into a
     // shorthand context object literal, e.g. `{ pg, xray, title }` for the raw
     // text `pg-xray-title`. `pg` and `title` have no module binding, so

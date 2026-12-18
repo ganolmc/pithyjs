@@ -26,6 +26,7 @@
 
 .ui-metric-frame-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -33,8 +34,11 @@
 
 // `labelHidden` hides the title only while the body shows: the widget then
 // prints its own label, and loading/empty/error would otherwise leave none.
+// Child combinators: a ready frame must not hide the title of a frame nested
+// in it (a tile in a project card) that is itself loading, empty or failed.
 .ui-metric-frame:is([data-state='ready'], [data-state='stale'])
-  .ui-metric-frame-title-hidden {
+  > .ui-metric-frame-head
+  > .ui-metric-frame-title-hidden {
   @include a11y.visually-hidden;
 }
 
@@ -42,8 +46,8 @@
 // 0px flex item it would still take the root's gap above the body, so it gives
 // up its box; the hidden title is out of flow and keeps naming the section.
 .ui-metric-frame:is([data-state='ready'], [data-state='stale'])
-  .ui-metric-frame-head:has(.ui-metric-frame-title-hidden):has(
-    .ui-metric-frame-state:empty
+  > .ui-metric-frame-head:has(> .ui-metric-frame-title-hidden):has(
+    > .ui-metric-frame-state:empty
   ) {
   display: contents;
 }

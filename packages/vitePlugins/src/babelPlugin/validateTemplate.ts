@@ -1,12 +1,13 @@
 /** @codex { "id": "pithy.babel.validate-template", "title": "Template Validation", "category": "compiler", "risk": "medium" } */
 
-import pithyBabelPlugin, { type TemplateFinding } from './babelPlugin';
-import type { ComponentScopesMap } from './extractUsedIdentifiers';
-import { compilePithyModule } from '../pithyPlugin/plugin';
 import {
-  readsTemplates,
+  detectTemplates,
+  pithyBabelPlugin,
   transformTypeScriptModule,
-} from '../htmlTransform/htmlTransform';
+  type ComponentScopesMap,
+  type TemplateFinding,
+} from '@pithyjs/template-transform';
+import { compilePithyModule } from '../pithyPlugin/plugin';
 
 const UNNAMED = 'module.ts';
 
@@ -53,7 +54,8 @@ export async function validateTemplate(
   const source = isPithy
     ? (await compilePithyModule(code, id ?? filename, options.tsconfigRaw)).code
     : code;
-  if (!readsTemplates(source)) return [];
+  // The Vite pass skips an unknown module it cannot parse either.
+  if (detectTemplates(source, filename) !== 'yes') return [];
   const findings: TemplateFinding[] = [];
   transformTypeScriptModule(source, {
     filename,

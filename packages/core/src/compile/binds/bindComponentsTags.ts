@@ -9,6 +9,7 @@
 import { compileExpression } from '../compileExpression';
 import { isTemplateAttr } from './declaredDirective';
 import {
+  adoptFallbackRoot,
   boundaryForElement,
   currentBoundary,
   replaceHidden,
@@ -43,9 +44,12 @@ import { pithyGlobals } from '../../types/globals';
 import { isSSRMode } from '../ssrMode';
 import {
   clearSSRRenderCrash,
+  dropRepeatFailure,
   forgetCrash,
   hasCrashed,
   failedInBranch,
+  acceptedInBranch,
+  markAcceptedInBranch,
   logFailure,
   reportComponentFailure,
   resolveBeforeFallback,
@@ -182,11 +186,12 @@ function normalizePropName(
  * - Case-insensitive prop name normalization
  * - No raw-string fallback (prevents things like calling count() on a string)
  */
-/** @codexApi {"parent":"pithy.runtime.components","name":"bindComponentTags","stability":"stable","signature":"(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[]) => void"} */
+/** @codexApi {"parent":"pithy.runtime.components","name":"bindComponentTags","stability":"stable","signature":"(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[], projected?: boolean) => void"} */
 export function bindComponentTags(
   root: Element | DocumentFragment,
   rootCtx: Record<string, unknown>,
-  disposers: (() => void)[]
+  disposers: (() => void)[],
+  projected = false
 ): void {
   // case-insensitive tag lookup from context
   const tagMap = new Map<string, unknown>(
@@ -308,6 +313,7 @@ export function bindComponentTags(
 
     // It failed already, and a build never retries (BUG-161).
     if (hasCrashed(el) || failedInBranch(el)) continue;
+    if (projected && acceptedInBranch(el)) continue;
 
     const componentFn = candidate as ComponentFn;
     resolveBeforeFallback(el);
@@ -464,7 +470,8 @@ export function bindComponentTags(
               error.message
             );
           }
-          if (!accepted) logFailure(el, () => console.error(message, error));
+          if (accepted) markAcceptedInBranch(el);
+          else logFailure(el, () => console.error(message, error));
         }
         continue;
       }
@@ -562,6 +569,7 @@ export function bindComponentTags(
 
     let replaced = true;
     let hidden = false;
+    const undoAdopt = adoptFallbackRoot(el, renderedNodes);
     try {
       // A boundary that caught a crash in this render may have hidden `el`.
       hidden = replaceHidden(el, renderedNodes);
@@ -570,6 +578,7 @@ export function bindComponentTags(
       // A failed replacement leaves the raw <${tag}> exactly where a crash
       // would have, so it is the same content loss and is recorded the same way.
       replaced = false;
+      undoAdopt();
       const error = err instanceof Error ? err : new Error(String(err));
       reportComponentFailure(el, tag, error, boundary);
       console.error(`❌ Failed to replace <${tag}> with rendered DOM:`, err);
@@ -580,6 +589,7 @@ export function bindComponentTags(
     // silently drop a real record. This is the point at which the component is
     // known to have produced a usable node AND to have reached the document, so
     // an earlier detached attempt's crash is genuinely no longer the outcome.
+    if (replaced) dropRepeatFailure(el);
     if (isSSRMode() && replaced) clearSSRRenderCrash(el);
 
     for (const watch of staleWatchers) watch();

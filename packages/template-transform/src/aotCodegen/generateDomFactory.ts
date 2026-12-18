@@ -68,6 +68,12 @@ export interface AotCodegenOptions {
    * template component's child factory marks its fragment (BUG-130).
    */
   declareSlots?: boolean;
+  /**
+   * Guard DEV-only code with `import.meta.env?.DEV`, which native Node can
+   * run, in place of `import.meta.env.DEV`. Vite cannot statically replace
+   * the optional form once esbuild has lowered `?.` for an older target.
+   */
+  nodeSafeDevGuard?: boolean;
 }
 
 /**
@@ -134,6 +140,7 @@ export function generateDomFactory(
     templateComponents: options.templateComponents,
     anchorSlots: options.anchorSlots,
     declareSlots: options.declareSlots,
+    nodeSafeDevGuard: options.nodeSafeDevGuard,
   };
 
   // Generate DOM factory body
@@ -180,18 +187,19 @@ export function generateDomFactory(
   let fragment = options.wrappable ? '(__wrap?__wrap(f):f)' : 'f';
   const bindingsArg = allDescriptors.length > 0 ? bindingsName : '[]';
   const drainArg = options.sub ? ',false' : '';
+  const dev = options.nodeSafeDevGuard
+    ? 'import.meta.env?.DEV'
+    : 'import.meta.env.DEV';
   if (options.declareSlots && options.wrappable) {
     // The runtime reads a root fragment without a slot list as an older build.
     bodyLines.push(
       `const __w=${fragment};`,
-      `if(import.meta.env.DEV)__w.__pithyChildFactory=true;`
+      `if(${dev})__w.__pithyChildFactory=true;`
     );
     fragment = '__w';
   } else if (options.declareSlots && !options.sub) {
     const names = collectSlotNames(nodes).map(n => `'${escapeJS(n)}'`);
-    bodyLines.push(
-      `if(import.meta.env.DEV)f.__pithySlots=[${names.join(',')}];`
-    );
+    bodyLines.push(`if(${dev})f.__pithySlots=[${names.join(',')}];`);
   }
   bodyLines.push(
     `return __applyBindings(${fragment},${bindingsArg},__ctx${drainArg});`

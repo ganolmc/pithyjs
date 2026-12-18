@@ -36,6 +36,13 @@ export default defineConfig({
         replacement: path.resolve(__dirname, '../compiler/src/index.ts'),
       },
       {
+        find: '@pithyjs/template-transform',
+        replacement: path.resolve(
+          __dirname,
+          '../template-transform/src/index.ts'
+        ),
+      },
+      {
         find: '@pithyjs/router',
         replacement: path.resolve(__dirname, '../router/src/index.ts'),
       },

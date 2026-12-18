@@ -23,7 +23,8 @@
       "@pithyjs/core": ["../core/src/index.ts"],
       "@pithyjs/core/*": ["../core/src/*"],
       "@pithyjs/shared": ["../shared/src/index.ts"],
-      "@pithyjs/shared/*": ["../shared/src/*"]
+      "@pithyjs/shared/*": ["../shared/src/*"],
+      "@pithyjs/template-transform": ["../template-transform/src/index.ts"]
     }
   },
   "include": ["src", "tests"]

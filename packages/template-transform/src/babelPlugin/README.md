@@ -69,7 +69,7 @@ Returns a Babel `PluginObj` that intercepts `html\`...\`` tagged templates.
 
 The plugin's component-attribute checks for one module, without building it. Exported from `@pithyjs/vite-plugin`; async. It runs the steps the plugin chain runs: a `.pithy` file is compiled and transpiled by the same helper `pithyPlugin` uses (`compilePithyModule`), then this plugin's own pass checks it with a collecting `onFinding`. So it reports exactly what the dev server and the build print, with the same `message`, `line` and `column` (for a `.pithy` file, those refer to the compiled module).
 
-- Like the chain, it checks `.ts` and `.pithy` files only, and skips a module with no `html` template (the shared `readsTemplates` test), returning `[]` for both; a Vite query (`?import`) in `filename` is ignored.
+- Like the chain, it checks `.ts` and `.pithy` files only, and skips a module with no `html` template (the shared `detectTemplates` test; a module only a configured Babel plugin could parse is skipped too), returning `[]` for both; a Vite query (`?import`) in `filename` is ignored.
 - Pass the app's `componentScopes` (ui-kit's map) for an app's findings. Without it, `<For>`'s loop names read as unbound.
 - Without a `filename`, the module is read as `.ts` and findings have `file: null` and no location in `message`.
 - A module the transform reads that does not parse throws the parser's error, as the build would.
@@ -205,6 +205,6 @@ executes, so `Bar` is collected like any other value.
 ## Related Documentation
 
 - **[AOT Codegen](../aotCodegen/README.md)** — Factory and binding descriptor generation (Phases 1-3)
-- **[HTML Transform Plugin](../htmlTransform/README.md)** — Vite plugin that calls this Babel plugin
-- **[Runtime applyBindings](../../../../core/src/runtime/README.md)** — Runtime binder that consumes AOT output
+- **[HTML Transform Plugin](../../../vitePlugins/src/htmlTransform/README.md)** — Vite plugin that calls this Babel plugin
+- **[Runtime applyBindings](../../../core/src/runtime/README.md)** — Runtime binder that consumes AOT output
 - **[Progress Tracker](../../../../docs/ssr/aot/progress-tracker.md)** — Full AOT implementation status

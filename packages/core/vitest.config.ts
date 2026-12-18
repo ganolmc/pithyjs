@@ -8,6 +8,10 @@ export default defineConfig({
       '@pithyjs/signals': path.resolve(__dirname, '../signals/src/index.ts'),
       '@pithyjs/router': path.resolve(__dirname, '../router/src/index.ts'),
       '@pithyjs/compiler': path.resolve(__dirname, '../compiler/src/index.ts'),
+      '@pithyjs/template-transform': path.resolve(
+        __dirname,
+        '../template-transform/src/index.ts'
+      ),
       '@pithyjs/shared': path.resolve(__dirname, '../shared/src/index.ts'),
       '@pithyjs/design-system': path.resolve(
         __dirname,

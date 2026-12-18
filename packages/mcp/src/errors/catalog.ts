@@ -228,7 +228,7 @@ export const ERROR_CATALOG: readonly CatalogEntry[] = [
     sample:
       '[pithy] <Text as="strong">: a component attribute is a JavaScript expression, and this one reads `strong`, which has no entry in the html() context, so unless an SSR or parent component context supplies it, it throws or reads a browser global at runtime. To pass a string, quote it: as="\'strong\'".',
     source: {
-      file: 'packages/vitePlugins/src/babelPlugin/babelPlugin.ts',
+      file: 'packages/template-transform/src/babelPlugin/babelPlugin.ts',
       text: 'a component attribute is a JavaScript expression',
     },
     explanation:

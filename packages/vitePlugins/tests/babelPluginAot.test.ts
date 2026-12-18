@@ -13,7 +13,7 @@ vi.mock('@babel/traverse', async importOriginal => {
 
 // Allow tests to trigger codegen failure by setting this flag
 let __forceCodegenThrow = false;
-vi.mock('../src/aotCodegen', async importOriginal => {
+vi.mock('../../template-transform/src/aotCodegen', async importOriginal => {
   const original: any = await importOriginal();
   return {
     ...original,
@@ -25,8 +25,8 @@ vi.mock('../src/aotCodegen', async importOriginal => {
 });
 
 import * as babel from '@babel/core';
-import pithyBabelPlugin from '../src/babelPlugin/babelPlugin';
-import { transformTypeScriptModule } from '../src/htmlTransform/htmlTransform';
+import pithyBabelPlugin from '../../template-transform/src/babelPlugin/babelPlugin';
+import { transformTypeScriptModule } from '../../template-transform/src/transform';
 import { parseExpression } from '@babel/parser';
 import { transformWithEsbuild } from 'vite';
 import { parseFragment } from 'parse5';
@@ -322,23 +322,19 @@ describe('template literal expressions', () => {
 // ─── Empty template ───────────────────────────────────────────────────────────
 
 describe('empty template', () => {
-  it('handles empty template gracefully', () => {
-    const code = `const x = html\`\`;`;
-    const result = transformAot(code);
-
-    // Empty template produces no trees, so the visitor returns early.
-    // The html tag is left unchanged — no factory generated.
-    // (This matches existing non-AOT behavior where empty templates return early)
-    expect(result).not.toContain('function __f_');
+  // Left as a bare `html` tag, it would need the runtime compiler, which a
+  // production build does not load. The call form `html('')` already compiles.
+  it('compiles an empty template to an empty factory', () => {
+    const result = transformAot('const x = html``;');
+    expect(result).toContain('function __f_');
+    expect(result).toContain('__applyBindings(f, [], __ctx)');
+    expect(result).not.toMatch(/\bhtml\s*[`(]/);
   });
 
-  it('handles whitespace-only template', () => {
-    const code = `const x = html\`   \`;`;
-    const result = transformAot(code);
-
-    // parse5 strips pure-whitespace text nodes, producing no trees.
-    // The visitor returns early — no AOT transform applied.
-    expect(result).not.toContain('function __f_');
+  it('compiles a whitespace-only template to an empty factory', () => {
+    const result = transformAot('const x = html`   `;');
+    expect(result).toContain('__applyBindings(f, [], __ctx)');
+    expect(result).not.toMatch(/\bhtml\s*[`(]/);
   });
 });
 

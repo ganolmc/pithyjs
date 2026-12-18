@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T03:08:13.719Z",
+  "updatedAt": "2026-12-18T20:29:41.044Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -131,7 +131,7 @@
       "title": "AOT DOM Factory Generator",
       "category": "compiler",
       "tags": [],
-      "updated": "2026-11-26T23:47:07.226Z",
+      "updated": "2026-12-18T06:40:21.145Z",
       "related": [],
       "apis": [
         {
@@ -191,7 +191,7 @@
       "title": "AOT Structural Directive Codegen",
       "category": "compiler",
       "tags": [],
-      "updated": "2026-06-23T07:39:31.774Z",
+      "updated": "2026-12-18T06:40:21.145Z",
       "related": [],
       "apis": [
         {
@@ -1034,11 +1034,70 @@
       ]
     },
     {
+      "id": "pithy.template-transform",
+      "title": "Template Transform",
+      "category": "compiler",
+      "tags": [],
+      "updated": "2026-12-18T06:40:21.146Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "compileTemplatesStrict",
+          "stability": "experimental",
+          "signature": "(code: string, id: string, options?: Pick<TransformTemplatesOptions, 'componentScopes' | 'sourceMaps'>) => TransformTemplatesResult | null"
+        },
+        {
+          "name": "detectTemplates",
+          "stability": "experimental",
+          "signature": "(code: string, id: string) => TemplateDetection"
+        },
+        {
+          "name": "readsTemplates",
+          "stability": "experimental",
+          "signature": "(code: string) => boolean"
+        },
+        {
+          "name": "TemplateDetection",
+          "stability": "experimental",
+          "signature": "type TemplateDetection = 'yes' | 'no' | 'unknown'"
+        },
+        {
+          "name": "transformTemplates",
+          "stability": "experimental",
+          "signature": "(code: string, id: string, options?: TransformTemplatesOptions) => TransformTemplatesResult | null"
+        },
+        {
+          "name": "TransformTemplatesOptions",
+          "stability": "experimental",
+          "signature": "interface TransformTemplatesOptions"
+        },
+        {
+          "name": "TransformTemplatesResult",
+          "stability": "experimental",
+          "signature": "interface TransformTemplatesResult"
+        },
+        {
+          "name": "transformTypeScriptModule",
+          "stability": "experimental",
+          "signature": "(code: string, options: Omit<babel.TransformOptions, 'parserOpts'>) => babel.BabelFileResult | null"
+        }
+      ]
+    },
+    {
+      "id": "pithy.template-transform.entry",
+      "title": "Template Transform Entry",
+      "category": "compiler",
+      "tags": [],
+      "updated": "2026-12-18T06:40:21.146Z",
+      "related": [],
+      "apis": []
+    },
+    {
       "id": "pithy.babel.validate-template",
       "title": "Template Validation",
       "category": "compiler",
       "tags": [],
-      "updated": "2026-11-15T19:55:42.022Z",
+      "updated": "2026-12-18T06:40:21.146Z",
       "related": [],
       "apis": [
         {
@@ -5225,7 +5284,7 @@
       "title": "MCP Error Catalog",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-24T06:47:04.356Z",
+      "updated": "2026-12-18T06:40:21.143Z",
       "related": [],
       "apis": [
         {
@@ -7027,7 +7086,7 @@
         "pithy",
         "parse5"
       ],
-      "updated": "2026-11-26T23:47:07.226Z",
+      "updated": "2026-12-18T06:40:21.146Z",
       "related": [],
       "apis": [
         {
@@ -7221,7 +7280,7 @@
         "html",
         "pithy"
       ],
-      "updated": "2026-11-29T02:01:07.842Z",
+      "updated": "2026-12-18T06:40:21.146Z",
       "related": [],
       "apis": [
         {
@@ -7488,7 +7547,7 @@
       "title": "Vite Plugin Entry",
       "category": "plugin",
       "tags": [],
-      "updated": "2026-11-15T19:55:42.023Z",
+      "updated": "2026-12-18T06:40:21.147Z",
       "related": [],
       "apis": []
     },

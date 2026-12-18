@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { parseFragment } from 'parse5';
 import { transformSync } from '@babel/core';
 import { parseTemplate } from '../../compiler/src/parse/parseTemplate';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
-import pithyBabelPlugin from '../src/babelPlugin/babelPlugin';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
+import pithyBabelPlugin from '../../template-transform/src/babelPlugin/babelPlugin';
 
 // BUG-130: a root factory lists its template's slots, in DEV, for the runtime to check against.
 const code = (

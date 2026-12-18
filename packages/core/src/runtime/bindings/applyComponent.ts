@@ -1,5 +1,6 @@
 import { compileExpression } from '../../compile/compileExpression';
 import {
+  adoptFallbackRoot,
   boundaryForElement,
   replaceHidden,
   runWithBoundary,
@@ -26,6 +27,7 @@ import { isSSRMode } from '../../compile/ssrMode';
 import { isRenderableComponentEl } from '../../compile/componentResult';
 import {
   clearSSRRenderCrash,
+  dropRepeatFailure,
   reportComponentFailure,
   resolveBeforeFallback,
 } from '../../compile/ssrCrashes';
@@ -290,26 +292,30 @@ export function applyComponent(
   let out: ComponentResult | undefined;
   let disposeSetup: (() => void) | undefined;
   try {
-    out = runWithBoundary(boundary, () => {
-      const g = pithyGlobals();
-      const originalContext = g.__pithyComponentContext;
-      const wasRendering = g.__pithyRenderingComponent;
-      const prevInjection = g.__pithyProjectedChildren;
-      g.__pithyComponentContext = componentContext;
-      g.__pithyRenderingComponent = true;
-      g.__pithyProjectedChildren = injection;
-      try {
-        return createRoot(disposeRoot => {
-          disposeSetup = disposeRoot;
-          return componentFn(props);
-        });
-      } finally {
-        g.__pithyComponentContext = originalContext;
-        g.__pithyRenderingComponent = wasRendering;
-        g.__pithyProjectedChildren = prevInjection;
-        invoking = false;
-      }
-    });
+    out = runWithBoundary(
+      boundary,
+      () => {
+        const g = pithyGlobals();
+        const originalContext = g.__pithyComponentContext;
+        const wasRendering = g.__pithyRenderingComponent;
+        const prevInjection = g.__pithyProjectedChildren;
+        g.__pithyComponentContext = componentContext;
+        g.__pithyRenderingComponent = true;
+        g.__pithyProjectedChildren = injection;
+        try {
+          return createRoot(disposeRoot => {
+            disposeSetup = disposeRoot;
+            return componentFn(props);
+          });
+        } finally {
+          g.__pithyComponentContext = originalContext;
+          g.__pithyRenderingComponent = wasRendering;
+          g.__pithyProjectedChildren = prevInjection;
+          invoking = false;
+        }
+      },
+      el
+    );
   } catch (err) {
     if (boundary) {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -360,18 +366,17 @@ export function applyComponent(
   // Capture rendered root element before fragment is consumed by replaceWith
   const forwardedClass = el.getAttribute('class');
   const forwardedAttrs = collectForwardedAttrs(el);
-  const renderedRoot: Element | null =
-    renderedEl instanceof DocumentFragment
-      ? renderedEl.firstElementChild
-      : renderedEl instanceof Element
-        ? renderedEl
-        : null;
+  // `nodeType`, not `instanceof`: a fragment can come from another realm.
+  const isFragment = renderedEl.nodeType === Node.DOCUMENT_FRAGMENT_NODE;
+  const renderedRoot: Element | null = isFragment
+    ? (renderedEl as DocumentFragment).firstElementChild
+    : renderedEl.nodeType === Node.ELEMENT_NODE
+      ? (renderedEl as Element)
+      : null;
 
-  const nodes =
-    renderedEl instanceof DocumentFragment
-      ? Array.from(renderedEl.childNodes)
-      : [renderedEl];
+  const nodes = isFragment ? Array.from(renderedEl.childNodes) : [renderedEl];
   let replaced = true;
+  const undoAdopt = adoptFallbackRoot(el, nodes);
   try {
     // A boundary that caught a crash in this render may have hidden `el`.
     if (!replaceHidden(el, nodes)) el.replaceWith(...nodes);
@@ -379,6 +384,7 @@ export function applyComponent(
     // The raw <${d.tag}> is left exactly where a crash would have left it, so
     // this is the same content loss and is recorded the same way.
     replaced = false;
+    undoAdopt();
     const error = err instanceof Error ? err : new Error(String(err));
     reportComponentFailure(el, d.tag, error, boundary);
     console.error(`[AOT] Failed to replace <${d.tag}>:`, err);
@@ -387,6 +393,7 @@ export function applyComponent(
   // Retracted only here, and in the boundary catch above. This is the point at
   // which the component is known to have produced a usable node AND to have
   // reached the document.
+  if (replaced) dropRepeatFailure(el);
   if (isSSRMode() && replaced) clearSSRRenderCrash(el);
 
   if (forwardedClass && renderedRoot) {

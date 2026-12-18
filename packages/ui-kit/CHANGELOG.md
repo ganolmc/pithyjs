@@ -1,5 +1,16 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.41
+
+### Patch Changes
+
+- 6dd9e7c: A `MetricFrame` nested in a ready frame keeps its title visible while it is loading, empty or failed. The ready frame used to hide the hidden-label titles of every frame inside it, so a project card's tiles lost their names exactly when they showed "Couldn't load". The frame header also wraps now, so a long title and its state tag fit a narrow tile.
+- Updated dependencies [f759287]
+- Updated dependencies [fdc4b03]
+  - @pithyjs/core@0.1.0-beta.29
+  - @pithyjs/vite-plugin@0.2.0-beta.32
+  - @pithyjs/router@0.2.0-beta.29
+
 ## 1.0.0-beta.40
 
 ### Patch Changes

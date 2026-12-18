@@ -20,10 +20,13 @@ export interface PithyGlobals {
   __pithySSRCrashes?: Map<Element, unknown>;
   /** Crashes attributed to a boundary, resolved when the render ends; shared like the registry. */
   __pithyAttributedCrashes?: unknown[];
+  /** Repeat failures settled when the outermost render ends, by whether their boundary hides them. */
+  __pithyCoveredCrashes?: unknown[];
   __pithyRenderDepth?: number;
   __pithyRenderId?: number;
   __pithyCrashedElements?: WeakSet<Element>;
   __pithyBranchFailures?: WeakSet<Element>;
+  __pithyBranchAccepted?: WeakSet<Element>;
   __pithyOpenBranches?: number;
   __pithyBoundaryContext?: Element | null;
   __pithyBoundaryContextInFallback?: boolean;

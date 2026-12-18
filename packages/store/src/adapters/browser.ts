@@ -99,23 +99,29 @@ export interface BrowserAdapterOptions {
  */
 /** @codexApi {"parent":"pithy.store.browser-adapter","name":"BrowserAdapter","stability":"stable","signature":"class BrowserAdapter<T> implements PersistenceAdapter<T>"} */
 export class BrowserAdapter<T> implements PersistenceAdapter<T> {
-  private dbName: string;
+  private dbName: string | (() => string);
   private db: IDBDatabase | null = null;
   private keepBackup: boolean;
 
   /**
-   * @param key - Storage key used as the IndexedDB database name.
+   * @param key - Storage key used as the IndexedDB database name, or a
+   *   function read when the database first opens.
    *   Convention: "pithy:{project}" (e.g. "pithy:site").
    * @param options - See {@link BrowserAdapterOptions}.
    */
-  constructor(key: string, options: BrowserAdapterOptions = {}) {
+  constructor(
+    key: string | (() => string),
+    options: BrowserAdapterOptions = {}
+  ) {
     this.keepBackup = options.keepBackup ?? true;
     this.dbName = key;
   }
 
   private async getDB(): Promise<IDBDatabase> {
     if (!this.db) {
-      const db = await openDB(this.dbName);
+      const db = await openDB(
+        typeof this.dbName === 'function' ? this.dbName() : this.dbName
+      );
       db.onversionchange = () => {
         db.close();
         if (this.db === db) this.db = null;

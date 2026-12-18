@@ -1,5 +1,11 @@
 # @pithyjs/core
 
+## 0.1.0-beta.29
+
+### Patch Changes
+
+- f759287: An error boundary no longer takes a crash from its own hidden fallback when the crash is in slot content a portal moves out of an `@if`/`@for` branch inside a component's own template. A build now passes the component placeholder to the boundary, as dev does. A component tag used as `@fallback` (`<Card @fallback>…</Card>`) is now hidden until the boundary shows an error: the root it renders becomes the fallback. Before, it stayed visible beside the content, and a later error emptied the boundary. Only the component's first element is hidden: one that renders more than one root, no element, or a root an `@if`/`@for` replaces warns in DEV, so wrap it in an element. A crash in the fallback of a boundary nested in another boundary's fallback now passes both boundaries, also when the nested boundary is in a component's own template; before, the middle one took it. A boundary written in slot content (`<Layout><div @error="n"><Card><Boom/></Card>…</div></Layout>`) now takes a crash in a slot rendered in its content; before, the boundary around `<Layout>` took it. A crash that passes a component-owned boundary or `<ErrorBoundary>` inside such a boundary goes to it too (BUG-219). A fallback keeps its own inline `display`, with its `!important`, when it shows, also when the boundary already shows an error at first render, and a `[style]` binding on it keeps applying. A component tag as `@fallback` that returns a fragment from another document, or whose root activates the boundary when inserted, is adopted as well. A static render no longer records a crash in content that a boundary already showing an error hides. DEV warns when a `[style.display]` binding keeps a `@fallback` visible, checked once a microtask after the boundary registers.
+
 ## 0.1.0-beta.28
 
 ### Patch Changes

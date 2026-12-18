@@ -10,6 +10,10 @@ export default defineConfig({
       ),
       '@pithyjs/core': path.resolve(__dirname, '../core/src/index.ts'),
       '@pithyjs/compiler': path.resolve(__dirname, '../compiler/src/index.ts'),
+      '@pithyjs/template-transform': path.resolve(
+        __dirname,
+        '../template-transform/src/index.ts'
+      ),
       '@pithyjs/signals': path.resolve(__dirname, '../signals/src/index.ts'),
       '@pithyjs/router': path.resolve(__dirname, '../router/src/index.ts'),
       // Subpath first: the bare alias below points at a *file*, so a prefix

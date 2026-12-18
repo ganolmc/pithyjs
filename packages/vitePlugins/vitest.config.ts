@@ -8,6 +8,10 @@ export default defineConfig({
       '@pithyjs/compiler': path.resolve(__dirname, '../compiler/src'),
       '@pithyjs/design-system': path.resolve(__dirname, '../design-system/src'),
       '@pithyjs/shared': path.resolve(__dirname, '../shared/src'),
+      '@pithyjs/template-transform': path.resolve(
+        __dirname,
+        '../template-transform/src'
+      ),
     },
   },
   test: {

@@ -6,6 +6,7 @@ import * as sass from 'sass';
 import { signal } from '@pithyjs/signals';
 import {
   METRIC_STATES,
+  MetricFrame,
   type MetricState,
 } from '../src/atoms/data/metric-frame/MetricFrame';
 import { StatTile } from '../src/atoms/data/stat-tile/StatTile';
@@ -157,4 +158,52 @@ describe('MetricFrame header and notice with the compiled stylesheet', () => {
       expect(getComputedStyle(notice()).display).toBe('block');
     }
   );
+});
+
+describe('MetricFrame nested in a ready frame, with the compiled stylesheet', () => {
+  // A project card (ready) holding tiles: the card's state must not reach
+  // the tiles' own titles.
+  function mountNested(state: MetricState) {
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.appendChild(style);
+    const tile = StatTile({
+      label: 'Fresh backups',
+      value: '4',
+      state,
+      level: 4,
+    });
+    const card = MetricFrame({ label: 'Gliora', level: 3, content: tile });
+    document.body.appendChild(card.el);
+    return () => {
+      card.destroy();
+      card.el.remove();
+      style.remove();
+    };
+  }
+  const tileTitle = () => document.querySelector<HTMLElement>('h4')!;
+
+  it.each(['loading', 'empty', 'error'] as const)(
+    "keeps a nested tile's title visible in %s",
+    state => {
+      cleanup = mountNested(state);
+      expect(shown(tileTitle())).toBe(true);
+    }
+  );
+
+  it.each(['ready', 'stale'] as const)(
+    "still hides a nested tile's title in %s, where the tile prints it",
+    state => {
+      cleanup = mountNested(state);
+      expect(shown(tileTitle())).toBe(false);
+    }
+  );
+
+  it('lets the header wrap, so a long title and its tag fit a narrow tile', () => {
+    cleanup = mountNested('error');
+    const tileHead = document.querySelectorAll<HTMLElement>(
+      '.ui-metric-frame-head'
+    )[1];
+    expect(getComputedStyle(tileHead).flexWrap).toBe('wrap');
+  });
 });

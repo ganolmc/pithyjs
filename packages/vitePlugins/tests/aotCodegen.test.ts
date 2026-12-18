@@ -3,19 +3,19 @@ import type { PithyNode } from '../../compiler/src';
 import {
   serializeNode,
   createSerializeContext,
-} from '../src/aotCodegen/serializeNode';
+} from '../../template-transform/src/aotCodegen/serializeNode';
 import {
   generateBindings,
   serializeBindings,
-} from '../src/aotCodegen/generateBindings';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
-import { escapeJS } from '../src/aotCodegen/utils';
+} from '../../template-transform/src/aotCodegen/generateBindings';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
+import { escapeJS } from '../../template-transform/src/aotCodegen/utils';
 import {
   collectIfChain,
   stripStructuralDirective,
   isDefaultCase,
   isStructuralNode,
-} from '../src/aotCodegen/structuralCodegen';
+} from '../../template-transform/src/aotCodegen/structuralCodegen';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

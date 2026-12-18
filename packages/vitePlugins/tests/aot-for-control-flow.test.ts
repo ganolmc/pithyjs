@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { parseFragment } from 'parse5';
 import { parseTemplate } from '../../compiler/src/parse/parseTemplate';
-import { generateDomFactory } from '../src/aotCodegen/generateDomFactory';
+import { generateDomFactory } from '../../template-transform/src/aotCodegen/generateDomFactory';
 
 describe('AOT: @for with control flow on the same element (BUG-070, BUG-095)', () => {
   afterEach(() => vi.restoreAllMocks());
