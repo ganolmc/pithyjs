@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { transformWithEsbuild, type ResolvedConfig } from 'vite';
-import { compilePithyModule } from '../src/pithyPlugin/plugin';
+import { compilePithyToTs } from '../src/pithyPlugin/plugin';
 import { htmlTransformPlugin } from '../src/htmlTransform/htmlTransform';
 import { transformTypeScriptModule } from '../../template-transform/src/transform';
 import { validateTemplate } from '../src/index';
@@ -312,10 +312,12 @@ describe('htmlTransformPlugin with decorators (BUG-169)', () => {
   ] as const)(
     'lowers a .pithy module after the template pass, supported %o over the defaults',
     async (supported, meta, dynamic) => {
-      const compiled = await compilePithyModule(
-        '<template><p>{{ a }}</p></template>\n<script lang="ts">\nconst a = import.meta.url;\nconst load = () => import(\'./x\');\n</script>\n',
-        '/src/Widget.pithy'
-      );
+      const compiled = {
+        code: compilePithyToTs(
+          '<template><p>{{ a }}</p></template>\n<script lang="ts">\nconst a = import.meta.url;\nconst load = () => import(\'./x\');\n</script>\n',
+          '/src/Widget.pithy'
+        ),
+      };
       const plugin = htmlTransformPlugin() as any;
       plugin.configResolved({
         command: 'build',
@@ -388,10 +390,12 @@ describe('htmlTransformPlugin with decorators (BUG-169)', () => {
   });
 
   it('lowers a .pithy module when only esbuild.supported is set', async () => {
-    const compiled = await compilePithyModule(
-      '<template><p>{{ a }}</p></template>\n<script lang="ts">\nconst maybe: { b?: string } | null = null;\nconst a = maybe?.b;\n</script>\n',
-      '/src/Widget.pithy'
-    );
+    const compiled = {
+      code: compilePithyToTs(
+        '<template><p>{{ a }}</p></template>\n<script lang="ts">\nconst maybe: { b?: string } | null = null;\nconst a = maybe?.b;\n</script>\n',
+        '/src/Widget.pithy'
+      ),
+    };
     expect(compiled.code).toContain('maybe?.b');
     const plugin = htmlTransformPlugin() as any;
     plugin.configResolved({

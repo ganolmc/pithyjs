@@ -1,5 +1,15 @@
 # @pithyjs/mcp
 
+## 0.1.0-beta.18
+
+### Patch Changes
+
+- 41bd8d4: `validate_template` keeps a `#` in a filename that names a `.pithy` or `.ts` file, as the Vite plugin does, so `Badge#1.pithy?v=1` is checked instead of read as `Badge`.
+- Updated dependencies [20e2440]
+- Updated dependencies [41bd8d4]
+  - @pithyjs/ui-kit@1.0.0-beta.42
+  - @pithyjs/vite-plugin@0.2.0-beta.33
+
 ## 0.1.0-beta.17
 
 ### Patch Changes

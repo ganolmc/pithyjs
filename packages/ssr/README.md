@@ -11,7 +11,7 @@ focus and anything typed before it starts are not kept.
 
 ```bash
 npm install @pithyjs/ssr @pithyjs/core happy-dom parse5
-npm install -D vite@6 @pithyjs/vite-plugin
+npm install -D vite @pithyjs/vite-plugin
 ```
 
 `happy-dom` (20 or later) is the DOM the pages render into, and `parse5` is the

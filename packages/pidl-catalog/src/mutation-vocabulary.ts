@@ -54,6 +54,7 @@ Some components hold their main content in slots, not props — \`ui.card\` and 
 - \`theme.setFont\` — Set a typography token value
 - \`theme.setSpacing\` — Set a spacing token value
 - \`theme.setPreset\` — Set a preset-based module (\`module\`: radius / shadows / motion / borders)
+- \`theme.setMode\` — Make the whole site dark or light (\`value\`: dark / light / auto)
 
 ### Content Operations
 - \`content.setText\` — Set text content on a block prop
@@ -89,7 +90,7 @@ Use a section component whenever one fits — it is one editable block instead o
 | quotes with attribution | a \`ui.heading\` group title, then \`ui.grid\` → \`ui.card\` ×N → \`default\`: \`ui.text\` (as blockquote) + \`footer\`: \`ui.text\` (color text-muted) |
 | contact details | \`ui.contact-section\` with a \`contacts\` array, using only details the user gave. Leave its \`form\` slot empty: a generated form has no way to deliver what visitors send |
 
-- **Links.** An internal \`href\` is a page \`path\` from the site context or this response, or \`#<id>\` where a section on the same page has that value in its \`id\` PROP. Keep an \`https:\`, \`mailto:\` or \`tel:\` destination the user supplied, or one already on a block you are editing, exactly as given — never invent one. A block's mutation \`id\` is not an HTML id, so a \`#contact\` link needs \`"id": "contact"\` inside the target section's \`props\`.
+- **Links.** An internal \`href\` is a page \`path\` from the site context or this response, or \`#<id>\` where \`<id>\` is an anchor on that page: the mutation \`id\` of a block placed directly on the page, or a section's \`id\` prop. A slot child's mutation \`id\` is not an anchor. Keep an \`https:\`, \`mailto:\` or \`tel:\` destination the user supplied, or one already on a block you are editing, exactly as given — never invent one.
 - **Headings.** Card titles are \`ui.heading\` one \`level\` below their group title (group title \`level\` 2 → card titles \`level\` 3). Use \`ui.text\` for labels that are not titles.
 - **Function props.** Never emit a function-typed prop (e.g. \`onSubmit\`) — JSON cannot carry one.
 - **Bracketed values.** A \`[bracketed]\` value in these examples is a fact only the owner has (a quote, a customer's name, an address). Use the owner's real value when the user or the site context gives it; otherwise keep the bracketed text — never write a plausible-looking one. Unbracketed copy, like the service cards, is generic and fine to adapt.

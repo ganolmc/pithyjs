@@ -53,9 +53,9 @@ export interface ButtonProps {
   tabIndex?: number;
   /** Stretch to full container width (default: false) */
   fullWidth?: boolean;
-  /** Render as a different element — "a" without href becomes <a role="button">; "a" with href keeps native link semantics (default: "button") */
+  /** Render as a different element — "a" without href becomes <a role="button">; "a" with href keeps native link semantics (default: "a" when `href` is set on a plain, enabled, not loading button, else "button") */
   as?: ButtonTag;
-  /** href for anchor element — only used when as="a"; preserves native link semantics (no role="button") */
+  /** Link URL. With `as` unset it renders an `<a>`, except on a submit, reset, disabled or loading button; an explicit `as="button"` ignores it. Preserves native link semantics (no role="button") */
   href?: string;
   /** Click handler, guarded against disabled/loading. Prefer @click on the component tag; onClick is an alternative. */
   onClick?: (e: MouseEvent) => void;
@@ -76,7 +76,8 @@ export interface ButtonProps {
 /**
  * Accessible, reactive button component.
  *
- * Renders a `<button>` by default, or `<a>` when `as="a"`.
+ * Renders a `<button>` by default, or `<a>` when `as="a"` or when `href` is
+ * set on a plain, enabled, not loading button and `as` is not.
  * When `as="a"` with `href`, the anchor keeps native link semantics
  * (screen reader announces "link", Enter navigates, Space scrolls).
  * When `as="a"` without `href`, it becomes `<a role="button">` with
@@ -95,8 +96,8 @@ export interface ButtonProps {
  * @param props.loadingText - Screen reader loading announcement (default: `"Loading…"`)
  * @param props.tabIndex - Tab order override
  * @param props.fullWidth - Stretch to 100% container width (default: `false`)
- * @param props.as - Element tag: `"button"` | `"a"` (default: `"button"`)
- * @param props.href - Link URL, only when `as="a"`
+ * @param props.as - Element tag: `"button"` | `"a"` (default: `"a"` with `href` on a plain, enabled, not loading button, else `"button"`)
+ * @param props.href - Link URL; ignored when the element is `"button"`
  * @param props.onClick - Click handler, guarded against disabled/loading
  * @param props.ariaLabel - Accessible label for icon-only or unlabelled buttons, static or signal
  * @returns `{ el, destroy }` — mounted element and cleanup function
@@ -120,7 +121,7 @@ export function Button({
   loadingText = 'Loading\u2026',
   tabIndex = undefined,
   fullWidth = false,
-  as: rawAs = 'button',
+  as: explicitAs = undefined,
   href = undefined,
   onClick = undefined,
   ariaLabel = undefined,
@@ -138,6 +139,13 @@ export function Button({
   const validSize = (CONTROL_SIZES as readonly string[]).includes(rawSize);
   const validShape = (RADIUS_SIZES as readonly string[]).includes(rawShape);
   const validType = (BUTTON_TYPES as readonly string[]).includes(rawType);
+  const linksByDefault =
+    typeof href === 'string' &&
+    href.trim() !== '' &&
+    rawType === 'button' &&
+    disabled !== true &&
+    loading !== true;
+  const rawAs = explicitAs ?? (linksByDefault ? 'a' : 'button');
   const validAs = (BUTTON_TAGS as readonly string[]).includes(rawAs);
 
   if (import.meta.env?.DEV) {

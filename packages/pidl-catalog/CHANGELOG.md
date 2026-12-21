@@ -1,5 +1,19 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.21
+
+### Patch Changes
+
+- 20e2440: **New Doctor rules `broken-anchor` (error) and `dead-button` (warning).** `broken-anchor` flags a `#id`, `/page#id` or relative `page#id` link whose page has no element with that id: the `id` prop of a component that renders it, the block id the export stamps on each top-level block, a section's `<id>-heading`, the navbar skip target or the `app` shell. It reads links as the export renders them, and finds a page by its path or exported slug. It blocks publish (BUG-174). `dead-button` flags a `ui.button` with no link, with a Link URL `Button` drops, or with a Link URL that an explicit Element other than `a` drops.
+
+  `Button` renders an `<a>` when it has an `href` and `as` is unset, unless it is a submit, reset, disabled or loading button; an explicit `as="button"` still ignores the `href`. A Link URL set in Studio's Properties left Element unset, so the button exported as a `<button>` with no link. The Button PIDL spec drops `as`'s `"button"` default to match.
+
+  Studio: the AI self-heal pass repairs a broken in-page link by having the model pick one of the section links Doctor offers; Studio sets only that link, and checks it again when the reply arrives. Every self-heal repair may now make only the changes its errors call for (a label, alt text, a link choice or a theme colour), so one that replaces, adds or removes a block is refused. It asks for no repair when nothing fits or the link cannot be told from an older one. `siteProfile.sections` gives each section's `anchor`. API proxy: the generate prompt states one rule for anchors: a top-level block's mutation id or a section's `id` prop, never a slot child's id.
+
+  `escapeEntrySegment` moves to `@pithyjs/shared` (`@pithyjs/ssr/browser` still exports it). `@pithyjs/site-config` adds `exportRouteKey`, `decodeIfLossless`, `exportHrefRewriter` and `slugify`, which the export and Doctor share.
+
+- 13ecaab: `MUTATION_VOCABULARY` names a new `theme.setMode` operation (`dark`, `light` or `auto`), so a request for a dark site sets the site's mode.
+
 ## 0.1.0-beta.20
 
 ### Patch Changes

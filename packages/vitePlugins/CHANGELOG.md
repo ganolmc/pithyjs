@@ -1,5 +1,21 @@
 # @pithyjs/vite-plugin
 
+## 0.2.0-beta.33
+
+### Minor Changes
+
+- 41bd8d4: Supports Vite 7 and 8. A `.pithy` script is now compiled the way Vite compiles a `.ts` module: Oxc with the `oxc` options on Vite 8, which no longer bundles esbuild, and esbuild with the `esbuild` options before it. The project `tsconfig.json` and options such as `decorator` and the target therefore reach it too. With `htmlTransformPlugin()` it is compiled once, after the template pass, so lowering class fields keeps TypeScript's order (parameter properties first).
+
+  On Vite 8, Oxc cannot lower standard decorators (`@dec class` without `experimentalDecorators`) or decorated `accessor` fields: the build succeeds and leaves them in the output. Earlier, setting `esbuild.target` lowered them; on Vite 8, a `.pithy` or `.ts` file that uses them needs an extra decorator transform, such as a Babel plugin. Legacy decorators work. Under Vite 8 a dev server with `oxc: false` reports a `.pithy` file whose output needs Oxc's runtime helpers, which that server cannot resolve.
+
+  On Vite 8, `oxc.define` reaches a `.pithy` script in dev and in the build, but a `.ts` module only in dev: Vite's build compiles `.ts` without it. Use the top-level `define` for a value both should see in both.
+
+### Patch Changes
+
+- @pithyjs/design-system@0.1.0-beta.15
+- @pithyjs/router@0.2.0-beta.30
+- @pithyjs/template-transform@0.1.0-beta.1
+
 ## 0.2.0-beta.32
 
 ### Patch Changes

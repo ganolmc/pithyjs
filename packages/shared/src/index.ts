@@ -34,5 +34,8 @@ export type {
 // so the `'light' | 'dark'` literal isn't re-declared in each package)
 export type { ThemeMode, ThemeModePreference } from './types/theme.js';
 
+// Export entry names
+export { escapeEntrySegment } from './routes/entry-segment.js';
+
 // Slot utilities
 export { orderSlotNames } from './slots.js';

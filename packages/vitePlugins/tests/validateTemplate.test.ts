@@ -50,15 +50,16 @@ const warned = (code: string, aot: boolean) =>
 /** What the real plugin hooks print for a `.pithy` file, as Vite runs them. */
 const chainWarned = (code: string, id: string, aot: boolean) =>
   capture(async () => {
-    const sfc = pithyPlugin() as unknown as {
+    type Hooks = {
+      configResolved: (c: unknown) => void;
       transform: (c: string, i: string) => Promise<{ code: string }>;
     };
-    const tmpl = htmlTransformPlugin({ aot }) as unknown as {
-      configResolved: (c: unknown) => void;
-      transform: (c: string, i: string) => unknown;
-    };
-    tmpl.configResolved({ command: aot ? 'build' : 'serve', plugins: [] });
-    tmpl.transform((await sfc.transform(code, id)).code, id);
+    const sfc = pithyPlugin() as unknown as Hooks;
+    const tmpl = htmlTransformPlugin({ aot }) as unknown as Hooks;
+    const plugins = [sfc, tmpl];
+    for (const p of plugins)
+      p.configResolved({ command: aot ? 'build' : 'serve', plugins });
+    await tmpl.transform((await sfc.transform(code, id)).code, id);
   });
 
 const sfc = (template: string, script = '') =>

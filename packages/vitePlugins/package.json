@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/vite-plugin",
-  "version": "0.2.0-beta.32",
+  "version": "0.2.0-beta.33",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PithyJS/pithyjs.git",
@@ -49,7 +49,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "vite": "^4.0.0 || ^5.0.0 || ^6.0.0"
+    "vite": "^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
   },
   "license": "MIT",
   "publishConfig": {

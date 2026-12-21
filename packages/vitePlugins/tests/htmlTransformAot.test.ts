@@ -234,23 +234,25 @@ describe('htmlTransformPlugin on .pithy modules', () => {
   const count = signal(0);
 </script>`;
 
+  // pithyPlugin() leaves the module as TypeScript for this plugin.
   async function compiledSfc(source = SFC): Promise<string> {
-    const ts = compileToModule(parsePithyFile(source), {
+    return compileToModule(parsePithyFile(source), {
       filename: 'Card.pithy',
       scopeId: 'pithy-card',
     });
-    return (await transformWithEsbuild(ts, '/src/Card.pithy', { loader: 'ts' }))
-      .code;
   }
 
   it('AOT-compiles a compiled single-file component under strictAot', async () => {
     const plugin = getPlugin({ strictAot: true });
     plugin.configResolved(fakeConfig('build'));
 
-    const result = plugin.transform(await compiledSfc(), '/src/Card.pithy?v=1');
+    const result = await plugin.transform(
+      await compiledSfc(),
+      '/src/Card.pithy?v=1'
+    );
 
     expect(result.code).toMatch(/return __f_[0-9a-f]{8}\(__pithy_ctx\)/);
-    expect(result.code).toMatch(/tag:\s*'Badge'/);
+    expect(result.code).toMatch(/tag:\s*["']Badge["']/);
     expect(result.code).not.toMatch(/import \{ html \}/);
   });
 
@@ -262,7 +264,7 @@ describe('htmlTransformPlugin on .pithy modules', () => {
       '  import { html as h } from "@pithyjs/core";\n  const count = signal(0);\n  const extra = h`<i>hi</i>`;'
     );
 
-    const result = plugin.transform(
+    const result = await plugin.transform(
       await compiledSfc(aliased),
       '/src/Card.pithy'
     );
@@ -276,7 +278,10 @@ describe('htmlTransformPlugin on .pithy modules', () => {
     const plugin = getPlugin();
     plugin.configResolved(fakeConfig('serve'));
 
-    const result = plugin.transform(await compiledSfc(), '/src/Card.pithy');
+    const result = await plugin.transform(
+      await compiledSfc(),
+      '/src/Card.pithy'
+    );
 
     expect(result.map?.sources).toEqual(['Card.pithy']);
     expect(result.map?.mappings).toMatch(/[A-Za-z]/);
@@ -286,7 +291,10 @@ describe('htmlTransformPlugin on .pithy modules', () => {
     const plugin = getPlugin();
     plugin.configResolved(fakeConfig('build'));
 
-    const result = plugin.transform(await compiledSfc(), '/src/Card.pithy');
+    const result = await plugin.transform(
+      await compiledSfc(),
+      '/src/Card.pithy'
+    );
 
     expect(result.map).toBeNull();
   });

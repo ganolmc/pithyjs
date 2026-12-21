@@ -848,6 +848,47 @@ describe('<Button> Action Component', () => {
       expect(btn!.hasAttribute('role')).toBe(false);
     });
 
+    it('renders an <a> when href is set and as is not', () => {
+      const { el, destroy } = Button({ href: '#contact', text: 'Visit us' });
+      const anchor = el as HTMLElement;
+      expect(anchor.tagName).toBe('A');
+      expect(anchor.getAttribute('href')).toBe('#contact');
+      expect(anchor.hasAttribute('role')).toBe(false);
+      destroy();
+    });
+
+    it.each([[''], ['   ']])('stays a <button> for a blank href %j', href => {
+      const { el, destroy } = Button({ href, text: 'Go' });
+      expect((el as HTMLElement).tagName).toBe('BUTTON');
+      destroy();
+    });
+
+    it.each([
+      ['a submit button', { type: 'submit' as const }],
+      ['a reset button', { type: 'reset' as const }],
+      ['a disabled button', { disabled: true }],
+      ['a loading button', { loading: true }],
+    ])('stays a <button> for %s with href set', (_, props) => {
+      const { el, destroy } = Button({
+        href: '/thanks',
+        text: 'Send',
+        ...props,
+      });
+      expect((el as HTMLElement).tagName).toBe('BUTTON');
+      destroy();
+    });
+
+    it('keeps an explicit as="button" when href is set', () => {
+      const { el, destroy } = Button({
+        as: 'button',
+        href: '/menu',
+        text: 'Go',
+      });
+      expect((el as HTMLElement).tagName).toBe('BUTTON');
+      expect((el as HTMLElement).hasAttribute('href')).toBe(false);
+      destroy();
+    });
+
     it('renders an <a> with href as a styled link (no role="button")', () => {
       const result = html`<Button as="'a'" href="'https://example.com'">Link Button</Button>`;
       const container = document.createElement('div');

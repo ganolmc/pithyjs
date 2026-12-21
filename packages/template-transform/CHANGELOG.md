@@ -1,5 +1,12 @@
 # @pithyjs/template-transform
 
+## 0.1.0-beta.1
+
+### Patch Changes
+
+- Updated dependencies [20e2440]
+  - @pithyjs/shared@0.1.0-beta.6
+
 ## 0.1.0-beta.0
 
 ### Minor Changes

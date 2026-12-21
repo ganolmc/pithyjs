@@ -14,12 +14,17 @@
 }
 */
 
-import type { ESBuildOptions, PluginOption, ResolvedConfig } from 'vite';
+import type { PluginOption, ResolvedConfig } from 'vite';
 import {
   transformTemplates,
   type ComponentScopesMap,
-  type TransformTemplatesResult,
 } from '@pithyjs/template-transform';
+import {
+  compileTs,
+  hookEnvironment,
+  moduleFile,
+  wantsSourceMap,
+} from '../viteTransform';
 
 /** Set on the inline config of the dev server `buildSSG()` renders through. */
 export const SSG_SERVER_MARK = '__pithySsg';
@@ -64,24 +69,20 @@ export function htmlTransformPlugin(
   options?: HtmlTransformPluginOptions
 ): PluginOption {
   let resolvedAot = false;
-  let sourceMaps = true;
-  let lowering: Pick<ESBuildOptions, 'target' | 'supported'> | null = null;
+  let config: ResolvedConfig | undefined;
+  let watcher: unknown;
 
   const plugin = {
     name: 'pithy:html-transform',
     enforce: 'pre' as const,
 
-    configResolved(config: ResolvedConfig) {
+    configResolved(resolved: ResolvedConfig) {
+      config = resolved;
       resolvedAot =
         options?.aot ??
-        !(config as { [SSG_SERVER_MARK]?: boolean })[SSG_SERVER_MARK];
+        !(resolved as { [SSG_SERVER_MARK]?: boolean })[SSG_SERVER_MARK];
 
-      sourceMaps = config.command === 'serve' || !!config.build?.sourcemap;
-
-      const { target, supported } = config.esbuild || {};
-      lowering = target || supported ? { target, supported } : null;
-
-      const plugins = config.plugins ?? [];
+      const plugins = resolved.plugins ?? [];
       const sfc = plugins.findIndex(p => p.name === 'vite-plugin-pithy');
       if (sfc !== -1 && sfc > plugins.indexOf(plugin)) {
         throw new Error(
@@ -91,47 +92,31 @@ export function htmlTransformPlugin(
       }
     },
 
-    transform(code: string, id: string) {
-      // Strip Vite query/hash suffixes (e.g. component.ts?import → component.ts)
-      const normalizedId = id.split(/[?#]/, 1)[0];
+    configureServer(server: { watcher: unknown }) {
+      watcher = server.watcher;
+    },
+
+    transform(this: unknown, code: string, id: string) {
+      const normalizedId = moduleFile(id);
       const isPithy = normalizedId.endsWith('.pithy');
       if (!normalizedId.endsWith('.ts') && !isPithy) return;
+      const sourceMaps = wantsSourceMap(hookEnvironment(this), config);
       const transformed = transformTemplates(code, normalizedId, {
         componentScopes: options?.componentScopes,
         aot: resolvedAot,
         strictAot: options?.strictAot,
         sourceMaps,
       });
-      if (!(isPithy && lowering)) return transformed ?? undefined;
-      return transformed
-        ? lowerPithy(transformed.code, transformed.map, normalizedId)
-        : lowerPithy(code, null, normalizedId);
+      if (!isPithy) return transformed ?? undefined;
+      // pithyPlugin() left the module as TypeScript for this pass to compile.
+      return compileTs(transformed?.code ?? code, normalizedId, {
+        config,
+        watcher,
+        sourcemap: sourceMaps,
+        inMap: transformed?.map ?? undefined,
+      });
     },
   };
-
-  async function lowerPithy(
-    code: string,
-    map: TransformTemplatesResult['map'],
-    id: string
-  ) {
-    const { transformWithEsbuild } = await import('vite');
-    const lowered = await transformWithEsbuild(
-      code,
-      id,
-      {
-        loader: 'js',
-        target: lowering?.target,
-        supported: {
-          'dynamic-import': true,
-          'import-meta': true,
-          ...lowering?.supported,
-        },
-        sourcemap: sourceMaps,
-      },
-      map ?? undefined
-    );
-    return { code: lowered.code, map: lowered.map };
-  }
 
   return plugin;
 }

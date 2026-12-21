@@ -1,5 +1,13 @@
 # @pithyjs/router
 
+## 0.2.0-beta.30
+
+### Patch Changes
+
+- Updated dependencies [20e2440]
+  - @pithyjs/shared@0.1.0-beta.6
+  - @pithyjs/core@0.1.0-beta.30
+
 ## 0.2.0-beta.29
 
 ### Patch Changes

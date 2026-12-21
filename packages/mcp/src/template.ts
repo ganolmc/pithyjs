@@ -54,7 +54,11 @@ export async function checkTemplate(
   code: string,
   filename = 'component.ts'
 ): Promise<TemplateCheck> {
-  const file = filename.split(/[?#]/, 1)[0] || 'component.ts';
+  // The Vite plugin's rule: a `#` stays in a path that already names the file.
+  const path = filename.split('?', 1)[0];
+  const file =
+    (/\.(?:pithy|ts)$/.test(path) ? path : path.split('#', 1)[0]) ||
+    'component.ts';
   if (!file.endsWith('.ts') && !file.endsWith('.pithy')) {
     return {
       filename: file,

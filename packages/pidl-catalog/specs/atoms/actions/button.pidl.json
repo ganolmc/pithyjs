@@ -121,14 +121,13 @@
       "editor": { "tab": "settings" },
       "type": "enum",
       "enum": ["button", "a"],
-      "default": "button",
-      "description": "Render as <a> for anchor semantics — with href keeps native link, without href becomes role=button"
+      "description": "Render as <a> for anchor semantics — with href keeps native link, without href becomes role=button. Unset, it is <a> when href is set on a plain, enabled button, and <button> otherwise (submit, reset, disabled or loading)."
     },
     {
       "name": "href",
       "label": "Link URL",
       "type": "string",
-      "description": "Link URL — only used when as=\"a\". Preserves native link semantics (no role override)."
+      "description": "Link URL. With as unset the button renders as <a>, except a submit, reset, disabled or loading button; an explicit as=\"button\" ignores it. Preserves native link semantics (no role override)."
     },
     {
       "name": "onClick",

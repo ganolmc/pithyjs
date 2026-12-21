@@ -7,7 +7,8 @@ import {
   type ComponentScopesMap,
   type TemplateFinding,
 } from '@pithyjs/template-transform';
-import { compilePithyModule } from '../pithyPlugin/plugin';
+import { compilePithyToTs } from '../pithyPlugin/plugin';
+import { compileTs, moduleFile } from '../viteTransform';
 
 const UNNAMED = 'module.ts';
 
@@ -20,7 +21,7 @@ export interface ValidateTemplateOptions {
    * for an app's findings: without it `<For>`'s loop names read as unbound.
    */
   componentScopes?: ComponentScopesMap;
-  /** For a `.pithy` file, esbuild's tsconfig as JSON, in place of the `tsconfig.json` above `filename`. */
+  /** For a `.pithy` file, a tsconfig as JSON, in place of the `tsconfig.json` above `filename`. */
   tsconfigRaw?: string;
 }
 
@@ -28,9 +29,10 @@ export interface ValidateTemplateOptions {
  * The component-attribute findings the Vite plugin warns about, for one module,
  * without building it.
  *
- * Runs the steps the plugin chain runs: a `.pithy` file is compiled and
- * transpiled as `pithyPlugin` does, then the plugin's own Babel pass checks it.
- * A finding's `message`, `line` and `column` are those the dev server and the
+ * Runs the steps the plugin chain runs: a `.pithy` file is compiled to
+ * TypeScript as `pithyPlugin` does, the plugin's own Babel pass checks it, and
+ * then it is compiled to JavaScript, so a script or tsconfig error throws as in
+ * the build. A finding's `message`, `line` and `column` are those the dev server and the
  * build print; for a `.pithy` file they refer to the compiled module. Like the
  * chain, it checks `.ts` and `.pithy` files only, skips a module with no `html`
  * template, and returns `[]` for both.
@@ -47,30 +49,33 @@ export async function validateTemplate(
   options: ValidateTemplateOptions = {}
 ): Promise<TemplateFinding[]> {
   const id = options.filename;
-  const filename = id?.split(/[?#]/, 1)[0] ?? UNNAMED;
+  const filename = id === undefined ? UNNAMED : moduleFile(id);
   const isPithy = filename.endsWith('.pithy');
   if (!isPithy && !filename.endsWith('.ts')) return [];
 
-  const source = isPithy
-    ? (await compilePithyModule(code, id ?? filename, options.tsconfigRaw)).code
-    : code;
-  // The Vite pass skips an unknown module it cannot parse either.
-  if (detectTemplates(source, filename) !== 'yes') return [];
+  const source = isPithy ? compilePithyToTs(code, id ?? filename) : code;
   const findings: TemplateFinding[] = [];
-  transformTypeScriptModule(source, {
-    filename,
-    plugins: [
-      () =>
-        pithyBabelPlugin({
-          filename,
-          componentScopes: options.componentScopes,
-          onFinding: finding => findings.push(finding),
-        }),
-    ],
-    configFile: false,
-    babelrc: false,
-    code: false,
-  });
+  // The Vite pass skips an unknown module it cannot parse either.
+  if (detectTemplates(source, filename) === 'yes')
+    transformTypeScriptModule(source, {
+      filename,
+      plugins: [
+        () =>
+          pithyBabelPlugin({
+            filename,
+            componentScopes: options.componentScopes,
+            onFinding: finding => findings.push(finding),
+          }),
+      ],
+      configFile: false,
+      babelrc: false,
+      code: false,
+    });
+  if (isPithy)
+    await compileTs(source, id ?? filename, {
+      tsconfigRaw: options.tsconfigRaw,
+      sourcemap: false,
+    });
   if (id !== undefined) return findings;
   return findings.map(f => {
     const at = f.message.lastIndexOf(` (${UNNAMED}`);

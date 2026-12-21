@@ -67,7 +67,7 @@ Returns a Babel `PluginObj` that intercepts `html\`...\`` tagged templates.
 
 ### `validateTemplate(code, options?)`
 
-The plugin's component-attribute checks for one module, without building it. Exported from `@pithyjs/vite-plugin`; async. It runs the steps the plugin chain runs: a `.pithy` file is compiled and transpiled by the same helper `pithyPlugin` uses (`compilePithyModule`), then this plugin's own pass checks it with a collecting `onFinding`. So it reports exactly what the dev server and the build print, with the same `message`, `line` and `column` (for a `.pithy` file, those refer to the compiled module).
+The plugin's component-attribute checks for one module, without building it. Exported from `@pithyjs/vite-plugin`; async. It runs the steps the plugin chain runs: a `.pithy` file is compiled to TypeScript by the same helper `pithyPlugin` uses (`compilePithyToTs`), this plugin's own pass checks it with a collecting `onFinding`, and then it is compiled to JavaScript, so a script or tsconfig error throws as the build's would. So it reports exactly what the dev server and the build print, with the same `message`, `line` and `column` (for a `.pithy` file, those refer to the compiled module).
 
 - Like the chain, it checks `.ts` and `.pithy` files only, and skips a module with no `html` template (the shared `detectTemplates` test; a module only a configured Babel plugin could parse is skipped too), returning `[]` for both; a Vite query (`?import`) in `filename` is ignored.
 - Pass the app's `componentScopes` (ui-kit's map) for an app's findings. Without it, `<For>`'s loop names read as unbound.

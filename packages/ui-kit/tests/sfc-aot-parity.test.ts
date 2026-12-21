@@ -17,7 +17,10 @@ import {
 type Component = (props?: Record<string, unknown>) => Rendered;
 type TransformPlugin = {
   configResolved: (config: { command: string }) => void;
-  transform: (code: string, id: string) => { code: string } | undefined;
+  transform: (
+    code: string,
+    id: string
+  ) => Promise<{ code: string } | undefined>;
 };
 
 const BADGE = `<template>
@@ -91,16 +94,17 @@ async function compile(source: string, file: string, aot: boolean) {
     filename: file,
     scopeId: `pithy-${file.split('.')[0]}`,
   });
-  const { code } = await transformWithEsbuild(module, `/sfc/${file}`, {
-    loader: 'ts',
-  });
-  if (!aot) return code;
+  if (!aot)
+    return (
+      await transformWithEsbuild(module, `/sfc/${file}`, { loader: 'ts' })
+    ).code;
+  // pithyPlugin() hands the build's template pass TypeScript.
   const plugin = htmlTransformPlugin({
     aot: true,
     strictAot: true,
   }) as unknown as TransformPlugin;
   plugin.configResolved({ command: 'build' });
-  const out = plugin.transform(code, `/sfc/${file}`);
+  const out = await plugin.transform(module, `/sfc/${file}`);
   if (!out) throw new Error(`${file} was not transformed`);
   return out.code;
 }
@@ -148,7 +152,7 @@ describe('.pithy single-file components — dev (JIT) vs build (AOT)', () => {
     const { code } = await build(true);
 
     expect(code).not.toMatch(/\bhtml\(/);
-    expect(code).toMatch(/tag:\s*'Badge'/);
+    expect(code).toMatch(/tag:\s*["']Badge["']/);
   });
 
   it('renders, updates and destroys the same way on both paths', async () => {

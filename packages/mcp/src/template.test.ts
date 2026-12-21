@@ -62,6 +62,15 @@ describe('checkTemplate', () => {
     expect(r.findings[0].file).toBe('src/page.ts');
   });
 
+  it('keeps a # in a path that names a .pithy file', async () => {
+    const r = await checkTemplate(
+      `<template><Text aria-label="Copy it" /></template><script lang="ts">import { Text } from '@pithyjs/ui-kit';</script>`,
+      '/app/Badge#1.pithy?v=1'
+    );
+    expect(r).toMatchObject({ checked: true, filename: '/app/Badge#1.pithy' });
+    expect(r.findings.map(f => f.attr)).toEqual(['aria-label']);
+  });
+
   it('says it did not check a file type the plugin skips', async () => {
     const r = await checkTemplate(mod('<Text as="strong" />'), 'notes.md');
     expect(r).toMatchObject({ checked: false, ok: false, findings: [] });

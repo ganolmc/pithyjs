@@ -1,5 +1,12 @@
 # @pithyjs/design-system
 
+## 0.1.0-beta.15
+
+### Patch Changes
+
+- Updated dependencies [20e2440]
+  - @pithyjs/shared@0.1.0-beta.6
+
 ## 0.1.0-beta.14
 
 ### Patch Changes

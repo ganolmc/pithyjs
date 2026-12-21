@@ -40,7 +40,7 @@ export const REGISTRY_META: Record<string, PublicPidlMeta> = {
       { name: "type", label: "Type", tab: "settings", type: "enum", enum: ["button", "submit", "reset"], default: "button" },
       { name: "loadingText", label: "Loading text", tab: "settings", type: "string", default: "Loading…" },
       { name: "fullWidth", label: "Full width", tab: "layout", type: "boolean", default: false },
-      { name: "as", label: "Element", tab: "settings", type: "enum", enum: ["button", "a"], default: "button" },
+      { name: "as", label: "Element", tab: "settings", type: "enum", enum: ["button", "a"] },
       { name: "href", label: "Link URL", tab: "content", type: "string" },
       { name: "ariaLabel", label: "ARIA label", tab: "settings", type: "string", reactive: true },
     ],

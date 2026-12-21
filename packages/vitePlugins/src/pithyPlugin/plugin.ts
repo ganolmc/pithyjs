@@ -23,13 +23,21 @@
 
 import path from 'path';
 import { compileToModule, parsePithyFile } from '@pithyjs/compiler';
-import { transformWithEsbuild, type Plugin, type HmrContext } from 'vite';
+import type { Plugin, HmrContext, ResolvedConfig } from 'vite';
+import {
+  compileTs,
+  hookEnvironment,
+  moduleFile,
+  wantsSourceMap,
+} from '../viteTransform';
 
 /**
  * Vite plugin to support `.pithy` single-file components (SFC).
  *
- * - Transforms `.pithy` files into compiled JavaScript modules (the generated
- *   TypeScript is transpiled to JS via esbuild before being returned).
+ * - Transforms `.pithy` files into compiled JavaScript modules, compiling the
+ *   generated TypeScript as Vite compiles a `.ts` file. When
+ *   `htmlTransformPlugin()` follows, it gets the TypeScript and compiles it after
+ *   the template pass.
  * - Automatically scopes styles and templates.
  * - Supports hot module replacement (HMR) for faster development.
  *
@@ -46,26 +54,50 @@ import { transformWithEsbuild, type Plugin, type HmrContext } from 'vite';
  */
 /** @codexApi {"parent":"pithy.vite.plugin","name":"pithyPlugin","stability":"stable","signature":"() => Plugin"} */
 export function pithyPlugin(): Plugin {
+  let config: ResolvedConfig | undefined;
+  let watcher: unknown;
+  let templatePassFollows = false;
   return {
     name: 'vite-plugin-pithy',
     enforce: 'pre', // Run early before other plugins
 
+    configResolved(resolved) {
+      config = resolved;
+      templatePassFollows = resolved.plugins.some(
+        p => p.name === 'pithy:html-transform'
+      );
+    },
+
+    configureServer(server) {
+      watcher = server.watcher;
+    },
+
     /**
-     * Transforms a `.pithy` file into a compiled JavaScript module: the compiler
-     * emits a TypeScript module, which is transpiled to JS via esbuild here.
+     * Transforms a `.pithy` file into a compiled module.
      *
      * @param code - Raw source code of the `.pithy` file
      * @param id - Full path or virtual ID of the file
-     * @returns Compiled JavaScript code and a source map
+     * @returns The module, as TypeScript when `htmlTransformPlugin()` follows
      */
     async transform(code: string, id: string) {
-      // Vite appends query suffixes to ids (e.g. `.pithy?import`, `.pithy?v=…`). Match
-      // and derive the filename/scope id from the bare path (before the `?`) so
-      // `.pithy` modules are always transformed and the scope id is stable across
-      // reloads. `#` is left intact — module ids carry queries, not URL fragments, and
-      // `#` can be a legitimate path character.
-      if (!id.split('?', 1)[0].endsWith('.pithy')) return;
-      return compilePithyModule(code, id);
+      if (!moduleFile(id).endsWith('.pithy')) return;
+      const ts = compilePithyToTs(code, id);
+      // Vite 6+ filters plugins per environment (`applyToEnvironment`).
+      const env = hookEnvironment(this);
+      const paired = env?.plugins
+        ? env.plugins.some(p => p.name === 'pithy:html-transform')
+        : templatePassFollows;
+      if (paired) {
+        const map = wantsSourceMap(env, config)
+          ? identityMap(ts, moduleFile(id))
+          : null;
+        return { code: ts, map };
+      }
+      return compileTs(ts, id, {
+        config,
+        watcher,
+        sourcemap: wantsSourceMap(env, config),
+      });
     },
 
     /**
@@ -86,33 +118,57 @@ export function pithyPlugin(): Plugin {
 }
 
 /**
- * Compiles a `.pithy` file to the JavaScript module the rest of the chain sees.
- *
- * @param code - The `.pithy` source.
- * @param id - Its module id; a Vite query suffix is ignored.
- * @param tsconfigRaw - esbuild tsconfig JSON, in place of the file lookup.
- * @returns The JavaScript module and its source map.
+ * A map from `code` to itself, embedding it as the source. Without it the later
+ * maps would be read against the `.pithy` file's lines.
  */
-export async function compilePithyModule(
-  code: string,
-  id: string,
-  tsconfigRaw?: string
-): Promise<{
-  code: string;
-  map: Awaited<ReturnType<typeof transformWithEsbuild>>['map'];
-}> {
-  const filePath = id.split('?', 1)[0];
-  const parsed = parsePithyFile(code);
-  const filename = path.basename(filePath);
-  const scopeId = generateScopeId(filePath);
-  // The <script lang="ts"> body may hold TS-only syntax and Vite's esbuild pass
-  // does not run on `.pithy` ids, so transpile the generated module here.
-  const tsCode = compileToModule(parsed, { filename, scopeId });
-  const { code: jsCode, map } = await transformWithEsbuild(tsCode, id, {
-    loader: 'ts',
-    ...(tsconfigRaw === undefined ? {} : { tsconfigRaw }),
+function identityMap(code: string, file: string) {
+  let srcLine = 0;
+  let srcCol = 0;
+  const mappings = code
+    .split('\n')
+    .map((line, i) => {
+      let genCol = 0;
+      const segments: string[] = [];
+      for (const { index: col } of line.matchAll(/[\w$]+|\S/g)) {
+        segments.push(
+          vlq(col - genCol) + vlq(0) + vlq(i - srcLine) + vlq(col - srcCol)
+        );
+        genCol = srcCol = col;
+        srcLine = i;
+      }
+      return segments.join(',');
+    })
+    .join(';');
+  return {
+    version: 3,
+    sources: [file],
+    sourcesContent: [code],
+    names: [],
+    mappings,
+  };
+}
+
+const BASE64 =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function vlq(n: number): string {
+  let v = n < 0 ? (-n << 1) | 1 : n << 1;
+  let out = '';
+  do {
+    const digit = v & 31;
+    v >>>= 5;
+    out += BASE64[digit | (v ? 32 : 0)];
+  } while (v);
+  return out;
+}
+
+/** The TypeScript module a `.pithy` file compiles to. */
+export function compilePithyToTs(code: string, id: string): string {
+  const filePath = moduleFile(id);
+  return compileToModule(parsePithyFile(code), {
+    filename: path.basename(filePath),
+    scopeId: generateScopeId(filePath),
   });
-  return { code: jsCode, map };
 }
 
 /**

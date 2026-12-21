@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T20:29:41.044Z",
+  "updatedAt": "2026-12-20T21:22:29.896Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1097,7 +1097,7 @@
       "title": "Template Validation",
       "category": "compiler",
       "tags": [],
-      "updated": "2026-12-18T06:40:21.146Z",
+      "updated": "2026-12-20T02:13:12.626Z",
       "related": [],
       "apis": [
         {
@@ -1667,7 +1667,7 @@
       "title": "<Button> Action Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-10-27T00:41:27.378Z",
+      "updated": "2026-12-20T20:38:23.311Z",
       "related": [],
       "apis": [
         {
@@ -5569,7 +5569,7 @@
       "title": "MCP Template Check",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-24T06:47:04.356Z",
+      "updated": "2026-12-20T02:13:12.626Z",
       "related": [],
       "apis": [
         {
@@ -5683,7 +5683,7 @@
       "title": "Mutation Vocabulary",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-27T20:17:13.859Z",
+      "updated": "2026-12-20T20:38:23.310Z",
       "related": [],
       "apis": []
     },
@@ -5935,7 +5935,7 @@
       "title": "Public PIDL Metadata",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-03T01:51:11.512Z",
+      "updated": "2026-12-20T20:38:23.311Z",
       "related": [],
       "apis": [
         {
@@ -7280,7 +7280,7 @@
         "html",
         "pithy"
       ],
-      "updated": "2026-12-18T06:40:21.146Z",
+      "updated": "2026-12-20T02:13:12.626Z",
       "related": [],
       "apis": [
         {
@@ -7530,7 +7530,7 @@
         "hmr",
         "style-scoping"
       ],
-      "updated": "2026-12-04T06:17:25.573Z",
+      "updated": "2026-12-20T02:13:12.627Z",
       "related": [
         "pithy.compiler.parse"
       ],
@@ -9338,6 +9338,21 @@
           "name": "bindEventHandlers",
           "stability": "stable",
           "signature": "(root: Element | DocumentFragment, rootCtx: Record<string, unknown>, disposers: (() => void)[]) => void"
+        }
+      ]
+    },
+    {
+      "id": "pithy.shared.entry-segment",
+      "title": "Export Entry Segment Escaping",
+      "category": "runtime",
+      "tags": [],
+      "updated": "2026-12-20T20:38:23.310Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "escapeEntrySegment",
+          "stability": "stable",
+          "signature": "(segment: string) => string"
         }
       ]
     },
@@ -12246,18 +12261,13 @@
       "title": "Static Export Entry Paths",
       "category": "runtime",
       "tags": [],
-      "updated": "2026-08-21T10:46:46.636Z",
+      "updated": "2026-12-20T20:38:23.311Z",
       "related": [],
       "apis": [
         {
           "name": "entryCollisionKey",
           "stability": "stable",
           "signature": "(entryPath: string) => string"
-        },
-        {
-          "name": "escapeEntrySegment",
-          "stability": "stable",
-          "signature": "(segment: string) => string"
         }
       ]
     },
