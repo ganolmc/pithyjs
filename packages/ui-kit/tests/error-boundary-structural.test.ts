@@ -2757,33 +2757,54 @@ describe('a boundary in slot content takes a crash a nested boundary passes out 
             });
 });
 
-describe('an <ErrorBoundary> in a slot, with a nested fallback crash in a branch', () => {
+describe('an <ErrorBoundary> in a slot, with a nested fallback crash in a branch (BUG-220)', () => {
   afterEach(() => {
     delete (globalThis as Record<string, unknown>).__PITHY_SSR__;
     collectUnhandledSSRRenderCrashes();
   });
 
-  // A static render on dev and JIT drops it: BUG-220.
-  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
-    for (const ssr of path === 'build' ? [false, true] : [false])
-      it(`${path}${ssr ? ' (static)' : ''}: the <ErrorBoundary> takes it, not the receiver's boundary`, () => {
-        if (ssr) (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
-        let taken: unknown = null;
-        const scope = {
-          n: sig(null),
-          yes: sig(true),
-          ebh: sig((e: unknown) => (taken = e)),
-        };
-        mount(
-          render(
-            '<Guard><ErrorBoundary onError="ebh()"><section @if="yes()"><div @error="n"><i>ok</i><div @fallback><Card><Boom></Boom></Card></div></div></section><div slot="fallback">EF</div></ErrorBoundary></Guard>',
-            scope
-          )
-        );
+  const branches = [
+    ['@if', (t: string) => `<section @if="yes()">${t}</section>`],
+    ['@for', (t: string) => `<section @for="x of xs()">${t}</section>`],
+    [
+      '@switch',
+      (t: string) =>
+        `<section @switch="k()"><div @case="'a'">${t}</div></section>`,
+    ],
+  ] as const;
+  const crashes = [
+    ['in a component slot', '<Card><Boom></Boom></Card>'],
+    ['directly', '<Boom></Boom>'],
+  ] as const;
 
-        expect((taken as Error | null)?.message).toBe('boom');
-        if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
-      });
+  for (const [path, render] of [...paths, ['jit', parity.renderJit]] as const)
+    for (const [branchKind, branch] of branches)
+      for (const [crashKind, crash] of crashes)
+        for (const ssr of [false, true])
+          it(`${path}${ssr ? ' (static)' : ''}: ${branchKind}, crash ${crashKind}: the <ErrorBoundary> takes it, not the receiver's boundary`, () => {
+            if (ssr)
+              (globalThis as Record<string, unknown>).__PITHY_SSR__ = true;
+            let taken: unknown = null;
+            const scope = {
+              n: sig(null),
+              yes: sig(true),
+              xs: sig([1]),
+              k: sig('a'),
+              ebh: sig((e: unknown) => (taken = e)),
+            };
+            mount(
+              render(
+                `<Guard><ErrorBoundary onError="ebh()">${branch(
+                  `<div @error="n"><i>ok</i><div @fallback>${crash}</div></div>`
+                )}<div slot="fallback">EF</div></ErrorBoundary></Guard>`,
+                scope
+              )
+            );
+
+            expect((taken as Error | null)?.message).toBe('boom');
+            expect(scope.n()).toBeNull();
+            if (ssr) expect(collectUnhandledSSRRenderCrashes()).toEqual([]);
+          });
 });
 
 describe('crashes the review of bdde450c2 found', () => {

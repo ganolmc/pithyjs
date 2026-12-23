@@ -414,7 +414,8 @@ describe('limitations', () => {
       );
       writeIn(
         at,
-        `packages/${dir}/src/index.test.ts`,
+        // The real records live in both places.
+        `packages/${dir}/${isPrivate ? 'src' : 'tests'}/index.test.ts`,
         failing(id, fields(`${dir}-test`, { issue: 7 }))
       );
     }
@@ -452,7 +453,7 @@ describe('limitations', () => {
         workaround: null,
         issue: 7,
         kind: 'test',
-        file: 'packages/pub/src/index.test.ts',
+        file: 'packages/pub/tests/index.test.ts',
         line: 4,
         test: 'holds',
         span: { start: { line: 4, column: 1 }, end: { line: 6, column: 3 } },
@@ -706,19 +707,14 @@ describe('the repository', { timeout: 30_000 }, () => {
     expect(readLimitationIssues(REPO)).toEqual([]);
   });
 
-  it('publishes the migrated ones', () => {
+  // Which records exist is the repo's; the fixtures above pin the reading.
+  it('publishes only records from published packages', () => {
     const { sources } = readCodex({ root: REPO, scope: 'public' });
-    const ids = Object.values(sources.limitations)
+    const published = [...publishedPackageDirs(REPO)];
+    const outside = Object.values(sources.limitations)
       .flat()
-      .map(l => l.id)
-      .sort();
-    expect(ids).toEqual(
-      expect.arrayContaining([
-        'for-row-component-stale-item',
-        'hmr-resets-signal-state',
-        'ssr-hydration-replaces-dom',
-        'ssr-no-streaming',
-      ])
-    );
+      .filter(l => !published.some(dir => l.file.startsWith(`${dir}/`)))
+      .map(l => `${l.id} ${l.file}`);
+    expect(outside).toEqual([]);
   });
 });

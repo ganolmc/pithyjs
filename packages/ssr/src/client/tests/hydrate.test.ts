@@ -1016,7 +1016,7 @@ describe('hydrate', () => {
 });
 
 describe('known limitations', () => {
-  // @codex:limitation pithy.ssr.client {"id":"ssr-hydration-replaces-dom","severity":"medium","title":"Hydration replaces the server-rendered HTML with a fresh client render, so a large page pays a full render on load.","workaround":"For pages that need no interactivity, use the static export without --hydrate, which omits the hydration bundle and serialized state."}
+  // @codex:limitation pithy.ssr.client {"id":"ssr-hydration-replaces-dom","severity":"medium","title":"Hydration replaces the server-rendered HTML with a fresh client render, so a large page renders twice on load, and a field loses its focus and anything typed before the app started.","workaround":"For pages that need no interactivity, use the static export without --hydrate, which omits the hydration bundle and serialized state."}
   it.fails('keeps the server-rendered nodes when it hydrates', () => {
     const target = createTarget('app', '<div class="app">Hello World</div>');
     const server = target.firstElementChild;
