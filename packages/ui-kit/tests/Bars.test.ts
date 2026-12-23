@@ -488,7 +488,10 @@ describe('<Bars> accessible table', () => {
   it('carries the same numbers as the graphic', () => {
     const el = mount({ label: 'Traffic by source', bars: BARS });
     const table = el.querySelector('table')!;
-    expect(table.classList.contains('u-sr-only')).toBe(true);
+    // Hidden on a wrapping block: a table box ignores `width: 1px`.
+    expect(table.parentElement!.parentElement).toBe(el);
+    expect(table.parentElement!.classList.contains('u-sr-only')).toBe(true);
+    expect(table.classList.contains('u-sr-only')).toBe(false);
     expect(table.querySelector('caption')!.textContent).toBe(
       'Traffic by source'
     );

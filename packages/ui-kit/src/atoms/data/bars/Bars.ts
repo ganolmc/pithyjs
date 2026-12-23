@@ -48,6 +48,7 @@ import {
 } from '../chart/format';
 import {
   createChartTable,
+  wrapChartTable,
   createChartTableBody,
   createChartTableFoot,
   type ChartTableRow,
@@ -266,7 +267,7 @@ export function Bars({
     // swapped, exactly as the empty <tbody> does.
     foot: { header: 'Scale maximum', cells: [''] },
   });
-  el.appendChild(table);
+  el.appendChild(wrapChartTable(table));
 
   // -- Rendering ------------------------------------------------------------
 

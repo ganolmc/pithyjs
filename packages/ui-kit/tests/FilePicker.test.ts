@@ -105,6 +105,124 @@ describe('FilePicker', () => {
     ).toMatch(/upload failed/i);
   });
 
+  it('shows the text describeError returns for each kind of failure', async () => {
+    const boom = new Error('boom');
+    const describeError = vi.fn(
+      ({ reason }: { reason: string }) => `custom ${reason}`
+    );
+    const { container } = render({
+      onSelect: () => Promise.reject(boom),
+      maxSizeBytes: 20,
+      describeError,
+    });
+    const input = getInput(container);
+    const error = () =>
+      container.querySelector('.ui-file-picker-error')?.textContent;
+
+    const pdf = new File(['x'], 'doc.pdf', { type: 'application/pdf' });
+    selectFile(input, pdf);
+    expect(error()).toBe('custom type');
+    expect(describeError).toHaveBeenLastCalledWith({
+      reason: 'type',
+      file: pdf,
+    });
+
+    selectFile(input, imageFile(21));
+    expect(error()).toBe('custom size');
+
+    const ok = imageFile();
+    selectFile(input, ok);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(error()).toBe('custom upload');
+    expect(describeError).toHaveBeenLastCalledWith({
+      reason: 'upload',
+      file: ok,
+      error: boom,
+    });
+  });
+
+  it.each([undefined, ''])(
+    'keeps the default text when describeError returns %j',
+    text => {
+      const { container } = render({ describeError: () => text });
+      selectFile(
+        getInput(container),
+        new File(['x'], 'doc.pdf', { type: 'application/pdf' })
+      );
+      expect(
+        container.querySelector('.ui-file-picker-error')?.textContent
+      ).toMatch(/not accepted/i);
+    }
+  );
+
+  it('reports a throwing describeError, keeps the default text and resets the input', async () => {
+    const boom = new Error('describe threw');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render({
+      onSelect: () => Promise.reject(new Error('upload')),
+      describeError: () => {
+        throw boom;
+      },
+    });
+    const input = getInput(container);
+    const reset = vi.fn();
+    Object.defineProperty(input, 'value', { set: reset, get: () => '' });
+    const error = () =>
+      container.querySelector('.ui-file-picker-error')?.textContent;
+
+    selectFile(input, new File(['x'], 'doc.pdf', { type: 'application/pdf' }));
+    expect(error()).toMatch(/not accepted/i);
+    expect(reset).toHaveBeenCalledWith('');
+
+    selectFile(input, imageFile());
+    await vi.waitFor(() => expect(error()).toMatch(/upload failed/i));
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenLastCalledWith(expect.any(String), boom);
+    log.mockRestore();
+  });
+
+  it('treats an onSelect that throws like one that rejects', async () => {
+    const boom = new Error('boom');
+    const describeError = vi.fn(() => 'custom');
+    const { container } = render({
+      onSelect: () => {
+        throw boom;
+      },
+      describeError,
+    });
+    const input = getInput(container);
+    const reset = vi.fn();
+    Object.defineProperty(input, 'value', { set: reset, get: () => '' });
+    const file = imageFile();
+    selectFile(input, file);
+    expect(reset).toHaveBeenCalledWith('');
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('.ui-file-picker-error')?.textContent
+      ).toBe('custom')
+    );
+    expect(describeError).toHaveBeenCalledWith({
+      reason: 'upload',
+      file,
+      error: boom,
+    });
+    expect(container.querySelector('.ui-file-picker-preview')).toBeNull();
+  });
+
+  it('clears the preview when onSelect rejects', async () => {
+    let reject: (e: Error) => void = () => {};
+    const { container } = render({
+      onSelect: () => new Promise<void>((_, rej) => (reject = rej)),
+    });
+    selectFile(getInput(container), imageFile());
+    expect(container.querySelector('.ui-file-picker-preview')).not.toBeNull();
+    reject(new Error('boom'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(container.querySelector('.ui-file-picker-preview')).toBeNull();
+  });
+
   it('does not surface a stale rejection from a superseded selection', async () => {
     let rejectFirst: (e: Error) => void = () => {};
     const onSelect = vi

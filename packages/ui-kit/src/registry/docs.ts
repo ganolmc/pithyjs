@@ -749,7 +749,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
     description: "Parts-of-a-whole chart drawn as arcs on one stroked ring. Each segment is a full <circle> showing a single dash of its own share, positioned by stroke-dasharray/stroke-dashoffset, with the ring rotated -90° so segment one starts at twelve o'clock. The SVG is aria-hidden; a visually-hidden data table carries every value and share and is the chart's accessible representation. A colour key is built in and on by default — a segment is identified by its colour and by nothing else, and nobody can name a colour. Loading, empty (including an all-zero total), and error states are first-class.",
     a11y: [
       "SVG carries aria-hidden='true' and focusable='false' — it is decoration over the real data",
-      "A <table class='u-sr-only'> carries every value and share, captioned with the required `label` prop",
+      "A <table> inside a u-sr-only wrapper carries every value and share, captioned with the required `label` prop",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per segment",
       "Zero-value and sub-pixel segments appear in the table even though they are not drawn",
       "Status messages live in a role='status' region present from first render — a live region inserted when it gains content is often not announced",
@@ -849,7 +849,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
     description: "One value's position within a range, drawn on a half circle. A full-length track path sits under a value path revealed by stroke-dasharray, so a short arc reads as 'short out of this much' rather than just 'short'. The arc is πr — half a circle, not a full one. The SVG is aria-hidden; a visually-hidden table carries the reading, the domain and the share of it. Colour is a prop: threshold-to-colour is application policy, not component behaviour.",
     a11y: [
       "SVG carries aria-hidden='true' and focusable='false'",
-      "A <table class='u-sr-only'> gives the reading, the minimum, the maximum and the share of range — a value without its range means nothing",
+      "A <table> inside a u-sr-only wrapper gives the reading, the minimum, the maximum and the share of range — a value without its range means nothing",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per measure",
       "Status messages live in a role='status' region present from first render",
       "aria-busy='true' while loading goes on the drawing's wrapper (.ui-chart-body), NEVER on the root. The role='status' region is a child of the root, and a live region inside an aria-busy subtree has its changes DEFERRED until busy clears — which happens in the same call that blanks the region, so the announcement an AT ends up processing is 'empty'. Four charts loading announced nothing on the way in and nothing on the way out",
@@ -915,7 +915,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
     description: "Horizontal bar chart for comparing categories against one shared scale. Each row is a category name, a track with a proportional fill, and the value — rows are independent, so no bar is affected by its neighbours. Rendered in DOM rather than SVG so names can ellipsis, numbers can be tabular, and text rescales with the reader's own font size. The drawing is aria-hidden; a visually-hidden data table carries every exact value and is the chart's accessible representation. There is no colour key: every row already carries its own name and number. Loading, empty (no rows at all — an all-zero chart stays ready, because its rows still name themselves), and error states are first-class.",
     a11y: [
       "The drawing carries aria-hidden='true' — it is a picture of the table beside it",
-      "A <table class='u-sr-only'> carries every exact value, captioned with the required `label` prop",
+      "A <table> inside a u-sr-only wrapper carries every exact value, captioned with the required `label` prop",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row",
       "The scale maximum is a <tfoot> row, because a bar length means nothing without the ceiling it is measured against and nothing on screen states it",
       "Values clamped at the ceiling and widths raised by the visibility floor both appear in the table at their true values — the table is the reading of record wherever the drawing is an approximation",
@@ -1004,7 +1004,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
     description: "A single horizontal bar divided into proportional parts of one whole, with a colour key beneath. The same statement a Donut makes, drawn straight — better wherever the chart has to sit in a band rather than a square, and wherever the parts are lopsided, because a 2% slice of a ring is a wedge too narrow to see at its point while 2% of a bar is a stripe of constant height. Rendered in DOM as a flex row of segments, not SVG. The drawing and the key are aria-hidden; a visually-hidden data table carries every exact value and share and is the chart's accessible representation. Loading, empty (including an all-zero stack), and error states are first-class.",
     a11y: [
       "The drawing carries aria-hidden='true' — it is a picture of the table beside it",
-      "A <table class='u-sr-only'> carries every exact value and share, captioned with the required `label` prop",
+      "A <table> inside a u-sr-only wrapper carries every exact value and share, captioned with the required `label` prop",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per segment",
       "The shares in the table are the EXACT ones, never the drawn widths — the visibility floor and the overflow rescale have both had their hands on those, which is why the table and not the bar is the reading of record",
       "Zero-value segments and segments widened by the floor both appear in the table at their true values",
@@ -1101,7 +1101,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
     a11y: [
       "The SVG carries aria-hidden='true' — it is a picture of the table beside it",
       "The axis row carries aria-hidden='true' too: every name on it is already a <th scope='row'> in the table, and exposing both reads the category list twice without the readings attached",
-      "A <table class='u-sr-only'> carries every exact reading, captioned with the required `label` prop",
+      "A <table> inside a u-sr-only wrapper carries every exact reading, captioned with the required `label` prop",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row",
       "A missing reading appears in the table as an em dash, never as the zero the geometry substitutes to keep its arithmetic finite",
       "A reading clamped to the edge of an explicit domain appears in the table at its true value — the table is the reading of record wherever the drawing is an approximation",
@@ -1196,7 +1196,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
       "The category and value axes are aria-hidden: both restate what the table's headers already carry, and exposing them would read the dataset twice in a flatter form",
       "With toggleSeries (default), the key's names are <button aria-pressed> toggles and the rest of each row is aria-hidden; with it off, the whole key is aria-hidden",
       "The value readout's focus target is a role='slider' over the plot, named by `label`, outside the aria-hidden drawing. aria-valuetext states the point and every shown series' reading, so each arrow key announces a position. Escape dismisses the card (WCAG 1.4.13), first inside a Modal, and touch-action: pan-y pinch-zoom keeps vertical swipes scrolling the page and pinch zoom working",
-      "A <table class='u-sr-only'> carries one column per series and every exact reading, captioned with the required `label` prop",
+      "A <table> inside a u-sr-only wrapper carries one column per series and every exact reading, captioned with the required `label` prop",
       "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row. A reader moves down a column to follow one series and across a row to compare them at one point — the two readings a sighted reader takes off the drawing",
       "A missing reading appears as an em dash, never as the zero the geometry substitutes to keep its arithmetic finite",
       "A reading clamped to the edge of an explicit domain appears at its true value — the table is the reading of record wherever the drawing is an approximation",

@@ -12,7 +12,9 @@ import {
   LINE_PLOT_HEIGHT,
   LINE_VIEWBOX_WIDTH,
 } from '../src/atoms/data/chart/geometry';
+import { buildAxisRow } from '../src/atoms/data/chart/axis';
 import { expectNoA11yViolations } from './helpers/a11y';
+import { installAxisLayout, type AxisLayout } from './helpers/axis-layout';
 import { trackListenerLeaks } from './helpers/listener-leaks';
 
 /* ------------------------------------------------------------------ */
@@ -840,8 +842,20 @@ describe('<Line> accessible table', () => {
 
   it('is visually hidden, never display:none — that would remove it', () => {
     const table = mount(BASE).querySelector('table')!;
-    expect(table.classList.contains('u-sr-only')).toBe(true);
+    // On a wrapping block, not the table: a table box ignores `width: 1px`
+    // and its nowrap rows widened a 320px page by the table's width.
+    expect(table.parentElement!.tagName).toBe('DIV');
+    expect(table.parentElement!.classList.contains('u-sr-only')).toBe(true);
+    expect(table.classList.contains('u-sr-only')).toBe(false);
     expect(table.hidden).toBe(false);
+  });
+
+  it('stays exposed inside its wrapper — caption, scopes, no axe violations', async () => {
+    const el = mount(BASE);
+    const table = el.querySelector('table')!;
+    expect(table.parentElement!.parentElement).toBe(el);
+    expect(table.caption!.textContent).toBe('Latency by region');
+    await expectNoA11yViolations(el);
   });
 });
 
@@ -1330,6 +1344,458 @@ describe('<Line> value axis', () => {
     // 45px over three gaps is 15px a label, under the 21px a pair needs.
     expect(labels.map(l => l.hidden)).toEqual([false, true, false, true]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('<Line> axis labels fit their width', () => {
+  const DAYS = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10)
+  );
+  const DAILY: LineSeries[] = [
+    { name: 'signals', values: DAYS.map((_, i) => 10 + (i % 7)) },
+    { name: 'errors', values: DAYS.map((_, i) => 2 + (i % 3)) },
+  ];
+
+  type Observer = {
+    targets: Element[];
+    unobserved: Element[];
+    disconnected: boolean;
+  };
+  let callbacks: Array<() => void>;
+  let observers: Observer[];
+  let rowWidth: number;
+
+  beforeEach(() => {
+    callbacks = [];
+    observers = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        record: Observer = {
+          targets: [],
+          unobserved: [],
+          disconnected: false,
+        };
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+          observers.push(this.record);
+        }
+        observe(target: Element): void {
+          this.record.targets.push(target);
+        }
+        unobserve(target: Element): void {
+          this.record.unobserved.push(target);
+        }
+        disconnect(): void {
+          this.record.disconnected = true;
+        }
+      }
+    );
+  });
+
+  // jsdom has no layout: every label's text is 70px wide, and nothing inside
+  // a hidden ancestor has a box — see the helper.
+  let layout: AxisLayout;
+  beforeEach(() => {
+    layout = installAxisLayout();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    layout.restore();
+  });
+
+  /** Model the browser: a label's box is its grid span; its text is 70px. */
+  function measured(el: HTMLElement): HTMLElement[] {
+    const labels = axisOf(el);
+    const columns = 2 * (labels.length - 1);
+    Object.defineProperty(el.querySelector('.ui-chart-axis'), 'clientWidth', {
+      configurable: true,
+      get: () => rowWidth,
+    });
+    for (const label of labels) {
+      Object.defineProperty(label, 'clientWidth', {
+        configurable: true,
+        get: () =>
+          (Number(label.style.getPropertyValue('--_axis-span')) * rowWidth) /
+          columns,
+      });
+      Object.defineProperty(label, 'scrollWidth', {
+        configurable: true,
+        get: () => 70,
+      });
+    }
+    return labels;
+  }
+
+  const shownOf = (labels: HTMLElement[]): number[] =>
+    labels.map((l, i) => (l.hidden ? -1 : i)).filter(i => i >= 0);
+
+  const resize = (width: number): void => {
+    rowWidth = width;
+    callbacks.forEach(callback => callback());
+  };
+
+  it('shows fewer labels rather than clipping them when the plot narrows', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    resize(4000);
+    expect(shownOf(labels)).toEqual([0, 5, 10, 15, 20, 29]);
+
+    resize(330);
+    const shown = shownOf(labels);
+    expect(shown.length).toBeLessThan(6);
+    expect(shown[0]).toBe(0);
+    expect(shown.at(-1)).toBe(29);
+    for (let i = 1; i < shown.length; i += 1) {
+      expect(shown[i]! - shown[i - 1]!).toBeGreaterThan(1);
+    }
+    for (const index of shown) {
+      expect(
+        labels[index]!.scrollWidth,
+        `${labels[index]!.textContent} still clipped`
+      ).toBeLessThanOrEqual(labels[index]!.clientWidth);
+    }
+  });
+
+  it('restores the labels when the plot widens again', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    resize(330);
+    expect(shownOf(labels).length).toBeLessThan(6);
+    resize(4000);
+    expect(shownOf(labels)).toEqual([0, 5, 10, 15, 20, 29]);
+  });
+
+  it('keeps first and last when even two cannot fit — the ellipsis is the last resort', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    resize(40);
+    expect(shownOf(labels)).toEqual([0, 29]);
+  });
+
+  it('thins an unthinned axis too, never leaving two adjacent', () => {
+    const el = mount({
+      ...BASE,
+      labels: ['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24'],
+    });
+    const labels = measured(el);
+    resize(4000);
+    expect(shownOf(labels)).toEqual([0, 1, 2, 3]);
+    resize(200);
+    expect(shownOf(labels)).toEqual([0, 3]);
+  });
+
+  it('disconnects its observers on destroy', () => {
+    const { el, destroy } = Line({
+      label: 'Signals per day',
+      series: DAILY,
+      labels: DAYS,
+    });
+    main.appendChild(el);
+    const row = el.querySelector('.ui-chart-axis')!;
+    const own = observers.filter(o => o.targets.includes(row));
+    expect(own).toHaveLength(1);
+    destroy();
+    expect(own[0]!.disconnected).toBe(true);
+  });
+
+  it('shows the middle label in a narrow card, and widens its box to the text', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    resize(310);
+    expect(shownOf(labels)).toEqual([0, 15, 29]);
+    for (const index of [0, 15, 29]) {
+      expect(labels[index]!.clientWidth).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it('re-fits when a web font finishes loading, and stops listening on destroy', () => {
+    const fonts = new EventTarget();
+    const remove = vi.spyOn(fonts, 'removeEventListener');
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: fonts,
+    });
+    try {
+      const { el, destroy } = Line({
+        label: 'Signals per day',
+        series: DAILY,
+        labels: DAYS,
+      });
+      main.appendChild(el);
+      const labels = measured(el);
+      rowWidth = 310;
+      // No observer callback: only the font event can re-fit.
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(shownOf(labels)).toEqual([0, 15, 29]);
+
+      destroy();
+      expect(remove).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+      expect(() => fonts.dispatchEvent(new Event('loadingdone'))).not.toThrow();
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
+  it('does not re-measure on a render with the same names at the same width', () => {
+    const data = signal<LineSeries[]>(DAILY);
+    const el = mount({
+      label: 'Signals per day',
+      series: () => data(),
+      labels: DAYS,
+    });
+    measured(el);
+    resize(310);
+    const once = layout.reads;
+    expect(once).toBeGreaterThan(0);
+
+    data.set(DAILY.map(s => ({ ...s, values: s.values.map(v => v + 1) })));
+    expect(layout.reads).toBe(once);
+
+    resize(320);
+    expect(layout.reads).toBeGreaterThan(once);
+  });
+
+  /** Deliver a real entry, height included, as the browser does. */
+  const observe = (width: number, height: number): void => {
+    rowWidth = width;
+    const entry = { contentRect: { width, height } };
+    callbacks.forEach(callback =>
+      (callback as (entries: unknown[]) => void)([entry])
+    );
+  };
+
+  it('re-observes a row it could not measure, so a parent reveal re-fits it', () => {
+    const names = signal(DAYS.map((_, i) => `d${i}`));
+    const el = mount({
+      label: 'Signals per day',
+      series: DAILY,
+      labels: () => names(),
+    });
+    const labels = measured(el);
+    observe(330, 14);
+    const row = el.querySelector('.ui-chart-axis')!;
+    const own = observers.find(o => o.targets.includes(row))!;
+
+    // A parent tab hides the chart while its names change, then shows it at
+    // the size it had. The chart itself does not render on the reveal.
+    main.hidden = true;
+    names.set(DAYS);
+    main.hidden = false;
+    expect(shownOf(labels)).toEqual([0, 5, 10, 15, 20, 29]);
+    expect(own.unobserved).toContain(row);
+    expect(own.targets.filter(t => t === row)).toHaveLength(2);
+
+    // Re-observing delivers on the next layout with a box.
+    observe(330, 14);
+    expect(shownOf(labels)).toEqual([0, 15, 29]);
+    for (const index of [0, 15, 29]) {
+      expect(labels[index]!.clientWidth).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it('fits on the reveal when loading clears, with no resize', () => {
+    const names = signal(DAYS.map((_, i) => `d${i}`));
+    const loading = signal(false);
+    const el = mount({
+      label: 'Signals per day',
+      series: DAILY,
+      labels: () => names(),
+      loading: () => loading(),
+    });
+    const labels = measured(el);
+    observe(330, 14);
+
+    loading.set(true);
+    names.set(DAYS);
+    loading.set(false);
+
+    expect(shownOf(labels)).toEqual([0, 15, 29]);
+    for (const index of [0, 15, 29]) {
+      expect(labels[index]!.clientWidth).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it('widens a kept label whose midpoint box is narrower than its text', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    // At 400px two kept labels' midpoint boxes are under 70px.
+    resize(400);
+    const shown = shownOf(labels);
+    expect(shown.length).toBeGreaterThan(3);
+    for (const index of shown) {
+      expect(
+        labels[index]!.clientWidth,
+        `${labels[index]!.textContent} box`
+      ).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it('keeps thinned labels out of layout, and dropped ones in it', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    const labels = measured(el);
+    resize(310);
+    const thinned = labels.filter(l => l.hasAttribute('data-thinned'));
+    // 30 dates thin to 6 candidates.
+    expect(thinned).toHaveLength(24);
+    expect(thinned.every(l => l.hidden)).toBe(true);
+    const dropped = labels.filter(
+      l => l.hidden && !l.hasAttribute('data-thinned')
+    );
+    expect(dropped.map(l => labels.indexOf(l))).toEqual([5, 10, 20]);
+  });
+
+  it('lets one label measure zero without giving up on the row', () => {
+    layout.textWidth = text => (text === '\u200B' ? 0 : 70);
+    const el = mount({
+      label: 'Signals per day',
+      series: DAILY,
+      labels: DAYS.map((day, i) => (i === 5 ? '\u200B' : day)),
+    });
+    const labels = measured(el);
+    resize(310);
+    expect(shownOf(labels)).toEqual([0, 15, 29]);
+  });
+
+  it('reads layout widths, so neither a transform nor rounding shrinks text', () => {
+    const spans = (scale: number, offset: number): string[] => {
+      main.replaceChildren();
+      const el = mount({
+        label: 'Signals per day',
+        series: DAILY,
+        labels: DAYS,
+      });
+      measured(el);
+      // What the rendered geometry would say: a 0.97 modal entrance, an
+      // `offsetWidth` rounded from 270.390625. The fit must read neither.
+      const row = el.querySelector<HTMLElement>('.ui-chart-axis')!;
+      Object.defineProperty(row, 'offsetWidth', {
+        configurable: true,
+        get: () => offset,
+      });
+      row.getBoundingClientRect = () =>
+        ({ width: 270.390625 * scale }) as DOMRect;
+      const proto = Range.prototype as { getBoundingClientRect?: unknown };
+      const real = proto.getBoundingClientRect;
+      proto.getBoundingClientRect = () => ({ width: 70 * scale }) as DOMRect;
+      observe(270.390625, 14);
+      if (real === undefined) delete proto.getBoundingClientRect;
+      else proto.getBoundingClientRect = real;
+      return axisOf(el).map(l => l.style.getPropertyValue('--_axis-span'));
+    };
+    const plain = spans(1, 270.390625);
+    expect(spans(0.97, 270.390625)).toEqual(plain);
+    expect(spans(1, 270)).toEqual(plain);
+    expect(spans(0, 270)).toEqual(plain);
+  });
+
+  it('re-measures when the label type changes but the row does not resize', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    measured(el);
+    const sample = el.querySelector('.ui-chart-axis-sample')!;
+    expect(sample).not.toBeNull();
+    const deliver = (target: Element, width: number, height: number): void =>
+      callbacks.forEach(callback =>
+        (callback as (entries: unknown[]) => void)([
+          { target, contentRect: { width, height } },
+        ])
+      );
+    rowWidth = 310;
+    deliver(sample, 80, 14);
+    const once = layout.reads;
+    expect(once).toBeGreaterThan(0);
+
+    // An unchanged sample keeps the cache.
+    deliver(sample, 80, 14);
+    expect(layout.reads).toBe(once);
+
+    // A larger `--font-size-xs` under a fixed `line-height`: the sample
+    // widens, the row does not resize.
+    deliver(sample, 128, 14);
+    expect(layout.reads).toBeGreaterThan(once);
+  });
+
+  it('re-measures on the first sample delivery, for a type change made before it', () => {
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    measured(el);
+    rowWidth = 310;
+    // Fits and caches before the sample was ever delivered.
+    resize(310);
+    const once = layout.reads;
+    expect(once).toBeGreaterThan(0);
+
+    const target = el.querySelector('.ui-chart-axis-sample')!;
+    callbacks.forEach(callback =>
+      (callback as (entries: unknown[]) => void)([
+        { target, contentRect: { width: 128, height: 14 } },
+      ])
+    );
+    expect(layout.reads).toBeGreaterThan(once);
+  });
+
+  it('fits at the current width after reset, and on an explicit fit()', () => {
+    const axis = buildAxisRow('ui-line-axis');
+    main.appendChild(axis.el);
+    Object.defineProperty(axis.el, 'clientWidth', {
+      configurable: true,
+      get: () => rowWidth,
+    });
+    const all = DAYS.map(() => true);
+    const visible = (): number[] => shownOf([...axis.items]);
+    const row = observers.at(-1)!;
+
+    // What a row created at 310px shows.
+    const fresh = buildAxisRow('ui-line-axis');
+    main.appendChild(fresh.el);
+    Object.defineProperty(fresh.el, 'clientWidth', { get: () => 310 });
+    fresh.render(DAYS, all);
+    const at310 = shownOf([...fresh.items]);
+    fresh.reset();
+    expect(at310.length).toBeLessThan(30);
+
+    axis.render(DAYS, all);
+    observe(4000, 14);
+    expect(visible()).toHaveLength(30);
+
+    // The caller resized the host; the observer has not delivered yet.
+    rowWidth = 310;
+    axis.fit();
+    expect(visible()).toEqual(at310);
+
+    // The fresh width is kept: later renders read no width until a resize.
+    let reads = 0;
+    Object.defineProperty(axis.el, 'clientWidth', {
+      configurable: true,
+      get: () => {
+        reads += 1;
+        return rowWidth;
+      },
+    });
+    for (let i = 0; i < 10; i += 1) axis.render(DAYS, all);
+    expect(reads).toBe(0);
+    expect(visible()).toEqual(at310);
+
+    // An explicit fit re-measures the text even at an unchanged width.
+    const before = layout.reads;
+    axis.fit();
+    expect(layout.reads).toBeGreaterThan(before);
+
+    observe(4000, 14);
+    axis.reset();
+    expect(row.disconnected).toBe(true);
+    rowWidth = 310;
+    axis.render(DAYS, all);
+    expect(visible()).toEqual(at310);
+    // Reused after reset, it is observed again.
+    expect(row.targets.filter(t => t === axis.el)).toHaveLength(2);
+    axis.reset();
+  });
+
+  it('renders without a ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const el = mount({ label: 'Signals per day', series: DAILY, labels: DAYS });
+    expect(shownOf(axisOf(el))).toEqual([0, 5, 10, 15, 20, 29]);
   });
 });
 

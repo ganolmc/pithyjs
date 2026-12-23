@@ -60,6 +60,7 @@ export { Toggle, type ToggleProps } from './atoms/forms/toggle/Toggle';
 export { Slider, type SliderProps } from './atoms/forms/slider/Slider';
 export {
   FilePicker,
+  type FilePickerFailure,
   type FilePickerProps,
 } from './atoms/forms/file-picker/FilePicker';
 export {
@@ -301,6 +302,7 @@ export {
   createChartTable,
   createChartTableBody,
   createChartTableFoot,
+  wrapChartTable,
   formatChartNumber,
   formatChartPercent,
   type ChartTableRow,

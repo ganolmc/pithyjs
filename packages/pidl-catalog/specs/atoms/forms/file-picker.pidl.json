@@ -56,7 +56,13 @@
       "name": "onSelect",
       "type": "(file: File) => void | Promise<void>",
       "required": false,
-      "description": "Called with the selected file once it passes type/size validation. May be async (e.g. an upload); a rejection surfaces an inline 'Upload failed' error, guarded so only the latest selection can set it."
+      "description": "Called with the selected file once it passes type/size validation. May be async (e.g. an upload); a rejection or a throw clears the preview and surfaces an inline 'Upload failed' error, guarded so only the latest selection can set it."
+    },
+    {
+      "name": "describeError",
+      "type": "(failure: { reason: 'type' | 'size' | 'upload'; file: File; error?: unknown }) => string | undefined",
+      "required": false,
+      "description": "Returns the inline error text for a refused file (type, size) or a rejected onSelect. Return undefined or an empty string to keep the default text."
     }
   ],
 

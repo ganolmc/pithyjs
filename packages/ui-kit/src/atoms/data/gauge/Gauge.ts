@@ -29,6 +29,7 @@ import { effect } from '@pithyjs/signals';
 import { formatChartValue, resolveChartFormat } from '../chart/format';
 import {
   createChartTable,
+  wrapChartTable,
   createChartTableBody,
   formatChartPercent,
 } from '../chart/a11y-table';
@@ -213,7 +214,7 @@ export function Gauge({
     columns: ['Measure', 'Value'],
     rows: [],
   });
-  el.appendChild(table);
+  el.appendChild(wrapChartTable(table));
 
   // -- Rendering ------------------------------------------------------------
 

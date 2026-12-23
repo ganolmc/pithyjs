@@ -26,10 +26,11 @@
  * columns are `1fr`, so the row is exact at every size with no absolute
  * positioning.
  *
- * KNOWN AND ACCEPTED: the end labels get HALF an inner one's width (measured
- * 65 / 130 / 130 / 65 px at a 260px plot) so they ellipsise first, and they are
- * the two a reader most wants. Inherent to anchoring on a point at the plot's
- * edge; every fix considered moves the inner labels off their grid lines.
+ * A shown label grows into the columns its hidden neighbours left, without
+ * leaving its point (`axisLabelPlacements`), and the row measures itself: it
+ * shows the densest set whose text does not collide (`fitAxisLabels`) and
+ * widens each box to its text, so the ellipsis is left for the first and last
+ * when even those two collide.
  *
  * The tracks are IMPLICIT: `grid-template-columns: repeat(var(--n), 1fr)` would
  * put the count in a custom property, and a `repeat()` counted from `var()` is
@@ -40,7 +41,11 @@
 
 import { chartAxisScale, formatChartValue, type ChartFormat } from './format';
 import type { AxisTick } from './ticks';
-import { LINE_GRID_STROKE_WIDTH } from './geometry';
+import {
+  LINE_GRID_STROKE_WIDTH,
+  axisLabelPlacements,
+  fitAxisLabels,
+} from './geometry';
 import { setSvgAttrs, svgElement } from './svg';
 
 /** The handle {@link buildAxisRow} returns. */
@@ -52,14 +57,21 @@ export interface ChartAxisRow {
    * Replace every label.
    *
    * @param names - One name per axis position, in axis order.
-   * @param visible - One flag per position — see `axisLabelVisibility`. A
-   *   dropped label keeps its grid placement, so the ones that remain stay
-   *   exactly under their own points.
+   * @param visible - One flag per position — see `axisLabelVisibility`. The
+   *   most the row will show; {@link ChartAxisRow.fit} may show fewer.
    */
   render(names: readonly string[], visible: readonly boolean[]): void;
   /** The rendered labels, in axis order. Re-read after each `render()`. */
   readonly items: readonly HTMLElement[];
-  /** Drop every label and the cached references to them. */
+  /**
+   * Show as many labels as fit the row's current width. Reads the width
+   * now, so a caller that resized the host need not wait for the observer.
+   */
+  fit(): void;
+  /**
+   * Stop observing and drop every label. The next `render()` observes
+   * again, so a reset row can be reused.
+   */
   reset(): void;
 }
 
@@ -86,79 +98,215 @@ export function buildAxisRow(className: string): ChartAxisRow {
   el.setAttribute('aria-hidden', 'true');
 
   let items: HTMLElement[] = [];
+  let wanted: readonly boolean[] = [];
+  let names: readonly string[] = [];
+  // Width from the observer, so a render between resizes reads no layout.
+  let observedWidth: number | null = null;
+  let measured: { key: string; widths: number[] } | null = null;
+
+  // Styled like a label and sized by its text alone, inside a zero-size
+  // clipping box so it never widens the page. Its border box changes with
+  // the type, letter spacing or padding even when the row does not resize.
+  const sample = document.createElement('span');
+  sample.className = 'ui-chart-axis-sample';
+  sample.textContent = '0000-00-00';
+  const sampleBox = document.createElement('span');
+  sampleBox.className = 'ui-chart-axis-sample-box';
+  sampleBox.appendChild(sample);
+  let sampleSize: string | null = null;
+
+  const place = (
+    visible: readonly boolean[],
+    minColumns?: readonly number[]
+  ): void => {
+    const placements = axisLabelPlacements(visible, minColumns);
+    for (const [index, item] of items.entries()) {
+      const placement = placements[index];
+      if (!placement) continue;
+      const { start, span, anchor } = placement;
+      // The stylesheet decides which property these drive.
+      item.style.setProperty('--_axis-col', String(start));
+      item.style.setProperty('--_axis-span', String(span));
+      item.dataset.anchor = anchor;
+      // A dropped label keeps its line box (`_chart-base.scss`); a thinned one
+      // can never show, so it stays out of layout.
+      item.hidden = visible[index] === false;
+      item.toggleAttribute('data-thinned', !wanted[index]);
+    }
+  };
+
+  // Each wanted label's text width plus padding, in fractional layout pixels:
+  // `data-measuring` lays every label out at `max-content`, and the computed
+  // width is unaffected by ancestor transforms. `null` when the row has no
+  // box (it or an ancestor is `display: none`).
+  const measure = (): number[] | null => {
+    if (el.getClientRects().length === 0) return null;
+    // Hold the row's height, or the read collapses it and a page scrolled to
+    // the bottom jumps. `el` is public, so a caller's own size is put back.
+    const size = el.style.getPropertyValue('block-size');
+    const priority = el.style.getPropertyPriority('block-size');
+    el.style.setProperty('block-size', getComputedStyle(el).height);
+    for (const [index, item] of items.entries()) {
+      item.hidden = !wanted[index];
+      item.toggleAttribute('data-thinned', !wanted[index]);
+    }
+    el.dataset.measuring = '';
+    try {
+      let laidOut = true;
+      const widths = items.map((item, index) => {
+        if (!wanted[index]) return 0;
+        const style = getComputedStyle(item);
+        const width = parseFloat(style.width);
+        if (!(width >= 0)) laidOut = false;
+        return style.boxSizing === 'border-box'
+          ? width
+          : width +
+              (parseFloat(style.paddingInlineStart) || 0) +
+              (parseFloat(style.paddingInlineEnd) || 0);
+      });
+      return laidOut ? widths : null;
+    } finally {
+      delete el.dataset.measuring;
+      // An empty value removes the property.
+      el.style.setProperty('block-size', size, priority);
+    }
+  };
+
+  // The row's fractional content width, for an explicit `fit()`.
+  // `clientWidth` rounds. `NaN` without a computed width (jsdom).
+  const layoutWidth = (): number => {
+    const style = getComputedStyle(el);
+    const width = parseFloat(style.width);
+    if (!(width >= 0) || style.boxSizing !== 'border-box') return width;
+    return (
+      width -
+      (parseFloat(style.paddingInlineStart) || 0) -
+      (parseFloat(style.paddingInlineEnd) || 0) -
+      (parseFloat(style.borderInlineStartWidth) || 0) -
+      (parseFloat(style.borderInlineEndWidth) || 0)
+    );
+  };
+
+  // Always restarts from what `render()` asked for, so a wider row gets its
+  // labels back. Without layout (SSR, unmounted) it is a single placement.
+  const fit = (): void => {
+    const width = observedWidth ?? el.clientWidth;
+    if (!(width > 0)) {
+      place(wanted);
+      return;
+    }
+    // A poll with the same names at the same width reads no layout.
+    const key = `${width}|${wanted.join()}|${names.join('\u0000')}`;
+    if (measured?.key !== key) {
+      const widths = measure();
+      if (!widths) {
+        measured = null;
+        place(wanted);
+        // Re-observing makes the next layout with a box deliver its size,
+        // even when the row is shown again at the size it had before.
+        if (observer && connected) {
+          observer.unobserve(el);
+          observer.observe(el);
+        }
+        return;
+      }
+      measured = { key, widths };
+    }
+    const { widths } = measured;
+    const chosen = fitAxisLabels(wanted, widths, width);
+    const column = width / (2 * Math.max(1, wanted.length - 1));
+    // Gecko rounds each `1fr` track down to 1/60px, so a box of `span`
+    // columns can be up to `span / 60` px short of `span * column`.
+    const track = column > 1 / 30 ? column - 1 / 60 : column / 2;
+    place(chosen.visible, chosen.fits ? widths.map(w => w / track) : undefined);
+  };
 
   const render = (
-    names: readonly string[],
+    next: readonly string[],
     visible: readonly boolean[]
   ): void => {
-    const count = names.length;
-    // Reused whenever the COUNT is unchanged, which is the same rule the grid
-    // rules beside this already follow and the same one `<Bars>` follows for
-    // its rows. Rebuilding every label on every signal write allocated a span
-    // per category per poll for a row whose text usually did not change.
-    if (items.length !== count) {
+    names = next;
+    // Reused while the count is unchanged, so a poll allocates nothing.
+    if (items.length !== names.length) {
       items = names.map(() => {
         const item = document.createElement('span');
         item.className = 'ui-chart-axis-label';
         return item;
       });
-      el.replaceChildren(...items);
+      el.replaceChildren(sampleBox, ...items);
     }
-    // `2(N - 1)` columns, so every inner label can straddle the grid line its
-    // point sits on. One label has no gaps to halve and is simply centred.
-    const columns = count > 1 ? 2 * (count - 1) : 1;
-
     for (const [index, item] of items.entries()) {
       item.textContent = names[index] ?? '';
-
-      let start: number;
-      let span: number;
-      let anchor: 'start' | 'middle' | 'end' | 'center';
-      if (count <= 1) {
-        start = 1;
-        span = 1;
-        anchor = 'center';
-      } else if (index === 0) {
-        start = 1;
-        span = 1;
-        // Aligned to the OUTER edge, not centred: a label centred on x=0 hangs
-        // half of itself off the plot, which is what the design's
-        // `text-anchor="start"` avoids in SVG.
-        anchor = 'start';
-      } else if (index === count - 1) {
-        start = columns;
-        span = 1;
-        anchor = 'end';
-      } else {
-        start = 2 * index;
-        span = 2;
-        anchor = 'middle';
-      }
-
-      // Custom properties rather than `style.gridColumn` directly: the numbers
-      // are data — which point this label belongs to — but WHICH property they
-      // drive is a layout decision and belongs in the stylesheet. Same split
-      // `<Bars>` makes with `--_bar-fill`.
-      item.style.setProperty('--_axis-col', String(start));
-      item.style.setProperty('--_axis-span', String(span));
-      item.dataset.anchor = anchor;
-      // Thinned labels keep their placement so the survivors do not shuffle
-      // along the axis. `hidden` rather than a class: the design system gives
-      // it `display: none !important`, and the row is `aria-hidden` anyway.
-      // Set both ways: a REUSED label that was hidden last render must be
-      // un-hidden when the thinning no longer drops it.
-      item.hidden = visible[index] === false;
     }
+    wanted = names.map((_, index) => visible[index] !== false);
+    connect();
+    fit();
   };
+
+  const observer =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(entries => {
+          for (const entry of entries ?? []) {
+            if (entry.target === sample) {
+              const box = entry.borderBoxSize?.[0];
+              const size = box
+                ? `${box.inlineSize}x${box.blockSize}`
+                : `${entry.contentRect.width}x${entry.contentRect.height}`;
+              // The first delivery counts too: the type may have changed since
+              // a fit made before it.
+              if (size !== sampleSize) measured = null;
+              sampleSize = size;
+            } else if (typeof entry.contentRect?.width === 'number') {
+              observedWidth = entry.contentRect.width;
+            }
+          }
+          fit();
+        });
+  // A web font that lands after a fit changes every width without resizing
+  // anything observed. `loadingdone`, not `ready`: each load replaces `ready`.
+  const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+  const onFonts = (): void => {
+    measured = null;
+    fit();
+  };
+  let connected = false;
+  // Called from `render()` too, so a row reused after `reset()` observes again.
+  function connect(): void {
+    if (connected) return;
+    connected = true;
+    observer?.observe(el);
+    // The border box, because padding changes no content box.
+    observer?.observe(sample, { box: 'border-box' });
+    fonts?.addEventListener?.('loadingdone', onFonts);
+  }
+  connect();
 
   return {
     el,
     render,
+    // Reads the width and the text now, for a caller that just resized the
+    // host. While observing, the width is kept until the next resize.
+    fit: () => {
+      measured = null;
+      const fresh = layoutWidth();
+      observedWidth =
+        observer && connected ? (fresh >= 0 ? fresh : el.clientWidth) : null;
+      fit();
+    },
     get items() {
       return items;
     },
     reset: () => {
+      observer?.disconnect();
+      fonts?.removeEventListener?.('loadingdone', onFonts);
+      connected = false;
       items = [];
+      wanted = [];
+      names = [];
+      measured = null;
+      observedWidth = null;
+      sampleSize = null;
       el.replaceChildren();
     },
   };

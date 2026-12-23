@@ -44,6 +44,7 @@ import {
   createChartTable,
   createChartTableBody,
   createChartTableFoot,
+  wrapChartTable,
   type ChartTableRow,
 } from '../chart/a11y-table';
 import {
@@ -368,7 +369,7 @@ export function Line({
     rows: [],
     foot: { header: 'Plotted range (low to high)', cells: [] },
   });
-  el.appendChild(table);
+  el.appendChild(wrapChartTable(table));
 
   // -- Rendering ------------------------------------------------------------
 
@@ -689,7 +690,6 @@ export function Line({
       grid.render(scaled.gridLines, scaled.width);
       valueAxis?.render(scaled.ticks, scaled.tickMagnitude, format);
       drawSeries(geometry, colors);
-      axis.render(points, axisLabelVisibility(columns));
 
       if (legend) {
         // Under the automatic default the key appears exactly when colour
@@ -800,6 +800,9 @@ export function Line({
               : read(errorMessage),
         }
       );
+
+      // After the state is applied: only a visible row can measure its labels.
+      axis.render(points, axisLabelVisibility(columns));
 
       inspector?.update(
         columns,

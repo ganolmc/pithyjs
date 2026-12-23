@@ -35,7 +35,7 @@
       "required": true,
       "reactive": true,
       "placeholder": ["W1", "W2", "W3", "W4", "W5", "W6"],
-      "description": "Category names, in axis order — one per reading. The labels define the axis: more labels than readings means the trailing points have not reported yet and are drawn as holes; more readings than labels means the extra points take a positional stand-in name. Past eight categories the axis shows every other label, always keeping the first and the last."
+      "description": "Category names, in axis order — one per reading. The labels define the axis: more labels than readings means the trailing points have not reported yet and are drawn as holes; more readings than labels means the extra points take a positional stand-in name. The axis shows at most eight labels, and at any count it shows only as many as fit the rendered width without touching — so a narrow chart with four categories may show just two. The first and the last always stay; each kept label widens into the room the others left, centred on its point. When even those two do not fit, they are the ones cut short with an ellipsis."
     },
     {
       "name": "color",
@@ -225,7 +225,7 @@
     "Colour is a design-token NAME, never a CSS value — there is no prop through which a hex code can reach a stylesheet",
     "No function-valued props. Every prop has to be editable and serialisable through PIDL, so there is no formatValue callback; numbers go through the kit's own formatter, which the data table uses too",
     "The PLOT is SVG and the AXIS LABELS are DOM, and the split follows the argument rather than the component. A polyline through N readings IS a path, so the plot cannot be DOM. Axis labels can be, and must be: SVG <text> has no text-overflow: ellipsis, no font-variant-numeric: tabular-nums, and scales with the viewBox transform rather than with the reader's font setting (WCAG 1.4.4)",
-    "The axis row is a grid of 2(N-1) equal columns, with each inner label spanning two so its centre falls exactly on its point. N equal columns — one per label — is wrong by (i+0.5)/N against i/(N-1), which for five points is 27 of 540 user units and reads as belonging to the next category",
+    "The axis row is a grid of 2(N-1) equal columns, with each inner label centred on its point: it starts out spanning the two columns either side of it, and widens symmetrically into the columns of hidden neighbours when it needs the room. N equal columns — one per label — is wrong by (i+0.5)/N against i/(N-1), which for five points is 27 of 540 user units and reads as belonging to the next category",
     "NOTHING outside an axis label may clip it. text-overflow paints its ellipsis at the label's own end edge, so an ancestor overflow: hidden would remove the cue along with the characters and leave a silently wrong category name",
     "The final axis label flips its box direction rather than its text alignment. Under text-align: end an over-long label overflows the START edge, where no ellipsis is ever painted — the truncation then happens in silence",
     "The graphic and the axis are both aria-hidden — the visually-hidden data table is the accessible representation, so `label` is required",
@@ -243,7 +243,7 @@
   "a11y": [
     "The SVG carries aria-hidden='true' — it is a picture of the table beside it",
     "The axis row carries aria-hidden='true' too: every name on it is already a <th scope='row'> in the table, and exposing both reads the category list twice without the readings attached",
-    "A <table class='u-sr-only'> carries every exact reading, captioned with the required `label` prop",
+    "A <table> inside a u-sr-only wrapper carries every exact reading, captioned with the required `label` prop",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row",
     "A missing reading appears in the table as an em dash, never as the zero the geometry substitutes to keep its arithmetic finite",
     "A reading clamped to the edge of an explicit domain appears in the table at its true value — the table is the reading of record wherever the drawing is an approximation",
@@ -367,6 +367,6 @@
     "depth": "Flat. No shadow under the line and no gradient in the fill: both add apparent height that is not data, and a gradient in particular makes the same value look different at different points along the axis. The only layering is order — grid, then fill, then stroke, then the terminal marker.",
     "borders": "None around the figure. The marker carries a hairline of --color-surface so it reads as a terminus of the line rather than as a blob sitting on it; in forced-colors that becomes Canvas, and the fill is dropped entirely because at 13% it is invisible there anyway.",
     "interactivity": "None. Nothing is focusable and there is no hover treatment: the axis names every point, the table carries every value, and a tooltip would put readings somewhere keyboard and touch users cannot reach. If a reader needs per-point numbers on screen, the chart is being asked to be a table.",
-    "bestPractices": "Use it for ONE trend over an ordered sequence — weeks, releases, cohorts. For several trends use Line; for unordered categories use Bars; for parts of a whole use StackedBar or Donut. Keep to about a dozen points: past eight the axis starts showing every other label, and past twenty the line is texture rather than a trend. Pass min and max whenever the scale should stay still as data changes, and whenever two charts sit near each other — without them each chart re-scales on every poll and a growing value can look flat. Start min at zero unless the data goes below it: a scale that starts at the smallest reading exaggerates every wobble. Give the chart room; it is width-agnostic on purpose, and a compressed time axis is the one way to make a correct trend unreadable. Always give a specific label, and prefer an emptyMessage that says what is missing ('No sessions recorded yet') over the generic default."
+    "bestPractices": "Use it for ONE trend over an ordered sequence — weeks, releases, cohorts. For several trends use Line; for unordered categories use Bars; for parts of a whole use StackedBar or Donut. Keep to about a dozen points: the axis shows at most eight labels, fewer in a narrow chart, and past twenty the line is texture rather than a trend. Pass min and max whenever the scale should stay still as data changes, and whenever two charts sit near each other — without them each chart re-scales on every poll and a growing value can look flat. Start min at zero unless the data goes below it: a scale that starts at the smallest reading exaggerates every wobble. Give the chart room; it is width-agnostic on purpose, and a compressed time axis is the one way to make a correct trend unreadable. Always give a specific label, and prefer an emptyMessage that says what is missing ('No sessions recorded yet') over the generic default."
   }
 }

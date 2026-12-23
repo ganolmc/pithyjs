@@ -6,6 +6,13 @@ import { Image } from '../../content/image/Image';
 
 const DEFAULT_MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+/** @codexApi {"parent":"pithy.ui-kit.file-picker","name":"FilePickerFailure","stability":"experimental","signature":"interface FilePickerFailure { reason: 'type' | 'size' | 'upload'; file: File; error?: unknown }"} */
+export interface FilePickerFailure {
+  reason: 'type' | 'size' | 'upload';
+  file: File;
+  error?: unknown;
+}
+
 /** @codexApi {"parent":"pithy.ui-kit.file-picker","name":"FilePickerProps","stability":"experimental","signature":"interface FilePickerProps"} */
 export interface FilePickerProps {
   /** Called when the user selects a valid file. May be async (e.g. upload). */
@@ -14,6 +21,7 @@ export interface FilePickerProps {
   accept?: string;
   /** Maximum file size in bytes (default 5 MB). */
   maxSizeBytes?: number;
+  describeError?: (failure: FilePickerFailure) => string | undefined;
   /** Render an image preview of the selected file (default `true`; image files only). */
   showPreview?: boolean;
   /** Drop-zone hint text. */
@@ -43,6 +51,7 @@ export function FilePicker({
   onSelect,
   accept = 'image/*',
   maxSizeBytes = DEFAULT_MAX_SIZE_BYTES,
+  describeError,
   showPreview = true,
   hint = 'Click or drag a file here',
   ariaLabel = 'Upload file — click or drag and drop',
@@ -62,17 +71,28 @@ export function FilePicker({
     }
   }
 
+  function fail(failure: FilePickerFailure, fallback: string) {
+    let text: string | undefined;
+    try {
+      text = describeError?.(failure);
+    } catch (err) {
+      console.error('[<FilePicker>] describeError threw', err);
+    }
+    errorMsg.set(text || fallback);
+  }
+
   function handleFile(file: File) {
     const token = ++selectionToken;
     errorMsg.set('');
     revokePreview();
     previewURL.set(null);
     if (!matchesAccept(file, accept)) {
-      errorMsg.set('This file type is not accepted.');
+      fail({ reason: 'type', file }, 'This file type is not accepted.');
       return;
     }
     if (file.size > maxSizeBytes) {
-      errorMsg.set(
+      fail(
+        { reason: 'size', file },
         `File is too large. Maximum size is ${maxSizeBytes / 1024 / 1024} MB.`
       );
       return;
@@ -81,9 +101,20 @@ export function FilePicker({
       currentPreviewURL = URL.createObjectURL(file);
       previewURL.set(currentPreviewURL);
     }
-    Promise.resolve(onSelect?.(file)).catch(() => {
-      if (token === selectionToken)
-        errorMsg.set('Upload failed. Please try again.');
+    let selected: Promise<void>;
+    try {
+      selected = Promise.resolve(onSelect?.(file));
+    } catch (err) {
+      selected = Promise.reject(err);
+    }
+    selected.catch((error: unknown) => {
+      if (token !== selectionToken) return;
+      revokePreview();
+      previewURL.set(null);
+      fail(
+        { reason: 'upload', file, error },
+        'Upload failed. Please try again.'
+      );
     });
   }
 

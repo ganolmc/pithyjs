@@ -70,7 +70,7 @@
       "required": true,
       "reactive": true,
       "placeholder": ["Mon", "Tue", "Wed", "Thu", "Fri"],
-      "description": "Category names, in axis order — shared by every series. The labels define the axis. Past eight categories the axis shows every other label, always keeping the first and the last."
+      "description": "Category names, in axis order — shared by every series. The labels define the axis. The axis shows at most eight labels, and at any count it shows only as many as fit the rendered width without touching — so a narrow chart with four categories may show just two. The first and the last always stay; each kept label widens into the room the others left, centred on its point. When even those two do not fit, they are the ones cut short with an ellipsis."
     },
     {
       "name": "min",
@@ -251,7 +251,7 @@
     "Colour is a design-token NAME, never a CSS value — there is no prop through which a hex code can reach a stylesheet",
     "No function-valued props. Every prop has to be editable and serialisable through PIDL, so there is no formatValue callback",
     "The PLOT is SVG and the AXIS LABELS are DOM, and the split follows the argument rather than the component. A polyline through N readings IS a path; axis labels are text, and SVG <text> has no ellipsis, no tabular figures, and no WCAG 1.4.4 text scaling",
-    "The axis row is a grid of 2(N-1) equal columns, with each inner label spanning two so its centre falls exactly on its point. N equal columns — one per label — is off by (i+0.5)/N against i/(N-1)",
+    "The axis row is a grid of 2(N-1) equal columns, with each inner label centred on its point: it starts out spanning the two columns either side of it, and widens symmetrically into the columns of hidden neighbours when it needs the room. N equal columns — one per label — is off by (i+0.5)/N against i/(N-1)",
     "NOTHING outside an axis label may clip it: text-overflow paints its ellipsis at the label's own end edge, so an ancestor overflow: hidden removes the cue along with the characters",
     "EVERY series is measured against ONE domain. A per-series scale would draw a series peaking at 10 and one peaking at 1000 as the same shape at the same height, which is the one thing a reader will assume it is not",
     "Every reading gets a marker, unlike LineArea which marks only its terminus. With lines crossing, a marker is what says which line owns a reading AT the crossing, and it is the only thing separating a real observation from a point the eye invents along a straight segment",
@@ -278,7 +278,7 @@
     "The category and value axes are aria-hidden: both restate what the table's headers already carry, and exposing them would read the dataset twice in a flatter form",
     "With toggleSeries (default), the key's names are <button aria-pressed> toggles and the rest of each row is aria-hidden; with it off, the whole key is aria-hidden",
     "The value readout's focus target is a role='slider' over the plot, named by `label`, outside the aria-hidden drawing. aria-valuetext states the point and every shown series' reading, so each arrow key announces a position. Escape dismisses the card (WCAG 1.4.13), first inside a Modal, and touch-action: pan-y pinch-zoom keeps vertical swipes scrolling the page and pinch zoom working",
-    "A <table class='u-sr-only'> carries one column per series and every exact reading, captioned with the required `label` prop",
+    "A <table> inside a u-sr-only wrapper carries one column per series and every exact reading, captioned with the required `label` prop",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row. A reader moves down a column to follow one series and across a row to compare them at one point — the two readings a sighted reader takes off the drawing",
     "A missing reading appears as an em dash, never as the zero the geometry substitutes to keep its arithmetic finite",
     "A reading clamped to the edge of an explicit domain appears at its true value — the table is the reading of record wherever the drawing is an approximation",

@@ -120,13 +120,11 @@ export const LINE_AREA_DOT_RADIUS = 3.2;
 export const LINE_DOT_RADIUS = 2.4;
 
 /**
- * Above this many categories, the axis shows every other label.
+ * Above this many categories, the axis thins its labels to at most this many.
  *
- * Eight is the design source's number, and it is a COUNT rather than a width
- * because the axis row is a grid of equal columns: past eight, two adjacent
- * labels of any ordinary length collide whatever the chart's width. A width
- * threshold would need a `@container`, and would still be wrong for a chart
- * with three labels in a narrow card.
+ * Eight is the design source's number. It is the count before anything is
+ * measured: the rendered row then thins further whenever a kept label still
+ * overflows its box at the real width — see {@link fitAxisLabels}.
  */
 /** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"AXIS_THINNING_THRESHOLD","stability":"stable","signature":"8"} */
 export const AXIS_THINNING_THRESHOLD = 8;
@@ -706,9 +704,8 @@ export function pointSeriesGeometry(
 /**
  * Which axis labels to show, given how many there are.
  *
- * Past {@link AXIS_THINNING_THRESHOLD} every other label is dropped: the axis
- * is a row of equal columns, and two adjacent labels of any ordinary length
- * collide there whatever the chart's width.
+ * Past {@link AXIS_THINNING_THRESHOLD} labels are dropped at a stride that keeps
+ * at most that many; {@link fitAxisLabels} then fits them to the real width.
  *
  * The FIRST and LAST are always kept, which is where this differs from the
  * design source. `i % 2` drops the final label of every even-length axis, so a
@@ -767,4 +764,189 @@ export function axisLabelVisibility(count: number): boolean[] {
       (index % stride === 0 && index <= total - 1 - stride) ||
       index === total - 1
   );
+}
+
+/** Where one axis label sits in the `2(N - 1)`-column axis row. */
+/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"AxisLabelPlacement","stability":"experimental","signature":"interface AxisLabelPlacement"} */
+export interface AxisLabelPlacement {
+  /** First grid column, 1-based. */
+  start: number;
+  /** Columns spanned. */
+  span: number;
+  /** Which edge of the box the text is aligned to. */
+  anchor: 'start' | 'middle' | 'end' | 'center';
+}
+
+/**
+ * Grid placement for every axis label, given which ones are shown.
+ *
+ * Point `i` sits on grid line `2i + 1`. A shown label grows into the room the
+ * hidden ones left, up to the midpoint with the nearer shown neighbour: a
+ * centred label symmetrically, so it stays on its point; the first from its
+ * point forwards and the last backwards. A hidden label keeps its unthinned
+ * slot. With every label shown this is the layout `chart/axis.ts` describes.
+ *
+ * @param visible - One flag per position, e.g. from {@link axisLabelVisibility}.
+ * @param minColumns - Optional per-position minimum span, for text the
+ *   midpoint box is too narrow for. Boxes may then overlap (the text does not,
+ *   if {@link fitAxisLabels} said it fits) but never leave the row.
+ * @returns One placement per position, in axis order.
+ *
+ * @example
+ * ```typescript
+ * axisLabelPlacements([true, false, true]);
+ * // [{ start: 1, span: 2, anchor: 'start' }, …, { start: 3, span: 2, anchor: 'end' }]
+ * ```
+ */
+/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"axisLabelPlacements","stability":"experimental","signature":"(visible: readonly boolean[], minColumns?: readonly number[]) => AxisLabelPlacement[]"} */
+export function axisLabelPlacements(
+  visible: readonly boolean[],
+  minColumns: readonly number[] = []
+): AxisLabelPlacement[] {
+  const count = visible.length;
+  if (count === 1) return [{ start: 1, span: 1, anchor: 'center' }];
+  const columns = 2 * (count - 1);
+
+  const placements: AxisLabelPlacement[] = [];
+  let lastShown: number | undefined;
+  for (let index = 0; index < count; index += 1) {
+    const shown = visible[index] !== false;
+    // A hidden label measures against its immediate neighbours, which puts it
+    // back in its unthinned slot.
+    let previous: number | undefined = index - 1;
+    let next: number | undefined = index + 1;
+    if (shown) {
+      previous = lastShown;
+      while (next < count && visible[next] === false) next += 1;
+      if (next === count) next = undefined;
+      lastShown = index;
+    }
+    const wanted = shown ? Math.ceil(minColumns[index] ?? 0) : 0;
+
+    if (index === 0) {
+      const span = Math.min(columns, Math.max(next ?? columns, wanted));
+      placements.push({ start: 1, span, anchor: 'start' });
+    } else if (index === count - 1) {
+      const midpoint = previous === undefined ? columns : index - previous;
+      const span = Math.min(columns, Math.max(midpoint, wanted));
+      placements.push({ start: columns - span + 1, span, anchor: 'end' });
+    } else {
+      // Half-width in grid lines: a neighbour's midpoint, or the plot edge.
+      const edge = Math.min(2 * index, 2 * (count - 1 - index));
+      const half = Math.min(
+        edge,
+        Math.max(
+          Math.ceil(wanted / 2),
+          Math.min(
+            previous === undefined ? edge : index - previous,
+            next === undefined ? edge : next - index
+          )
+        )
+      );
+      placements.push({
+        start: 2 * index + 1 - half,
+        span: 2 * half,
+        anchor: 'middle',
+      });
+    }
+  }
+  return placements;
+}
+
+/** What {@link fitAxisLabels} chose. */
+/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"AxisLabelFit","stability":"experimental","signature":"interface AxisLabelFit"} */
+export interface AxisLabelFit {
+  /** One flag per position: the labels to show. */
+  visible: boolean[];
+  /** False when even the first and last overlap, and will ellipsise. */
+  fits: boolean;
+}
+
+/**
+ * The densest set of axis labels whose text does not collide at this width.
+ *
+ * Point `i` sits at `i / (N - 1)` of the width. A centred label reaches half
+ * its text either side, the first its whole text forwards and the last
+ * backwards; two neighbours fit when the distance between their points covers
+ * both reaches. Every `wanted` label is kept if that fits. Otherwise this is
+ * the longest chain of `wanted` labels from the first to the last in which
+ * every neighbouring pair fits and none are adjacent positions, ties going to
+ * the evener spacing.
+ *
+ * @param wanted - The most to show, e.g. {@link axisLabelVisibility}.
+ * @param widths - Each label's text extent in px, padding included.
+ * @param width - The row's width in px. Zero or less (no layout) returns
+ *   `wanted` as fitting.
+ * @returns The chosen labels, and whether they fit. When even the first and
+ *   last collide, those two with `fits: false`.
+ *
+ * @example
+ * ```typescript
+ * fitAxisLabels(axisLabelVisibility(30), Array(30).fill(80), 310).visible;
+ * // kept: 0, 15, 29
+ * ```
+ */
+/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"fitAxisLabels","stability":"experimental","signature":"(wanted: readonly boolean[], widths: readonly number[], width: number) => AxisLabelFit"} */
+export function fitAxisLabels(
+  wanted: readonly boolean[],
+  widths: readonly number[],
+  width: number
+): AxisLabelFit {
+  const count = wanted.length;
+  const kept = wanted.flatMap((on, index) => (on ? [index] : []));
+  const mask = (set: readonly number[]): boolean[] => {
+    const out = wanted.map(() => false);
+    for (const index of set) out[index] = true;
+    return out;
+  };
+  const step = width / (count - 1);
+  const reach = (index: number, forward: boolean): number => {
+    const text = widths[index] ?? 0;
+    if (index === 0) return forward ? text : 0;
+    if (index === count - 1) return forward ? 0 : text;
+    return text / 2;
+  };
+  const fits = (a: number, b: number): boolean =>
+    (b - a) * step >= reach(a, true) + reach(b, false);
+
+  const first = kept[0] ?? 0;
+  const last = kept[kept.length - 1] ?? 0;
+  if (
+    !(width > 0) ||
+    kept.every(
+      (index, order) => order === 0 || fits(kept[order - 1] ?? 0, index)
+    )
+  ) {
+    return { visible: mask(kept), fits: true };
+  }
+
+  // Longest path through the fitting, non-adjacent pairs; `gap` (the
+  // smallest index distance on the path) breaks ties towards even spacing.
+  const length = kept.map((_, order): number => (order === 0 ? 1 : 0));
+  const gap = kept.map(() => Infinity);
+  const from = kept.map(() => -1);
+  for (const [b, right] of kept.entries()) {
+    for (const [a, left] of kept.slice(0, b).entries()) {
+      const reached = length[a] ?? 0;
+      if (reached === 0 || right - left < 2 || !fits(left, right)) continue;
+      const narrowest = Math.min(gap[a] ?? Infinity, right - left);
+      const best = length[b] ?? 0;
+      if (
+        reached + 1 > best ||
+        (reached + 1 === best && narrowest > (gap[b] ?? 0))
+      ) {
+        length[b] = reached + 1;
+        gap[b] = narrowest;
+        from[b] = a;
+      }
+    }
+  }
+  if ((length[kept.length - 1] ?? 0) < 2) {
+    return { visible: mask([first, last]), fits: false };
+  }
+  const path: number[] = [];
+  for (let at = kept.length - 1; at >= 0; at = from[at] ?? -1) {
+    path.unshift(kept[at] ?? 0);
+  }
+  return { visible: mask(path), fits: true };
 }

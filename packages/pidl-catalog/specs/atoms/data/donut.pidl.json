@@ -240,7 +240,7 @@
 
   "a11y": [
     "SVG carries aria-hidden='true' and focusable='false' — it is decoration over the real data",
-    "A <table class='u-sr-only'> carries every value and share, captioned with the required `label` prop",
+    "A <table> inside a u-sr-only wrapper carries every value and share, captioned with the required `label` prop",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per segment",
     "Zero-value and sub-pixel segments appear in the table even though they are not drawn",
     "Status messages live in a role='status' region present from first render — a live region inserted when it gains content is often not announced",

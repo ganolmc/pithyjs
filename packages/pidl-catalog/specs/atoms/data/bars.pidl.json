@@ -218,7 +218,7 @@
 
   "a11y": [
     "The drawing carries aria-hidden='true' — it is a picture of the table beside it",
-    "A <table class='u-sr-only'> carries every exact value, captioned with the required `label` prop",
+    "A <table> inside a u-sr-only wrapper carries every exact value, captioned with the required `label` prop",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per row",
     "The scale maximum is a <tfoot> row, because a bar length means nothing without the ceiling it is measured against and nothing on screen states it",
     "Values clamped at the ceiling and widths raised by the visibility floor both appear in the table at their true values — the table is the reading of record wherever the drawing is an approximation",

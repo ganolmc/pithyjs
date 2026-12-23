@@ -232,7 +232,7 @@
 
   "a11y": [
     "The drawing carries aria-hidden='true' — it is a picture of the table beside it",
-    "A <table class='u-sr-only'> carries every exact value and share, captioned with the required `label` prop",
+    "A <table> inside a u-sr-only wrapper carries every exact value and share, captioned with the required `label` prop",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per segment",
     "The shares in the table are the EXACT ones, never the drawn widths — the visibility floor and the overflow rescale have both had their hands on those, which is why the table and not the bar is the reading of record",
     "Zero-value segments and segments widened by the floor both appear in the table at their true values",

@@ -643,7 +643,9 @@ $categorical-slot-count: 6 !default;
   margin-block-start: var(--space-xs);
 }
 
-.ui-chart-axis-label {
+// The sample shares every declaration, so a type or spacing change resizes it.
+.ui-chart-axis-label,
+.ui-chart-axis-sample {
   // `chart/axis.ts` writes the two numbers; WHICH property they drive is a
   // layout decision and stays here. Same split `<Bars>` makes with
   // `--_bar-fill`. The fallback keeps a label placed if the script ever fails
@@ -666,7 +668,9 @@ $categorical-slot-count: 6 !default;
   // and is what the section templates already reach for.
   letter-spacing: map.get(typo.$letter-spacings, 'wide');
   color: var(--color-text-muted);
-  // The reason these labels are DOM at all — see the note above. NOTHING
+  // The reason these labels are DOM at all — see the note above. The box is
+  // the grid span and nothing else: `chart/axis.ts` widens that span to the
+  // measured text. NOTHING
   // outside this box may clip it: `text-overflow` paints its ellipsis at the
   // box's own end edge, so an ancestor `overflow: hidden` would remove the cue
   // along with the characters and leave a silently wrong category name. That is
@@ -674,6 +678,39 @@ $categorical-slot-count: 6 !default;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// A label the fit drops keeps its line box, so the fit cannot change the
+// row's height inside its own resize observer. No padding and clipped, so it
+// cannot widen the page. A thinned label can never show and stays at the
+// design system's `display: none`.
+.ui-chart-axis-label[hidden]:not([data-thinned]) {
+  display: block !important;
+  visibility: hidden;
+  padding-inline: 0;
+  overflow: hidden;
+}
+
+// The measuring pass in `chart/axis.ts`: each label at its text's width.
+// Never painted.
+.ui-chart-axis[data-measuring] .ui-chart-axis-label {
+  position: absolute;
+  inline-size: max-content;
+}
+
+// Clips the sample so it never widens the page; the sample keeps its own size.
+.ui-chart-axis-sample-box {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+
+.ui-chart-axis-sample {
+  position: absolute;
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 // Aligned to the OUTER edge, not centred: a label centred on x=0 would hang
@@ -1035,8 +1072,9 @@ $categorical-slot-count: 6 !default;
 // ============================================
 // Accessible data table
 // ============================================
-// `.u-sr-only` does the hiding (design-system utility). This only keeps the
-// table from inheriting anything that would make it announce oddly.
+// `.u-sr-only` does the hiding (design-system utility) — on a wrapping block
+// (`wrapChartTable`), since a table box ignores its `width: 1px`. This only
+// keeps the table from inheriting anything that would make it announce oddly.
 
 .ui-chart-table {
   border-collapse: collapse;

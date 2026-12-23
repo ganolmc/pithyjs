@@ -1181,6 +1181,38 @@ describe('an axis label is never truncated in silence', () => {
     expect(label!.body).toMatch(/white-space:\s*nowrap/);
   });
 
+  it('keeps a dropped label in the row, so the fit cannot change its height', () => {
+    // A row whose height depends on which labels fit resizes inside its own
+    // observer's delivery: "ResizeObserver loop completed with undelivered
+    // notifications", seen with one fallback-font label (東京).
+    const DROPPED = `${LABEL}[hidden]:not([data-thinned])`;
+    const hidden = rulesFor(base, DROPPED).find(r => r.selector === DROPPED);
+    expect(hidden, 'dropped labels fall back to display: none').toBeDefined();
+    expect(hidden!.body).toMatch(/display:\s*block\s*!important/);
+    expect(hidden!.body).toMatch(/visibility:\s*hidden/);
+    // And cannot widen the page: no inline padding, nothing painted past it.
+    expect(hidden!.body).toMatch(/padding-inline:\s*0/);
+    expect(hidden!.body).toMatch(/overflow:\s*hidden/);
+  });
+
+  it('gives the type sample every declaration a label has, out of the grid', () => {
+    const shared = rulesFor(base, LABEL).find(r => r.selector === LABEL)!;
+    const SAMPLE = '.ui-chart-axis-sample';
+    const sample = rulesFor(base, SAMPLE).filter(r => r.selector === SAMPLE);
+    expect(sample.some(r => r.body === shared.body)).toBe(true);
+    const own = sample.find(r => r.body !== shared.body)!;
+    expect(own.body).toMatch(/position:\s*absolute/);
+    expect(own.body).toMatch(/inline-size:\s*max-content/);
+    expect(own.body).toMatch(/visibility:\s*hidden/);
+    // Clipped by a zero-size box, so a long sample cannot widen the page.
+    const BOX = '.ui-chart-axis-sample-box';
+    const box = rulesFor(base, BOX).find(r => r.selector === BOX);
+    expect(box, 'the sample is no longer contained').toBeDefined();
+    expect(box!.body).toMatch(/position:\s*absolute/);
+    expect(box!.body).toMatch(/inline-size:\s*0/);
+    expect(box!.body).toMatch(/overflow:\s*hidden/);
+  });
+
   it('lets NOTHING outside the label clip the label', () => {
     // `text-overflow` paints its ellipsis at the RIGHT EDGE OF THE LABEL BOX,
     // so an ancestor clipping that box removes the cue along with the
@@ -1247,6 +1279,28 @@ describe('an axis label is never truncated in silence', () => {
       /grid-column:\s*var\(--_axis-col[^)]*\)\s*\/\s*span\s*var\(--_axis-span/
     );
     expect(label!.body).toMatch(/grid-row:\s*1/);
+  });
+
+  // @codex:example pithy.ui-kit.chart-axis
+  it('sizes a label by its grid span alone, which the fit widens to its text', () => {
+    // `chart/axis.ts` sizes a kept label's span to its measured text. A fixed
+    // or capped inline size would clip a label its span had room for.
+    // The one exception is the measuring pass, which is never painted: it
+    // takes each label out of the grid at `max-content` to read its text.
+    const MEASURING = `.ui-chart-axis[data-measuring] ${LABEL}`;
+    const rules = rulesFor(base, LABEL).filter(r => r.selector !== MEASURING);
+    expect(rules.length).toBeGreaterThanOrEqual(1);
+    for (const rule of rules) {
+      expect(rule.body, rule.selector).not.toMatch(
+        /(?:^|[;\s{])(?:min-|max-)?(?:inline-size|width):/
+      );
+    }
+    const measuring = rulesFor(base, MEASURING).find(
+      r => r.selector === MEASURING
+    );
+    expect(measuring, 'the measuring rule is gone').toBeDefined();
+    expect(measuring!.body).toMatch(/position:\s*absolute/);
+    expect(measuring!.body).toMatch(/inline-size:\s*max-content/);
   });
 });
 

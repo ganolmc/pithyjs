@@ -203,7 +203,7 @@
 
   "a11y": [
     "SVG carries aria-hidden='true' and focusable='false'",
-    "A <table class='u-sr-only'> gives the reading, the minimum, the maximum and the share of range — a value without its range means nothing",
+    "A <table> inside a u-sr-only wrapper gives the reading, the minimum, the maximum and the share of range — a value without its range means nothing",
     "Table headers are scoped: <th scope='col'> in the head, <th scope='row'> per measure",
     "Status messages live in a role='status' region present from first render",
     "aria-busy='true' while loading goes on the drawing's wrapper (.ui-chart-body), NEVER on the root. The role='status' region is a child of the root, and a live region inside an aria-busy subtree has its changes DEFERRED until busy clears — which happens in the same call that blanks the region, so the announcement an AT ends up processing is 'empty'. Four charts loading announced nothing on the way in and nothing on the way out",

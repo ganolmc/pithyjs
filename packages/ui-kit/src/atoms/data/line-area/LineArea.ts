@@ -40,6 +40,7 @@ import {
   createChartTable,
   createChartTableBody,
   createChartTableFoot,
+  wrapChartTable,
   type ChartTableRow,
 } from '../chart/a11y-table';
 import { resolveSeriesColor, type ChartColor } from '../chart/colors';
@@ -336,7 +337,7 @@ export function LineArea({
     // swapped, exactly as the empty <tbody> does.
     foot: { header: 'Plotted range (low to high)', cells: [''] },
   });
-  el.appendChild(table);
+  el.appendChild(wrapChartTable(table));
 
   // -- Rendering ------------------------------------------------------------
 
@@ -482,8 +483,6 @@ export function LineArea({
         r: terminus === null ? null : LINE_AREA_DOT_RADIUS,
       });
 
-      axis.render(names, axisLabelVisibility(columns));
-
       if (captionEl && captionSource !== undefined) {
         captionEl.textContent = read(captionSource);
       }
@@ -528,6 +527,9 @@ export function LineArea({
               : read(errorMessage),
         }
       );
+
+      // After the state is applied: only a visible row can measure its labels.
+      axis.render(names, axisLabelVisibility(columns));
 
       inspector?.update(
         columns,

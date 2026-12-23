@@ -13,6 +13,7 @@ import {
   LINE_AREA_VIEWBOX_WIDTH,
 } from '../src/atoms/data/chart/geometry';
 import { expectNoA11yViolations } from './helpers/a11y';
+import { installAxisLayout, type AxisLayout } from './helpers/axis-layout';
 import { trackListenerLeaks } from './helpers/listener-leaks';
 
 /* ------------------------------------------------------------------ */
@@ -238,6 +239,31 @@ describe('<LineArea> structure', () => {
         ).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it('widens a kept label into the slots thinning freed, centred on its point', () => {
+    const el = mount({
+      label: 'Signals per day',
+      values: Array.from({ length: 30 }, (_, i) => i + 1),
+      labels: Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`),
+    });
+    const placed = axisOf(el)
+      .map((n, i) => ({ n, i }))
+      .filter(({ n }) => !n.hidden)
+      .map(({ n, i }) => [
+        i,
+        Number(n.style.getPropertyValue('--_axis-col')),
+        Number(n.style.getPropertyValue('--_axis-span')),
+        n.dataset.anchor,
+      ]);
+    expect(placed).toEqual([
+      [0, 1, 5, 'start'],
+      [5, 6, 10, 'middle'],
+      [10, 16, 10, 'middle'],
+      [15, 26, 10, 'middle'],
+      [20, 36, 10, 'middle'],
+      [29, 50, 9, 'end'],
+    ]);
   });
 
   it('keeps a thinned label placed, so the survivors do not shuffle', () => {
@@ -473,7 +499,12 @@ describe('<LineArea> accessible table', () => {
   it('is visually hidden, never display:none — that would remove it', () => {
     const el = mount(BASE);
     const table = el.querySelector('table')!;
-    expect(table.classList.contains('u-sr-only')).toBe(true);
+    // On a wrapping block: a table box ignores `width: 1px` and widens a
+    // narrow page by its own width.
+    expect(table.parentElement!.tagName).toBe('DIV');
+    expect(table.parentElement!.classList.contains('u-sr-only')).toBe(true);
+    expect(table.parentElement!.parentElement).toBe(el);
+    expect(table.classList.contains('u-sr-only')).toBe(false);
     expect(table.hidden).toBe(false);
   });
 });
@@ -755,6 +786,64 @@ describe('<LineArea> reactivity', () => {
 /* ------------------------------------------------------------------ */
 /*  Teardown                                                           */
 /* ------------------------------------------------------------------ */
+
+describe('<LineArea> axis labels after a reload', () => {
+  const DAYS = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10)
+  );
+  let callbacks: Array<() => void>;
+  let rowWidth: number;
+  let layout: AxisLayout;
+
+  beforeEach(() => {
+    callbacks = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+    // jsdom has no layout: text is 70px wide, and nothing inside a hidden
+    // ancestor has a box — see the helper.
+    layout = installAxisLayout();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    layout.restore();
+  });
+
+  it('fits on the reveal when loading clears, with no resize', () => {
+    const names = signal(DAYS.map((_, i) => `d${i}`));
+    const loading = signal(false);
+    const el = mount({
+      label: 'Sessions per day',
+      values: DAYS.map((_, i) => 10 + (i % 7)),
+      labels: () => names(),
+      loading: () => loading(),
+    });
+    Object.defineProperty(el.querySelector('.ui-chart-axis'), 'clientWidth', {
+      configurable: true,
+      get: () => rowWidth,
+    });
+    rowWidth = 330;
+    callbacks.forEach(callback => callback());
+
+    loading.set(true);
+    names.set(DAYS);
+    loading.set(false);
+
+    const shown = axisOf(el)
+      .map((label, i) => (label.hidden ? -1 : i))
+      .filter(i => i >= 0);
+    expect(shown).toEqual([0, 15, 29]);
+  });
+});
 
 describe('<LineArea> destroy()', () => {
   it('leaves no event listener behind', async () => {

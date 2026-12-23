@@ -41,6 +41,7 @@ import { effect } from '@pithyjs/signals';
 import { formatChartValue, resolveChartFormat } from '../chart/format';
 import {
   createChartTable,
+  wrapChartTable,
   createChartTableBody,
   createChartTableFoot,
   formatChartPercent,
@@ -244,7 +245,7 @@ export function StackedBar({
     // swapped, exactly as the empty <tbody> does.
     foot: { header: 'Total', cells: ['', ''] },
   });
-  el.appendChild(table);
+  el.appendChild(wrapChartTable(table));
 
   // -- Rendering ------------------------------------------------------------
 

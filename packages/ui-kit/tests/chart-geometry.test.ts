@@ -34,6 +34,8 @@ import {
   isPlottablePoint,
   pointSeriesGeometry,
   axisLabelVisibility,
+  axisLabelPlacements,
+  fitAxisLabels,
   LINE_AREA_VIEWBOX_WIDTH,
   LINE_AREA_PLOT_HEIGHT,
   LINE_AREA_HEADROOM,
@@ -1499,6 +1501,213 @@ describe('axisLabelVisibility thins in proportion to the count', () => {
     expect(kept(9)).toEqual([0, 2, 4, 6, 8]);
     expect(kept(10)).toEqual([0, 2, 4, 6, 9]);
     expect(axisLabelVisibility(4)).toEqual([true, true, true, true]);
+  });
+});
+
+const keptOf = (visible: readonly boolean[]): number[] =>
+  visible.map((on, i) => (on ? i : -1)).filter(i => i >= 0);
+
+describe('axisLabelPlacements', () => {
+  // @codex:example pithy.ui-kit.chart-geometry-series
+  it('grows a kept label into the room thinning freed (30 daily points)', () => {
+    // Before, a survivor kept the 1/(N-1) box it had before thinning: ~3% of
+    // the plot, which is how "2026-11-21" rendered as "2…".
+    const placed = axisLabelPlacements(axisLabelVisibility(30));
+    const kept = keptOf(axisLabelVisibility(30));
+    expect(kept).toEqual([0, 5, 10, 15, 20, 29]);
+    expect(kept.map(i => placed[i])).toEqual([
+      { start: 1, span: 5, anchor: 'start' },
+      { start: 6, span: 10, anchor: 'middle' },
+      { start: 16, span: 10, anchor: 'middle' },
+      { start: 26, span: 10, anchor: 'middle' },
+      // The uneven 20 -> 29 gap: the centred label is held by its NEARER
+      // neighbour, and the last label takes the rest up to the midpoint.
+      { start: 36, span: 10, anchor: 'middle' },
+      { start: 50, span: 9, anchor: 'end' },
+    ]);
+  });
+
+  it('places nine categories at twice the unthinned width', () => {
+    const placed = axisLabelPlacements(axisLabelVisibility(9));
+    expect(keptOf(axisLabelVisibility(9)).map(i => placed[i])).toEqual([
+      { start: 1, span: 2, anchor: 'start' },
+      { start: 3, span: 4, anchor: 'middle' },
+      { start: 7, span: 4, anchor: 'middle' },
+      { start: 11, span: 4, anchor: 'middle' },
+      { start: 15, span: 2, anchor: 'end' },
+    ]);
+  });
+
+  it('is unchanged with no thinning (eight or fewer)', () => {
+    const placed = axisLabelPlacements(axisLabelVisibility(8));
+    expect(placed[0]).toEqual({ start: 1, span: 1, anchor: 'start' });
+    for (let i = 1; i < 7; i += 1) {
+      expect(placed[i]).toEqual({ start: 2 * i, span: 2, anchor: 'middle' });
+    }
+    expect(placed[7]).toEqual({ start: 14, span: 1, anchor: 'end' });
+    expect(axisLabelPlacements([true])).toEqual([
+      { start: 1, span: 1, anchor: 'center' },
+    ]);
+    expect(axisLabelPlacements([])).toEqual([]);
+  });
+
+  it('keeps a hidden label at its unthinned slot', () => {
+    expect(axisLabelPlacements(axisLabelVisibility(10))[1]).toEqual({
+      start: 2,
+      span: 2,
+      anchor: 'middle',
+    });
+  });
+
+  it('never overlaps two kept boxes and never moves one off its point', () => {
+    // Point i sits on grid line 2i + 1 of a 2(N - 1)-column row.
+    for (let count = 2; count <= 60; count += 1) {
+      for (const width of [0, 120, 300, 800]) {
+        const visible = fitAxisLabels(
+          axisLabelVisibility(count),
+          Array(count).fill(60),
+          width
+        ).visible;
+        const placed = axisLabelPlacements(visible);
+        const columns = 2 * (count - 1);
+        let previousEnd = 1;
+        for (const index of keptOf(visible)) {
+          const { start, span, anchor } = placed[index]!;
+          const end = start + span;
+          const at = `count=${count} width=${width} index=${index}`;
+          expect(span, at).toBeGreaterThanOrEqual(1);
+          expect(start, `${at} overlaps its neighbour`).toBeGreaterThanOrEqual(
+            previousEnd
+          );
+          expect(end, `${at} runs off the plot`).toBeLessThanOrEqual(
+            columns + 1
+          );
+          if (anchor === 'start') expect(start, at).toBe(2 * index + 1);
+          else if (anchor === 'end') expect(end, at).toBe(2 * index + 1);
+          else expect(start + span / 2, at).toBe(2 * index + 1);
+          previousEnd = end;
+        }
+      }
+    }
+  });
+});
+
+describe('axisLabelPlacements with a minimum span', () => {
+  it('widens a box to its text, centred on its point, inside the row', () => {
+    const visible = [
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+    ];
+    const wide = Array(9).fill(12);
+    const placed = axisLabelPlacements(visible, wide);
+    // 16 columns: the first grows forwards, the last backwards, the middle
+    // label symmetrically about line 9.
+    expect(placed[0]).toEqual({ start: 1, span: 12, anchor: 'start' });
+    expect(placed[4]).toEqual({ start: 3, span: 12, anchor: 'middle' });
+    expect(placed[8]).toEqual({ start: 5, span: 12, anchor: 'end' });
+  });
+
+  it('never runs a box off the row, however wide the text', () => {
+    const placed = axisLabelPlacements([true, true, true], [99, 99, 99]);
+    expect(placed).toEqual([
+      { start: 1, span: 4, anchor: 'start' },
+      { start: 1, span: 4, anchor: 'middle' },
+      { start: 1, span: 4, anchor: 'end' },
+    ]);
+  });
+
+  it('ignores the minimum for a hidden label', () => {
+    expect(axisLabelPlacements([true, false, true], [1, 9, 1])[1]).toEqual({
+      start: 2,
+      span: 2,
+      anchor: 'middle',
+    });
+  });
+});
+
+describe('fitAxisLabels', () => {
+  const DATES = Array(30).fill(84);
+  const base = axisLabelVisibility(30);
+  const kept = (width: number, widths = DATES): number[] =>
+    keptOf(fitAxisLabels(base, widths, width).visible);
+
+  it('keeps every wanted label without layout, or when they all fit', () => {
+    expect(fitAxisLabels(base, DATES, 0)).toEqual({
+      visible: base,
+      fits: true,
+    });
+    expect(kept(2000)).toEqual([0, 5, 10, 15, 20, 29]);
+    expect(fitAxisLabels([], [], 300)).toEqual({ visible: [], fits: true });
+    expect(fitAxisLabels([true], [500], 10)).toEqual({
+      visible: [true],
+      fits: true,
+    });
+  });
+
+  it('shows the middle date in a ~310px card, not just the ends', () => {
+    expect(kept(310)).toEqual([0, 15, 29]);
+  });
+
+  it('offers five when six do not fit but five do', () => {
+    // Six need the first pair 5 steps apart to hold 84 + 42 px: 731px.
+    expect(kept(700)).toHaveLength(5);
+    expect(kept(740)).toHaveLength(6);
+  });
+
+  it('falls back to first and last, flagged as not fitting', () => {
+    expect(fitAxisLabels(base, DATES, 100)).toEqual({
+      visible: base.map((_, i) => i === 0 || i === 29),
+      fits: false,
+    });
+  });
+
+  it('never shows two adjacent labels unless it shows every one', () => {
+    const four = [true, true, true, true];
+    expect(keptOf(fitAxisLabels(four, [40, 40, 40, 40], 300).visible)).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(keptOf(fitAxisLabels(four, [70, 70, 70, 70], 200).visible)).toEqual([
+      0, 3,
+    ]);
+  });
+
+  it('only ever returns sets whose text does not collide', () => {
+    for (let count = 2; count <= 60; count += 1) {
+      const wanted = axisLabelVisibility(count);
+      const widths = wanted.map((_, i) => 30 + ((i * 37) % 70));
+      for (const width of [80, 160, 320, 640, 1280]) {
+        const { visible, fits } = fitAxisLabels(wanted, widths, width);
+        const shown = keptOf(visible);
+        const at = `count=${count} width=${width}`;
+        expect(shown[0], at).toBe(0);
+        expect(shown.at(-1), at).toBe(count - 1);
+        expect(
+          shown.every(i => wanted[i]),
+          at
+        ).toBe(true);
+        if (shown.length < keptOf(wanted).length) {
+          for (let i = 1; i < shown.length; i += 1) {
+            expect(shown[i]! - shown[i - 1]!, at).toBeGreaterThan(1);
+          }
+        }
+        if (!fits) continue;
+        const step = width / (count - 1);
+        for (let i = 1; i < shown.length; i += 1) {
+          const a = shown[i - 1]!;
+          const b = shown[i]!;
+          const after = a === 0 ? widths[a]! : widths[a]! / 2;
+          const before = b === count - 1 ? widths[b]! : widths[b]! / 2;
+          expect((b - a) * step, at).toBeGreaterThanOrEqual(after + before);
+        }
+      }
+    }
   });
 });
 

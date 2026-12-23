@@ -143,7 +143,9 @@ export function formatChartPercent(fraction: number): string {
  * Build the visually-hidden data table that *is* the chart, for a screen reader.
  *
  * @param spec - Caption, column headers and body rows.
- * @returns A `<table class="ui-chart-table u-sr-only">` ready to append.
+ * @returns A `<table class="ui-chart-table u-sr-only">`. Append it through
+ *   {@link wrapChartTable}: a table box ignores the hidden style's 1px width,
+ *   so on its own a wide one can still widen a narrow page.
  *
  * @example
  * ```typescript
@@ -181,6 +183,30 @@ export function createChartTable(spec: ChartTableSpec): HTMLTableElement {
   // reader reads the summary after the categories it summarises.
   if (spec.foot) table.appendChild(createChartTableFoot(spec.foot));
   return table;
+}
+
+/**
+ * Move a chart table's visual hiding onto a wrapping `<div>`.
+ *
+ * A table box ignores `width: 1px`, so a `.u-sr-only` table is still as wide
+ * as its nowrap rows and widens a narrow page's scroll width. A block wrapper
+ * does honour it, and its `overflow: hidden` clips the table inside.
+ *
+ * @param table - A table from {@link createChartTable}.
+ * @returns A `<div class="u-sr-only">` holding the table.
+ *
+ * @example
+ * ```typescript
+ * root.appendChild(wrapChartTable(createChartTable(spec)));
+ * ```
+ */
+/** @codexApi {"parent":"pithy.ui-kit.chart-a11y-table","name":"wrapChartTable","stability":"experimental","signature":"(table: HTMLTableElement) => HTMLDivElement"} */
+export function wrapChartTable(table: HTMLTableElement): HTMLDivElement {
+  const frame = document.createElement('div');
+  frame.className = 'u-sr-only';
+  table.classList.remove('u-sr-only');
+  frame.appendChild(table);
+  return frame;
 }
 
 /**

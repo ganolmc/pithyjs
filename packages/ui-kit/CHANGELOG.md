@@ -1,5 +1,17 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.44
+
+### Minor Changes
+
+- 3008a59: `FilePicker` takes a `describeError` callback that returns the inline error text for a refused file or a failed `onSelect`; returning `undefined` or an empty string keeps the default text. A failed `onSelect` now also clears the file preview, and an `onSelect` that throws is handled like one that rejects.
+
+### Patch Changes
+
+- 20ed55d: `<Line>` and `<LineArea>`: the x axis measures its labels and shows the densest set whose text does not collide at the rendered width, widening each kept label's box to its text instead of clipping it to "2…". It reads each label's width in layout pixels, so a scaled ancestor such as an opening modal and a fractional row width do not change the fit. It re-fits on resize, when the label type or spacing changes and once web fonts load, and fits a chart that was hidden as soon as it is shown again. A dropped label keeps its line box, so the fit never changes the row's height. `ChartAxisRow` gains `fit()`, which reads the current width; `reset()` disconnects the observer, and a reset row observes again on its next `render()`.
+
+  Every chart (`<Line>`, `<LineArea>`, `<Bars>`, `<Donut>`, `<Gauge>`, `<StackedBar>`): the visually-hidden data table now sits inside a `u-sr-only` wrapper, because a table box ignores `width: 1px`. It no longer widens pages narrower than the table. `wrapChartTable` is exported so custom charts built on `createChartTable` can do the same.
+
 ## 1.0.0-beta.43
 
 ### Patch Changes
