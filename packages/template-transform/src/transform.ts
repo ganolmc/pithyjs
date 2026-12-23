@@ -198,6 +198,8 @@ export interface TransformTemplatesOptions {
 export interface TransformTemplatesResult {
   code: string;
   map: babel.BabelFileResult['map'] | null;
+  /** How many templates were compiled to factories. */
+  factories: number;
 }
 
 /**
@@ -257,7 +259,13 @@ function transform(
       `[pithy:aot:jit-fallback] Babel config ignores ${id}, so its templates were not compiled.`
     );
   }
-  return { code: result?.code ?? code, map: result?.map ?? null };
+  return {
+    code: result?.code ?? code,
+    map: result?.map ?? null,
+    factories:
+      (result?.metadata as { pithyFactories?: number } | undefined)
+        ?.pithyFactories ?? 0,
+  };
 }
 
 /**

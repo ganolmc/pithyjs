@@ -1,5 +1,6 @@
 // Node's ESM loader needs a full path, so `./foo` in a published dist must be
 // `./foo.js` or `./foo/index.js`. tsc (moduleResolution "node") emits neither.
+// Covers `.mjs`/`.cjs` and their declarations, which an `.mts`/`.cts` emits.
 // Usage: node add-js-extensions.mjs <dist-dir>
 import {
   existsSync,
@@ -19,7 +20,7 @@ function target(spec, from) {
   // Already explicit, or not a module tsc emitted (.scss, .pithy, ?raw).
   if (/\.(m?js|cjs|json)$/.test(spec) || /[?#]/.test(spec)) return null;
   // A .js file must point at emitted JS; a .d.ts may point at a .d.ts.
-  const exts = from.endsWith('.d.ts') ? ['.js', '.d.ts'] : ['.js'];
+  const exts = /\.d\.[cm]?ts$/.test(from) ? ['.js', '.d.ts'] : ['.js'];
   const base = resolve(from, '..', spec);
   // `.` and `..` name a directory, never a sibling file.
   const isDir = spec === '.' || spec === '..';
@@ -38,7 +39,7 @@ const walk = dir =>
 
 let changed = 0;
 for (const file of walk(dist)) {
-  if (!file.endsWith('.js') && !file.endsWith('.d.ts')) continue;
+  if (!/\.[cm]?js$|\.d\.[cm]?ts$/.test(file)) continue;
   let code = readFileSync(file, 'utf8');
   // preProcessFile skips comments and strings. Its pos is the opening quote,
   // so locate the specifier itself from there.

@@ -1,3 +1,4 @@
+import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -102,6 +103,36 @@ describe('compileTemplatesStrict', () => {
 
   it('returns null for a module with no template', () => {
     expect(compileTemplatesStrict('export {};', ID)).toBeNull();
+  });
+
+  it('maps generated factory code to its template', () => {
+    const code =
+      "import { html } from '@pithyjs/core';\n\n\n\n\nexport const v = (n: string) => html`\n  <a href='x'>{{ n }}</a>\n`;\n";
+    const out = compileTemplatesStrict(code, ID)!;
+    const lines = out.code.split('\n');
+    const line = lines.findIndex(l => l.includes("createElement('a')")) + 1;
+    expect(line).toBeGreaterThan(0);
+    expect(
+      originalPositionFor(new TraceMap(out.map as never), {
+        line,
+        column: lines[line - 1].indexOf('document'),
+      }).line
+    ).toBe(6);
+  });
+
+  it('counts the factories it generated', () => {
+    expect(compileTemplatesStrict(TAGGED, ID)!.factories).toBe(1);
+    expect(
+      compileTemplatesStrict(
+        `${TAGGED}export const b = html\`<i>2</i>\`;\n`,
+        ID
+      )!.factories
+    ).toBe(2);
+    // Both trigger strings in a comment, and no template.
+    const doc =
+      '/** The compiler turns html`<p>...</p>` into a call to __applyBindings. */\nexport const d = 1;\n';
+    const out = compileTemplatesStrict(doc, ID);
+    expect(out?.factories ?? 0).toBe(0);
   });
 });
 

@@ -1,5 +1,13 @@
 # @pithyjs/mcp
 
+## 0.1.0-beta.19
+
+### Patch Changes
+
+- Updated dependencies [9220841]
+  - @pithyjs/ui-kit@1.0.0-beta.43
+  - @pithyjs/vite-plugin@0.2.0-beta.34
+
 ## 0.1.0-beta.18
 
 ### Patch Changes

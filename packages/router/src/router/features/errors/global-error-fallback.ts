@@ -62,6 +62,7 @@ export function GlobalErrorFallback({ error, retry }: ErrorComponentProps) {
   return html(
     `
     <section
+      data-testid="route-error"
       class="route-error"
       [class.severity-critical]="isCritical"
       [class.severity-error]="isError"

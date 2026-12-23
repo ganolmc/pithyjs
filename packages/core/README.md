@@ -278,6 +278,14 @@ The `@for` directive provides keyed, reactive list rendering with:
 <!-- @codex:auto api="pithy.runtime.**" format="table" -->
 | API | Component | Signature | Stability | Description |
 | --- | --- | --- | --- | --- |
+| __slotDup | apply-bindings | `true` | internal | - |
+| __applyBindings | apply-bindings | `(fragment: DocumentFragment, bindings: Desc[], context: Record<string, unknown>, ownsDestroyCallbacks?: boolean) => { el: DocumentFragment; destroy: () => void }` | experimental | - |
+| bootstrap | bootstrap | `(options: BootstrapOptions) => Promise<void>` | stable | - |
+| createContextProxy | context | `(contexts: Record<string, unknown>[]) => Record<string, unknown>` | stable | - |
+| loadWithTimeout | defer-helpers | `<T>(handle: LazyHandle<T>, timeoutMs: number) => Promise<T>` | internal | - |
+| scheduleByPriority | defer-helpers | `(callback: () => void, priority: LoadingPriority | undefined) => number | void` | internal | - |
+| html | html | `(template: TemplateStringsArray | string, contextOrCss?: Record<string, unknown> | string, cssIfContextPassed?: string) => { el: HTMLElement | DocumentFragment; destroy: () => void }` | stable | - |
+| onDestroy | onDestroy | `(fn: () => void) => void` | stable | - |
 | compileNodes | compile-nodes | `(nodes: PithyNode[], context: Record<string, unknown>) => { el: DocumentFragment; destroy: () => void }` | stable | - |
 | compileTemplate | renderer | `(html: string, context: Record<string, any>, css?: string, scopeId?: string, importedIdentifiers?: Set<string>) => { el: HTMLElement | DocumentFragment; destroy: () => void }` | stable | - |
 | bindTemplateDirectives | renderer | `(fragment: DocumentFragment, context: Record<string, any>, disposers: (() => void)[]) => void` | stable | - |
@@ -302,14 +310,12 @@ The `@for` directive provides keyed, reactive list rendering with:
 | resolveBeforeFallback | ssr-crashes | `(el: Element) => void` | internal | - |
 | isSSRMode | ssr-mode | `() => boolean` | stable | - |
 | toTextValue | dom-safety | `(input: unknown) => string` | internal | - |
-| __slotDup | apply-bindings | `true` | internal | - |
-| __applyBindings | apply-bindings | `(fragment: DocumentFragment, bindings: Desc[], context: Record<string, unknown>, ownsDestroyCallbacks?: boolean) => { el: DocumentFragment; destroy: () => void }` | experimental | - |
-| bootstrap | bootstrap | `(options: BootstrapOptions) => Promise<void>` | stable | - |
-| createContextProxy | context | `(contexts: Record<string, unknown>[]) => Record<string, unknown>` | stable | - |
-| loadWithTimeout | defer-helpers | `<T>(handle: LazyHandle<T>, timeoutMs: number) => Promise<T>` | internal | - |
-| scheduleByPriority | defer-helpers | `(callback: () => void, priority: LoadingPriority | undefined) => number | void` | internal | - |
-| html | html | `(template: TemplateStringsArray | string, contextOrCss?: Record<string, unknown> | string, cssIfContextPassed?: string) => { el: HTMLElement | DocumentFragment; destroy: () => void }` | stable | - |
-| onDestroy | onDestroy | `(fn: () => void) => void` | stable | - |
+| buildPidMap | binding-helpers | `(fragment: DocumentFragment) => Map<string, Element>` | internal | - |
+| buildCommentMap | binding-helpers | `(fragment: DocumentFragment) => Map<string, Comment>` | internal | - |
+| nearestCtx | binding-helpers | `(el: Node, rootCtx: BindingContext) => BindingContext` | internal | - |
+| spreadLive | binding-helpers | `(...sources: (BindingContext | undefined)[]) => BindingContext` | internal | - |
+| mergeContexts | binding-helpers | `(context: BindingContext) => BindingContext` | internal | - |
+| compileWithEvent | binding-helpers | `(expr: string, ctx: BindingContext) => (ev: Event, el: Element) => unknown` | internal | - |
 | bindBoundAttributes | attributes | `(root: Element | DocumentFragment, context: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
 | styleWriter | attributes | `(el: Element) => (text: string) => void` | internal | - |
 | baseStyleProp | attributes | `(el: Element, prop: string) => readonly [string, string]` | internal | - |
@@ -325,12 +331,6 @@ The `@for` directive provides keyed, reactive list rendering with:
 | bindStyleProperties | styles | `(el: Element, ctx: Record<string, unknown>, disposers: (() => void)[]) => void` | internal | Binds `[style.prop]="expr"`, which the parser emits as `data-style-prop`, through the same `applyStyle` a build uses. Only names the element declared are bound; an author's own `data-style-*` attribute is left alone. |
 | declaredName | styles | `(attrName: string, declared: string[]) => string | undefined` | internal | - |
 | bindTextInterpolations | interpolations | `(root: Element | DocumentFragment, ctx: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
-| buildPidMap | binding-helpers | `(fragment: DocumentFragment) => Map<string, Element>` | internal | - |
-| buildCommentMap | binding-helpers | `(fragment: DocumentFragment) => Map<string, Comment>` | internal | - |
-| nearestCtx | binding-helpers | `(el: Node, rootCtx: BindingContext) => BindingContext` | internal | - |
-| spreadLive | binding-helpers | `(...sources: (BindingContext | undefined)[]) => BindingContext` | internal | - |
-| mergeContexts | binding-helpers | `(context: BindingContext) => BindingContext` | internal | - |
-| compileWithEvent | binding-helpers | `(expr: string, ctx: BindingContext) => (ev: Event, el: Element) => unknown` | internal | - |
 <!-- @codex:end -->
 
 ### Directive APIs
@@ -341,6 +341,7 @@ The `@for` directive provides keyed, reactive list rendering with:
 | bindSwitchCases | switch | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindSwitchBlock | switch | `(switchNode: PithyNode, parentElement: Element, ctx: Record<string, unknown>, processedNodeIds: Set<string>, disposers: (() => void)[]) => boolean` | experimental | - |
 | handleConditionalChain | conditional-chain | `(domChain: Element[], astChain: PithyNode[], ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
+| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindForLoops | for | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, disposers?: (() => void)[], processedNodeIds?: Set<string>) => void` | stable | - |
 | createLoopManager | loop-manager | `<T>(options: LoopManagerOptions<T>) => LoopManager<T>` | stable | - |
 | safeInsertBefore | loop-helpers | `(parent: Node, newNode: Node, referenceNode: Node | null) => void` | stable | Safely inserts a node before a reference node, with fallback to appendChild |
@@ -352,7 +353,6 @@ The `@for` directive provides keyed, reactive list rendering with:
 | updateLoopSignals | loop-signals | `(signals: LoopSignals, idx: number, total: number) => void` | stable | Updates all positional signals for a loop item (idx, first, last, even, odd, count) Uses batch() for optimal performance |
 | createLoopContext | loop-signals | `(parentCtx: Record<string, unknown>, signals: LoopSignals, itemVar: string, indexVar?: string, countVar?: string, firstVar?: string, lastVar?: string, evenVar?: string, oddVar?: string) => Record<string, unknown>` | stable | Creates the context object for a loop item with all necessary signals. Helper signal names (count, first, last, even, odd) can be aliased to avoid shadowing in nested loops. |
 | findAllNestedLoopNodes | loop-traversal | `(node: PithyNode) => PithyNode[]` | stable | Recursively finds all nested loop nodes within a given node Used to process nested loops before binding to preserve data-pid references |
-| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 <!-- @codex:end -->
 
 ### Lazy Loading APIs
@@ -429,6 +429,14 @@ pnpm test -- --watch    # Watch mode
 <!-- @codex:auto testing="pithy.runtime.**" format="table" -->
 | Feature | Unit | Integration | E2E | Status |
 | --- | --- | --- | --- | --- |
+| __slotDup | - | - | - | Missing unit, integration, e2e |
+| __applyBindings | - | - | - | Missing unit, integration, e2e |
+| bootstrap | ✓ | - | - | Missing integration, e2e |
+| createContextProxy | - | - | - | Missing unit, integration, e2e |
+| loadWithTimeout | - | - | - | Missing unit, integration, e2e |
+| scheduleByPriority | - | - | - | Missing unit, integration, e2e |
+| html | - | - | - | Missing unit, integration, e2e |
+| onDestroy | ✓ | - | - | Missing integration, e2e |
 | compileNodes | - | - | - | Missing unit, integration, e2e |
 | compileTemplate | - | - | - | Missing unit, integration, e2e |
 | bindTemplateDirectives | - | - | - | Missing unit, integration, e2e |
@@ -453,14 +461,12 @@ pnpm test -- --watch    # Watch mode
 | resolveBeforeFallback | - | - | - | Missing unit, integration, e2e |
 | isSSRMode | - | - | - | Missing unit, integration, e2e |
 | toTextValue | - | - | - | Missing unit, integration, e2e |
-| __slotDup | - | - | - | Missing unit, integration, e2e |
-| __applyBindings | - | - | - | Missing unit, integration, e2e |
-| bootstrap | ✓ | - | - | Missing integration, e2e |
-| createContextProxy | - | - | - | Missing unit, integration, e2e |
-| loadWithTimeout | - | - | - | Missing unit, integration, e2e |
-| scheduleByPriority | - | - | - | Missing unit, integration, e2e |
-| html | - | - | - | Missing unit, integration, e2e |
-| onDestroy | ✓ | - | - | Missing integration, e2e |
+| buildPidMap | - | - | - | Missing unit, integration, e2e |
+| buildCommentMap | - | - | - | Missing unit, integration, e2e |
+| nearestCtx | - | - | - | Missing unit, integration, e2e |
+| spreadLive | - | - | - | Missing unit, integration, e2e |
+| mergeContexts | - | - | - | Missing unit, integration, e2e |
+| compileWithEvent | - | - | - | Missing unit, integration, e2e |
 | bindBoundAttributes | - | - | - | Missing unit, integration, e2e |
 | styleWriter | - | - | - | Missing unit, integration, e2e |
 | baseStyleProp | - | - | - | Missing unit, integration, e2e |
@@ -476,12 +482,6 @@ pnpm test -- --watch    # Watch mode
 | bindStyleProperties | - | - | - | Missing unit, integration, e2e |
 | declaredName | - | - | - | Missing unit, integration, e2e |
 | bindTextInterpolations | - | - | - | Missing unit, integration, e2e |
-| buildPidMap | - | - | - | Missing unit, integration, e2e |
-| buildCommentMap | - | - | - | Missing unit, integration, e2e |
-| nearestCtx | - | - | - | Missing unit, integration, e2e |
-| spreadLive | - | - | - | Missing unit, integration, e2e |
-| mergeContexts | - | - | - | Missing unit, integration, e2e |
-| compileWithEvent | - | - | - | Missing unit, integration, e2e |
 <!-- @codex:end -->
 
 <!-- @codex:auto testing="pithy.directive.**" format="table" -->
@@ -490,6 +490,7 @@ pnpm test -- --watch    # Watch mode
 | bindSwitchCases | - | - | - | Missing unit, integration |
 | bindSwitchBlock | - | - | - | Missing unit, integration |
 | handleConditionalChain | - | - | - | Missing unit, integration |
+| bindConditionals | - | - | - | Missing unit, integration |
 | bindForLoops | - | - | - | Missing unit, integration |
 | createLoopManager | - | - | - | Missing unit, integration |
 | safeInsertBefore | - | - | - | Missing unit, integration |
@@ -501,7 +502,6 @@ pnpm test -- --watch    # Watch mode
 | updateLoopSignals | - | - | - | Missing unit, integration |
 | createLoopContext | - | - | - | Missing unit, integration |
 | findAllNestedLoopNodes | - | - | - | Missing unit, integration |
-| bindConditionals | - | - | - | Missing unit, integration |
 <!-- @codex:end -->
 
 <!-- @codex:auto testing="pithy.core.**" format="table" -->
@@ -519,10 +519,6 @@ pnpm test -- --watch    # Watch mode
 | invalidateModule | ✓ | - | - | Missing integration, e2e |
 | getResolvedModuleKeys | ✓ | - | - | Missing integration, e2e |
 | clearModuleCache | ✓ | - | - | Missing integration, e2e |
-| bindDeferDirectives | ✓ | - | - | Missing integration |
-| registerDirectiveBinder | ✓ | - | - | Missing integration, e2e |
-| unregisterDirectiveBinder | ✓ | - | - | Missing integration, e2e |
-| executeCustomDirectiveBinders | ✓ | - | - | Missing integration, e2e |
 | createAction | - | - | - | Missing unit, integration, e2e |
 | createResource | - | - | - | Missing unit, integration, e2e |
 | DROPPED | - | - | - | Missing unit, integration, e2e |
@@ -538,6 +534,10 @@ pnpm test -- --watch    # Watch mode
 | ActionOptions | - | - | - | N/A |
 | ResourceHandle | - | - | - | N/A |
 | ActionHandle | - | - | - | N/A |
+| bindDeferDirectives | ✓ | - | - | Missing integration |
+| registerDirectiveBinder | ✓ | - | - | Missing integration, e2e |
+| unregisterDirectiveBinder | ✓ | - | - | Missing integration, e2e |
+| executeCustomDirectiveBinders | ✓ | - | - | Missing integration, e2e |
 <!-- @codex:end -->
 
 <!-- @codex:auto testing="pithy.a11y.**" format="table" -->

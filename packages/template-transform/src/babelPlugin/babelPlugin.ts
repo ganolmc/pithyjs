@@ -2187,7 +2187,7 @@ export default function pithyBabelPlugin(
   let importedIdentifiers: Set<string>;
 
   // AOT state — accumulated per file, injected in Program.exit
-  let aotFactoryBlocks: string[];
+  let aotFactoryBlocks: { code: string; loc: t.SourceLocation | null }[];
   let aotNeedsApplyBindings: boolean;
   let aotNeedsSlotDup: boolean;
   let aotHashCounter: Map<string, number>;
@@ -2220,6 +2220,11 @@ export default function pithyBabelPlugin(
       foreignHtmlLocalNames = new Set();
       rewrittenCalls = new WeakSet();
       contextsInHtmlCalls = new WeakMap();
+    },
+
+    post(file) {
+      (file.metadata as { pithyFactories?: number }).pithyFactories =
+        aotFactoryBlocks.length;
     },
 
     visitor: {
@@ -2328,9 +2333,20 @@ export default function pithyBabelPlugin(
           if (aotNeedsSlotDup) statementsToInject.push(slotDupCheck());
 
           for (const block of aotFactoryBlocks) {
-            const ast = babelParse(block, {
+            const ast = babelParse(block.code, {
               sourceType: 'module',
               plugins: [],
+            });
+            // Positions parsed from the block alone point anywhere in the
+            // module; map the whole factory to its template instead.
+            t.traverseFast(ast.program, node => {
+              node.loc = block.loc;
+              for (const c of [
+                ...(node.leadingComments ?? []),
+                ...(node.innerComments ?? []),
+                ...(node.trailingComments ?? []),
+              ])
+                c.loc = block.loc ?? undefined;
             });
             if (ast.program?.body) {
               statementsToInject.push(...ast.program.body);
@@ -3008,7 +3024,10 @@ export default function pithyBabelPlugin(
       aotHashCounter.set(rawHash, count + 1);
 
       // Accumulate factory code for Program.exit injection
-      aotFactoryBlocks.push(aotResult.code);
+      aotFactoryBlocks.push({
+        code: aotResult.code,
+        loc: path.node.loc ?? null,
+      });
       // Detect actual applyBindings call sites rather than any occurrence of the
       // identifier name. This avoids false positives from template text that may
       // contain the string "__applyBindings" inside HTML or attribute values.

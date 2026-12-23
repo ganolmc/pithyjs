@@ -808,28 +808,6 @@ When adding features:
 
 <!-- @codex:auto examples="pithy.design-system.**" -->
 ```typescript
-initA11y({ preset: 'strict' });
-```
-
-```typescript
-const manager = getA11yManager();
-manager?.setControlSize('lg');
-```
-
-```typescript
-destroyA11y();
-```
-
-```typescript
-resolveA11yState({ preset: 'strict' }).controlSize; // 'lg'
-```
-
-```typescript
-const vars = a11yCssVars(resolveA11yState({ preset: 'default' }));
-vars['--focus-ring-width']; // '2px'
-```
-
-```typescript
 import { initBorders } from '@pithyjs/design-system/borders';
 
 // Initialize with default preset
@@ -894,6 +872,28 @@ getRingColorVar('primary');
 ```typescript
 const vars = borderCssVars(getPresetConfig('strong'), { width: 'default', offset: 'default' }, 'strong');
 vars['--border-width-thin']; // '3px'
+```
+
+```typescript
+initA11y({ preset: 'strict' });
+```
+
+```typescript
+const manager = getA11yManager();
+manager?.setControlSize('lg');
+```
+
+```typescript
+destroyA11y();
+```
+
+```typescript
+resolveA11yState({ preset: 'strict' }).controlSize; // 'lg'
+```
+
+```typescript
+const vars = a11yCssVars(resolveA11yState({ preset: 'default' }));
+vars['--focus-ring-width']; // '2px'
 ```
 
 ```typescript
@@ -1088,29 +1088,6 @@ const vars = generateMotionVariables(config);
 ```
 
 ```typescript
-const manager = getRadiusManager();
-manager?.setPreset('sharp');
-```
-
-```typescript
-destroyRadius();
-```
-
-```typescript
-resolveRadiusState({ preset: 'bubble' }).scale.baseRadius; // 8
-```
-
-```typescript
-const vars = radiusCssVars(resolveRadiusState({ preset: 'rounded' }));
-vars['--radius-md']; // '9px'
-```
-
-```typescript
-const tokens = generateRadiusTokens({ baseRadius: 4, scaleFactor: 1.5, maxRadius: 16, pill: 9999 });
-console.log(tokens.md); // "9px"
-```
-
-```typescript
 import { initTheme, getThemeManager } from '@pithyjs/design-system/colors';
 import { initShadowsWithSync } from '@pithyjs/design-system/shadows';
 const theme = initTheme(myTheme);
@@ -1142,6 +1119,29 @@ vars['--shadow-sm']; // '0px 4px 8px 0px rgba(0, 0, 0, 0.144)'
 ```typescript
 const tokens = generateShadowTokens(defaultBase.light, shadowPresets.elevated);
 console.log(tokens.md); // "0px 3px 6px 0px rgba(0, 0, 0, 0.070)"
+```
+
+```typescript
+const manager = getRadiusManager();
+manager?.setPreset('sharp');
+```
+
+```typescript
+destroyRadius();
+```
+
+```typescript
+resolveRadiusState({ preset: 'bubble' }).scale.baseRadius; // 8
+```
+
+```typescript
+const vars = radiusCssVars(resolveRadiusState({ preset: 'rounded' }));
+vars['--radius-md']; // '9px'
+```
+
+```typescript
+const tokens = generateRadiusTokens({ baseRadius: 4, scaleFactor: 1.5, maxRadius: 16, pill: 9999 });
+console.log(tokens.md); // "9px"
 ```
 
 ```typescript

@@ -89,9 +89,9 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
   }
 
   // 1. Dev loads the JIT compiler (parse5) before any component renders: an
-  //    app's own templates are AOT in dev, but templates the transform never
-  //    reads (installed packages' built JS), `aot: false` and JIT fallbacks are
-  //    not. Production builds drop this block (import.meta.env.DEV → false).
+  //    app's own templates are AOT in dev, but `aot: false`, JIT fallbacks and
+  //    third-party packages that ship uncompiled templates are not. Production
+  //    builds drop this block (import.meta.env.DEV → false).
   if (import.meta.env?.DEV) {
     const { loadJITCompiler } = await import('../compile/parseHtml');
     await loadJITCompiler();

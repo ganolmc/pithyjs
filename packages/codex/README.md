@@ -1953,11 +1953,11 @@ yarn add @pithyjs/core
 | invalidateModule | module-cache | `(key: string) => boolean` | stable | - |
 | getResolvedModuleKeys | module-cache | `() => string[]` | stable | - |
 | clearModuleCache | module-cache | `() => void` | stable | - |
+| createResource | resource | `<T, E = unknown>(fetcher: ResourceFetcher<T>, options?: ResourceOptions) => ResourceHandle<T, E>` | stable | - |
 | bindDeferDirectives | bind-defer-directives | `(fragment: DocumentFragment, templateContext: Record<string, unknown>, disposers: Array<() => void>) => void` | stable | - |
 | registerDirectiveBinder | directive-registry | `(binder: DirectiveBinder) => void` | stable | - |
 | unregisterDirectiveBinder | directive-registry | `(binder: DirectiveBinder) => void` | stable | - |
 | executeCustomDirectiveBinders | directive-registry | `(root: Element | DocumentFragment, context: Record<string, unknown>, disposers: Array<() => void>) => void` | stable | - |
-| createResource | resource | `<T, E = unknown>(fetcher: ResourceFetcher<T>, options?: ResourceOptions) => ResourceHandle<T, E>` | stable | - |
 <!-- @codex:end -->`;
 
     const markers = parseReadmeMarkers(content);

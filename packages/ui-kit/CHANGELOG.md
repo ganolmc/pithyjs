@@ -1,5 +1,17 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.43
+
+### Patch Changes
+
+- 9220841: ui-kit's template components (`Show`, `NavLink`, `Lazy`, `FilePicker`, `AlertDialog`, `Toast`) and the router's built-in route-error fallback now work when installed from npm (BUG-218). They used to ship their `html` templates as written, so a production build threw `Runtime template compiler not loaded`, and in dev `<Show>` threw `condition is not defined` and `<NavLink>` lost its `href`. The package build now compiles them ahead of time, and fails if any published file can still reach core's runtime `html`. The compiled factories also run under native Node, for example through `@pithyjs/ssr/server`.
+
+  The route-error fallback's `<section>` gains `data-testid="route-error"`.
+
+- Updated dependencies [9220841]
+  - @pithyjs/router@0.2.0-beta.31
+  - @pithyjs/vite-plugin@0.2.0-beta.34
+
 ## 1.0.0-beta.42
 
 ### Minor Changes

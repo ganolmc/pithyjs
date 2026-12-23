@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T02:15:59.965Z",
+  "updatedAt": "2026-12-23T04:11:06.947Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1038,7 +1038,7 @@
       "title": "Template Transform",
       "category": "compiler",
       "tags": [],
-      "updated": "2026-12-18T06:40:21.146Z",
+      "updated": "2026-12-23T04:11:06.411Z",
       "related": [],
       "apis": [
         {
@@ -7086,7 +7086,7 @@
         "pithy",
         "parse5"
       ],
-      "updated": "2026-12-18T06:40:21.146Z",
+      "updated": "2026-12-23T04:11:06.410Z",
       "related": [],
       "apis": [
         {
@@ -9480,7 +9480,7 @@
         "router",
         "component"
       ],
-      "updated": "2026-08-19T09:54:54.345Z",
+      "updated": "2026-12-23T04:11:06.408Z",
       "related": [
         "pithy.router.error-types"
       ],

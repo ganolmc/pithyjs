@@ -1,5 +1,13 @@
 # @pithyjs/template-transform
 
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- 9220841: Source maps for an AOT-compiled template now map the generated factory to the template it came from. Before, each factory kept positions from being parsed on its own, so a debugger or stack trace inside one pointed at unrelated lines near the top of the file.
+
+  `transformTemplates` and `compileTemplatesStrict` results gain `factories`: how many templates were compiled, so a caller can tell a compiled module from one that only mentions a template in a comment.
+
 ## 0.1.0-beta.1
 
 ### Patch Changes

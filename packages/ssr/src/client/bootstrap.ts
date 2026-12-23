@@ -65,9 +65,9 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
   const { App, routes, config } = options;
 
   // Dev loads the JIT compiler (parse5) before any component renders: an app's
-  // own templates are AOT in dev, but templates the transform never reads
-  // (installed packages' built JS), `aot: false` and JIT fallbacks are not.
-  // Production builds drop this block (import.meta.env.DEV → false).
+  // own templates are AOT in dev, but `aot: false`, JIT fallbacks and
+  // third-party packages that ship uncompiled templates are not. Production
+  // builds drop this block (import.meta.env.DEV → false).
   if (import.meta.env?.DEV) {
     // @ts-ignore TS2307 — resolved by Vite, not tsc (direct subpath avoids barrel re-export)
     const { loadJITCompiler } = await import('@pithyjs/core/compile/parseHtml');
