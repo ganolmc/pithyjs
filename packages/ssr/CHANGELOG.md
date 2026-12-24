@@ -1,5 +1,11 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.33
+
+### Patch Changes
+
+- 88c9945: `pithy-ssg` no longer logs `Error when evaluating SSR module virtual:pithy-icons` for an app without `pithyIcons()`, or the same error for `@pithyjs/ui-kit/icons` in an app without the UI Kit. The export always succeeded. On Vite 6+, errors thrown by load hooks and during evaluation are still reported.
+
 ## 0.2.0-beta.32
 
 ### Patch Changes

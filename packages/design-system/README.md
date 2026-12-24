@@ -830,6 +830,73 @@ vars['--focus-ring-width']; // '2px'
 ```
 
 ```typescript
+import { initBorders } from '@pithyjs/design-system/borders';
+
+// Initialize with default preset
+initBorders();
+
+// Initialize with specific preset
+initBorders({ preset: 'strong' });
+
+// Initialize with overrides
+initBorders({
+  preset: 'standard',
+  overrides: {
+    card: { width: 'medium', style: 'solid', colorVar: 'var(--color-primary)' }
+  }
+});
+```
+
+```typescript
+const manager = getBorderManager();
+manager?.setPreset('minimal');
+```
+
+```typescript
+destroyBorders();
+```
+
+```typescript
+const config = getPresetConfig('minimal');
+console.log(config.card.width); // 'none'
+```
+
+```typescript
+formatBorder({ width: 'thin', style: 'solid', colorVar: 'var(--color-border)' });
+// => "2px solid var(--color-border)"
+
+formatBorder({ width: 'none', style: 'none', colorVar: 'var(--color-border)' });
+// => "none"
+```
+
+```typescript
+const config = getPresetConfig('standard');
+const vars = generateAllCSSVariables(config);
+// Apply to element
+Object.entries(vars).forEach(([name, value]) => {
+  document.documentElement.style.setProperty(name, value);
+});
+```
+
+```typescript
+const vars = generateRingCSSVariables({ width: 'default', offset: 'default' });
+// Apply to element
+Object.entries(vars).forEach(([name, value]) => {
+  document.documentElement.style.setProperty(name, value);
+});
+```
+
+```typescript
+getRingColorVar('primary');
+// => "var(--color-primary)"
+```
+
+```typescript
+const vars = borderCssVars(getPresetConfig('strong'), { width: 'default', offset: 'default' }, 'strong');
+vars['--border-width-thin']; // '3px'
+```
+
+```typescript
 const slots = deriveCategoricalSlots({
   brandHue: 250,
   brandChroma: 0.16,
@@ -972,73 +1039,6 @@ for (const name of colorTokenCssVarNames('--color-primary')) {
 ```
 
 ```typescript
-import { initBorders } from '@pithyjs/design-system/borders';
-
-// Initialize with default preset
-initBorders();
-
-// Initialize with specific preset
-initBorders({ preset: 'strong' });
-
-// Initialize with overrides
-initBorders({
-  preset: 'standard',
-  overrides: {
-    card: { width: 'medium', style: 'solid', colorVar: 'var(--color-primary)' }
-  }
-});
-```
-
-```typescript
-const manager = getBorderManager();
-manager?.setPreset('minimal');
-```
-
-```typescript
-destroyBorders();
-```
-
-```typescript
-const config = getPresetConfig('minimal');
-console.log(config.card.width); // 'none'
-```
-
-```typescript
-formatBorder({ width: 'thin', style: 'solid', colorVar: 'var(--color-border)' });
-// => "2px solid var(--color-border)"
-
-formatBorder({ width: 'none', style: 'none', colorVar: 'var(--color-border)' });
-// => "none"
-```
-
-```typescript
-const config = getPresetConfig('standard');
-const vars = generateAllCSSVariables(config);
-// Apply to element
-Object.entries(vars).forEach(([name, value]) => {
-  document.documentElement.style.setProperty(name, value);
-});
-```
-
-```typescript
-const vars = generateRingCSSVariables({ width: 'default', offset: 'default' });
-// Apply to element
-Object.entries(vars).forEach(([name, value]) => {
-  document.documentElement.style.setProperty(name, value);
-});
-```
-
-```typescript
-getRingColorVar('primary');
-// => "var(--color-primary)"
-```
-
-```typescript
-const vars = borderCssVars(getPresetConfig('strong'), { width: 'default', offset: 'default' }, 'strong');
-vars['--border-width-thin']; // '3px'
-```
-
-```typescript
 resolveIconographyConfig({ preset: 'spacious' }).scaleFactor; // 1.125
 resolveIconographyConfig({ scaleFactor: 1.5 }).preset;        // 'custom'
 ```
@@ -1168,6 +1168,21 @@ const css = designSystemToCss(
 ```typescript
 const vars = resolveDesignSystemVars({ shadows: { preset: 'elevated' } });
 vars.light['--shadow-sm']; // '0px 4px 8px 0px rgba(0, 0, 0, 0.144)'
+```
+
+```typescript
+const matrix = generateContrastMatrix(theme.light, 'light');
+console.log(`Pass rate: ${matrix.summary.passRate}%`);
+matrix.checks.filter(c => !c.passes).forEach(c => {
+  console.log(`FAIL: ${c.pair.purpose} - ${c.ratio.toFixed(2)}:1`);
+});
+```
+
+```typescript
+const diagnostics = generateThemeDiagnostics(theme);
+console.log(`Score: ${diagnostics.overall.score}/100 (${diagnostics.overall.grade})`);
+console.log(`Level: ${diagnostics.overall.level}`);
+diagnostics.overall.recommendations.forEach(rec => console.log(`- ${rec}`));
 ```
 
 ```typescript
@@ -1350,21 +1365,6 @@ generateNeutralPalette({ l: 50, c: 0.02, h: 250 })
 ```typescript
 deriveNeutralSeed("#3b82f6") // Creates low-chroma blue neutral
 deriveNeutralSeed({ l: 65, c: 0.16, h: 250 }, 0.90) // 90% reduction
-```
-
-```typescript
-const matrix = generateContrastMatrix(theme.light, 'light');
-console.log(`Pass rate: ${matrix.summary.passRate}%`);
-matrix.checks.filter(c => !c.passes).forEach(c => {
-  console.log(`FAIL: ${c.pair.purpose} - ${c.ratio.toFixed(2)}:1`);
-});
-```
-
-```typescript
-const diagnostics = generateThemeDiagnostics(theme);
-console.log(`Score: ${diagnostics.overall.score}/100 (${diagnostics.overall.grade})`);
-console.log(`Level: ${diagnostics.overall.level}`);
-diagnostics.overall.recommendations.forEach(rec => console.log(`- ${rec}`));
 ```
 
 ```typescript

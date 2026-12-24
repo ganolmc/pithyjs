@@ -29,11 +29,13 @@ import {
   EMPTY_SPRITE_BUNDLE,
   type SpriteBundle,
 } from '@pithyjs/shared/sprite';
+import type { Logger } from 'vite';
 
 /** The slice of `ViteDevServer` this bridge needs — keeps it testable without Vite. */
 /** @codexApi {"parent":"pithy.ssr.build.sprite-ssg","name":"SpriteModuleLoader","stability":"experimental","signature":"interface SpriteModuleLoader"} */
 export interface SpriteModuleLoader {
   ssrLoadModule: (id: string) => Promise<Record<string, unknown>>;
+  environments?: { ssr: { logger: Pick<Logger, 'error'> } };
 }
 
 /** Virtual module the `pithyIcons()` plugin serves the sprite URL + names from. */
@@ -45,15 +47,37 @@ const SPRITE_CONTENT_MODULE_ID = 'virtual:pithy-icons/sprite';
 /** Subpath entry for the UI Kit's client-side icon registry. */
 const ICON_REGISTRY_MODULE_ID = '@pithyjs/ui-kit/icons';
 
+const registryClears = new WeakMap<SpriteModuleLoader, () => void>();
+
+/** The message is matched because a plugin's own missing file has the same code. */
+function isMissingEntry(error: unknown, id: string): boolean {
+  const { code, message } = (error ?? {}) as Partial<NodeJS.ErrnoException>;
+  return (
+    code === 'ERR_LOAD_URL' &&
+    !!message?.startsWith(`Failed to load url ${id} (resolved id: ${id})`)
+  );
+}
+
+/** Vite 6+ logs a failed load before rejecting, and `id` may be absent by design. */
 async function tryLoad(
   vite: SpriteModuleLoader,
   id: string
 ): Promise<Record<string, unknown> | null> {
+  const logger = vite.environments?.ssr.logger;
+  const logError = logger?.error;
+  if (logger && logError) {
+    logger.error = (message, options) => {
+      if (!isMissingEntry(options?.error, id)) {
+        logError.call(logger, message, options);
+      }
+    };
+  }
   try {
     return await vite.ssrLoadModule(id);
   } catch {
-    // Absent by design for apps with no `pithyIcons()` plugin or no UI Kit.
     return null;
+  } finally {
+    if (logger && logError) logger.error = logError;
   }
 }
 
@@ -116,6 +140,10 @@ export async function loadSpriteForSsg(
   const registry = await tryLoad(vite, ICON_REGISTRY_MODULE_ID);
   const register = registry?.registerIconSprite;
   if (typeof register === 'function') {
+    const clear = registry?.clearIconRegistry;
+    if (typeof clear === 'function') {
+      registryClears.set(vite, clear as () => void);
+    }
     (register as (u: string, n: string[], m?: unknown) => void)(
       spriteUrl,
       names,
@@ -143,7 +171,6 @@ export async function loadSpriteForSsg(
 export async function clearSpriteForSsg(
   vite: SpriteModuleLoader
 ): Promise<void> {
-  const registry = await tryLoad(vite, ICON_REGISTRY_MODULE_ID);
-  const clear = registry?.clearIconRegistry;
-  if (typeof clear === 'function') (clear as () => void)();
+  registryClears.get(vite)?.();
+  registryClears.delete(vite);
 }

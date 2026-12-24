@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T13:03:08.172Z",
+  "updatedAt": "2026-12-23T23:59:01.995Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -6598,7 +6598,7 @@
       "title": "SSG Icon-Sprite Bridge",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.295Z",
+      "updated": "2026-12-23T23:59:01.243Z",
       "related": [],
       "apis": [
         {

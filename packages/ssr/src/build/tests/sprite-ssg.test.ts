@@ -153,11 +153,10 @@ describe('clearSpriteForSsg', () => {
     expect(clearIconRegistry).toHaveBeenCalledTimes(1);
   });
 
-  it('is a no-op when the UI Kit is not resolvable', async () => {
-    const { vite } = fakeVite({
-      '@pithyjs/ui-kit/icons': new Error('not resolvable'),
-    });
-    await expect(clearSpriteForSsg(vite)).resolves.toBeUndefined();
+  it('is a no-op when nothing was registered', async () => {
+    const { vite, clearIconRegistry } = fakeVite();
+    await clearSpriteForSsg(vite);
+    expect(clearIconRegistry).not.toHaveBeenCalled();
   });
 });
 
