@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T23:59:01.995Z",
+  "updatedAt": "2026-12-24T20:08:11.757Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -2407,7 +2407,7 @@
       "title": "<Line> Chart",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-23T07:44:16.843Z",
+      "updated": "2026-12-24T20:08:10.865Z",
       "related": [],
       "apis": [
         {
@@ -2432,7 +2432,7 @@
       "title": "<LineArea> Chart",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-23T07:44:16.842Z",
+      "updated": "2026-12-24T20:08:10.865Z",
       "related": [],
       "apis": [
         {
@@ -3889,7 +3889,7 @@
       "title": "Chart Value Formatting",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-11T04:06:47.543Z",
+      "updated": "2026-12-24T20:08:10.863Z",
       "related": [],
       "apis": [
         {
@@ -3906,6 +3906,11 @@
           "name": "ChartFormat",
           "stability": "stable",
           "signature": "type ChartFormat = ChartUnit | ((value: number) => string)"
+        },
+        {
+          "name": "chartFormatLimits",
+          "stability": "stable",
+          "signature": "(format: ChartFormat) => { min: number; max: number } | undefined"
         },
         {
           "name": "ChartUnit",
@@ -5821,7 +5826,7 @@
       "title": "Point Series Geometry",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-23T07:44:16.842Z",
+      "updated": "2026-12-24T20:08:10.864Z",
       "related": [],
       "apis": [
         {
@@ -5927,7 +5932,7 @@
         {
           "name": "pointSeriesGeometry",
           "stability": "stable",
-          "signature": "(series: readonly (readonly number[])[], options?: PointSeriesGeometryOptions) => PointSeriesGeometry"
+          "signature": "(series: readonly (readonly (number | null)[])[], options?: PointSeriesGeometryOptions) => PointSeriesGeometry"
         },
         {
           "name": "PointSeriesGeometry",

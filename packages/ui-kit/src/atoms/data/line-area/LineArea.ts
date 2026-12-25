@@ -33,6 +33,7 @@
 import { effect } from '@pithyjs/signals';
 import {
   chartAxisScale,
+  chartFormatLimits,
   formatChartValue,
   resolveChartFormat,
 } from '../chart/format';
@@ -90,9 +91,10 @@ export interface LineAreaProps extends ChartBaseProps {
    * The readings, in axis order. Pass an accessor for a live chart.
    *
    * A value must be a finite number; either sign is fine, unlike the bar and
-   * donut charts. A non-finite entry is a HOLE — the line breaks across it
-   * rather than drawing a straight run through data nobody measured — and it is
-   * still listed in the accessible table.
+   * donut charts. `null` is a GAP, a point where nothing was measured: the
+   * line breaks across it rather than drawing a straight run through data
+   * nobody took, and the accessible table still lists it. Any other non-finite
+   * entry draws the same and is DEV-warned, as a fault in the data.
    *
    * ## What a negative domain looks like
    *
@@ -110,7 +112,7 @@ export interface LineAreaProps extends ChartBaseProps {
    * For signed data where the crossing matters, `<Line>` states the same
    * readings without committing the eye to area at all.
    */
-  values: ChartReactive<readonly number[]>;
+  values: ChartReactive<readonly (number | null)[]>;
   /**
    * Category names, in axis order — one per reading.
    *
@@ -387,7 +389,7 @@ export function LineArea({
     effect(() => {
       const rawValues = read(values);
       const data = Array.isArray(rawValues)
-        ? (rawValues as readonly number[])
+        ? (rawValues as readonly (number | null)[])
         : [];
       const rawLabels = read(labels);
       const captions = Array.isArray(rawLabels)
@@ -405,6 +407,7 @@ export function LineArea({
         headroom: LINE_AREA_HEADROOM,
         gridFractions: LINE_AREA_GRID_FRACTIONS,
         area: true,
+        limits: chartFormatLimits(format),
         ticks: {
           targetCount: VALUE_AXIS_TARGET_TICKS,
           divisor: magnitude => chartAxisScale(format, magnitude).divisor,

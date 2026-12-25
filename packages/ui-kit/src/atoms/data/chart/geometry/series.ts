@@ -210,15 +210,16 @@ export interface PointSeriesMarks {
    * Axis positions the series HAS a value for that is not a finite number — a
    * `NaN` from an API, an `Infinity` from a division.
    *
-   * Deliberately excludes positions past the end of the series' own array; see
-   * {@link absentIndices}. A caller DEV-warning about bad data must use this
+   * Deliberately excludes `null` and positions past the end of the series' own
+   * array; see {@link absentIndices}. A caller DEV-warning about bad data must use this
    * list and not the two combined, or it accuses the author of supplying data
    * they never supplied.
    */
   readonly invalidIndices: readonly number[];
   /**
-   * Axis positions past the end of this series' values — readings that have
-   * not arrived rather than readings that are broken.
+   * Axis positions with no reading: `null`, or past the end of this series'
+   * values — nothing was measured, or it has not arrived, rather than a
+   * reading that is broken.
    *
    * Drawn identically (a hole, an em dash in the table) and reported
    * separately, because only one of the two is a fault.
@@ -297,6 +298,15 @@ export interface PointSeriesGeometryOptions {
    */
   includeZero?: boolean;
   /**
+   * The range the unit itself allows, 0 to 100 for a percentage of a whole.
+   *
+   * While every reading is inside it, a derived domain never steps past it, so
+   * a peak of 100% is not given an axis to 120%; and readings that are all
+   * zero, which span nothing, get the whole of it rather than no scale. A
+   * reading outside it (growth of 140%) puts it aside.
+   */
+  limits?: { readonly min: number; readonly max: number };
+  /**
    * Snap the domain to nice value-axis ticks and rule the grid on them.
    *
    * A derived bound extends to the next tick; a supplied one stays where it
@@ -348,9 +358,9 @@ function withHeadroom(bound: number, headroom: number): number {
  * g.series[0].areaPath;  // the same, closed to the zero baseline
  * ```
  */
-/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"pointSeriesGeometry","stability":"stable","signature":"(series: readonly (readonly number[])[], options?: PointSeriesGeometryOptions) => PointSeriesGeometry"} */
+/** @codexApi {"parent":"pithy.ui-kit.chart-geometry-series","name":"pointSeriesGeometry","stability":"stable","signature":"(series: readonly (readonly (number | null)[])[], options?: PointSeriesGeometryOptions) => PointSeriesGeometry"} */
 export function pointSeriesGeometry(
-  series: readonly (readonly number[])[],
+  series: readonly (readonly (number | null)[])[],
   options: PointSeriesGeometryOptions = {}
 ): PointSeriesGeometry {
   const width = options.width ?? LINE_AREA_VIEWBOX_WIDTH;
@@ -410,7 +420,9 @@ export function pointSeriesGeometry(
         // that readings "are not finite numbers" about data the author never
         // supplied, which is the fastest way to train someone to ignore the
         // warning that matters.
-        if (index >= values.length) absentIndices.push(index);
+        // `null` says the same thing in the middle of a series: nothing was
+        // measured there, and the author knows it.
+        if (index >= values.length || value === null) absentIndices.push(index);
         else invalidIndices.push(index);
       }
     }
@@ -448,6 +460,23 @@ export function pointSeriesGeometry(
     if (!Number.isFinite(trough - pad) || !Number.isFinite(peak + pad)) pad = 0;
     derivedMin = trough - pad;
     derivedMax = peak + pad;
+  }
+
+  const limits =
+    options.limits &&
+    !isEmpty &&
+    trough >= options.limits.min &&
+    peak <= options.limits.max
+      ? options.limits
+      : null;
+  // Headroom and `includeZero` step out too, not only the ticks below.
+  const within = (value: number): number =>
+    limits ? Math.min(Math.max(value, limits.min), limits.max) : value;
+  derivedMin = within(derivedMin);
+  derivedMax = within(derivedMax);
+  if (limits && !(derivedMax > derivedMin)) {
+    derivedMin = limits.min;
+    derivedMax = limits.max;
   }
 
   let min = usableMin ? (givenMin as number) : derivedMin;
@@ -536,17 +565,28 @@ export function pointSeriesGeometry(
             ? clear
             : 0;
         const stepped =
-          lift > 0 || drop > 0 ? tick(min - drop, max + lift) : [];
+          lift > 0 || drop > 0
+            ? tick(
+                drop > 0 ? Math.max(min - drop, limits?.min ?? -Infinity) : min,
+                lift > 0 ? Math.min(max + lift, limits?.max ?? Infinity) : max
+              )
+            : [];
         if (stepped.length > 0) nice = stepped;
       }
       if (nice.length === 0) return null;
-      const low = fixedMin ? min / unit : nice[0].value;
-      const high = fixedMax ? max / unit : nice[nice.length - 1].value;
+      // A derived end stops at the limit when its tick is past it; that tick
+      // is dropped, as one past a supplied bound is.
+      const floor = fixedMin ? min : within(nice[0].value * unit);
+      const ceiling = fixedMax
+        ? max
+        : within(nice[nice.length - 1].value * unit);
+      const low = floor / unit;
+      const high = ceiling / unit;
       // Same tolerance `niceTicks` uses on a clamped bound.
       const slack = (high - low) * 1e-9;
       return {
-        min: low * unit,
-        max: high * unit,
+        min: floor,
+        max: ceiling,
         ticks: nice
           .filter(t => t.value >= low - slack && t.value <= high + slack)
           .map(t => ({

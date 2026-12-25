@@ -39,7 +39,7 @@
         "values": {
           "type": "number[]",
           "required": true,
-          "description": "The readings, in axis order. Each must be a finite number; either sign is allowed. A non-finite entry is a hole the line breaks across, listed in the table as an em dash. A series with fewer readings than the axis has categories stops where its data does."
+          "description": "The readings, in axis order. Each must be a finite number; either sign is allowed. null is a gap where nothing was measured: the line breaks across it and the table lists an em dash. Any other non-finite entry draws the same and is DEV-warned. A series with fewer readings than the axis has categories stops where its data does."
         },
         "color": {
           "type": "string",

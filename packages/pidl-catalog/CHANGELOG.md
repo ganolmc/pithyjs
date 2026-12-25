@@ -1,5 +1,16 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.23
+
+### Patch Changes
+
+- c7f6542: Weekly trends for dashboard lines, and exact change sizes.
+
+  - The Opseia source gains `weekly_trends`: Gliora's KB hit rate and the share of Studio's AI generations without an error in each of the last 8 weeks. One read answers both: `weeks` (the last UTC day of each, oldest first, ending today) and, for `kb_hit_rate` and `ai_ok_rate`, `{ failed, series }` in percent to one decimal. A week with nothing to divide is null; a week that cannot be read fails the query, and a malformed view fails its own metric, so a gap always means no activity. The last week is the 7-day window the other datasets read; the answer shares its snapshot and expires with it. The windowed datasets now give `validUntil` with a null record too. `percentOf`, the exact rounding of these rates, is exported. A cold cache costs up to 8 upstream reads; the seven finished weeks are then reused for an hour (not at all when `cacheMs` is 0), since Opseia windows by arrival time and nothing can be added to them. The adapter now keeps up to 16 snapshots instead of 8.
+  - A delta badge in percent between two whole numbers is worked out exactly, however large they are: 3 to 1,500,000,000,001 reads `▲ +49999999999933%`, not `…934%`. Points and fractional numbers are unchanged.
+  - `Line` and `LineArea` take `null` in `values` as a gap, without the DEV warning a broken reading gets. The type is now `readonly (number | null)[]`, so code that reads `LineSeries.values` back must allow for it.
+  - With `format="percent"`, `Line` and `LineArea` keep a derived axis within 0 to 100 while every reading is, and give readings that are all 0% that whole range instead of no scale. `pointSeriesGeometry` takes this as `limits`.
+
 ## 0.1.0-beta.22
 
 ### Minor Changes

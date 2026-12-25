@@ -379,6 +379,18 @@ describe('<LineArea> scale', () => {
     ]);
   });
 
+  it('takes null as a gap, without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = mount({
+      label: 'Rate',
+      labels: ['a', 'b', 'c'],
+      values: [1, null, 0],
+    });
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('—');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('breaks the line across a hole rather than drawing through it', () => {
     const el = mount({
       label: 'Sessions',

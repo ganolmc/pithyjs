@@ -46,7 +46,7 @@ Both modes build the same `Knowledge` object, and the tools only ever read that 
 
 ### Repo mode inside the PithyJS repository
 
-The repository's own `.mcp.json` registers the server as `pithy`. It runs `scripts/pithy-mcp.mjs` from the checkout or worktree root. That installs when there is no install, and builds when `scripts/check-dist.mjs packages/mcp --self` finds the server or a package it loads not built from its current source (content stamps, dependencies such as the compiler included); then it starts repo mode. A build that fails leaves no stamp, so the server does not start on a partly written `dist/`; the launcher says so on stderr and `/mcp` shows it failed. Nothing needs installing, building or restarting by hand:
+The repository's own `.mcp.json` registers the server as `pithy`. It runs `scripts/pithy-mcp.mjs` from the checkout or worktree root. That installs what the server needs when there is no install (not the apps: run `pnpm install` yourself for those), and builds when `scripts/check-dist.mjs packages/mcp --self` finds the server or a package it loads not built from its current source (content stamps, dependencies such as the compiler included); then it starts repo mode. A build that fails leaves no stamp, so the server does not start on a partly written `dist/`; the launcher says so on stderr and `/mcp` shows it failed. Nothing needs installing, building or restarting by hand:
 
 - a cold start (install and build) took 18 to 23 s, inside Claude Code's 30 s startup limit (`MCP_TIMEOUT`);
 - the server rebuilds its knowledge on a call when it is more than 5 s old (150–450 ms), so an edit to an existing API, a PIDL spec or the token names reaches the next call;

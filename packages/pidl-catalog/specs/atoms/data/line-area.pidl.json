@@ -26,7 +26,7 @@
       "required": true,
       "reactive": true,
       "placeholder": [120, 138, 131, 164, 152, 187],
-      "description": "The readings, in axis order. Each must be a finite number; either sign is allowed, unlike the bar and donut charts. A non-finite entry is treated as a HOLE — the line breaks across it rather than drawing a straight run through data nobody measured — is DEV-warned, and is listed in the accessible table as an em dash."
+      "description": "The readings, in axis order. Each must be a finite number; either sign is allowed, unlike the bar and donut charts. null is a GAP where nothing was measured — the line breaks across it rather than drawing a straight run through data nobody took — and is listed in the accessible table as an em dash. Any other non-finite entry draws the same and is DEV-warned."
     },
     {
       "name": "labels",

@@ -37,6 +37,7 @@
 import { effect, signal, untrack } from '@pithyjs/signals';
 import {
   chartAxisScale,
+  chartFormatLimits,
   formatChartValue,
   resolveChartFormat,
 } from '../chart/format';
@@ -103,11 +104,12 @@ export interface LineSeries {
   name: string;
   /**
    * The readings, in axis order. A value must be a finite number; either sign
-   * is fine. A non-finite entry is a HOLE — the line breaks across it rather
-   * than drawing through data nobody measured — and is still listed in the
-   * table.
+   * is fine. `null` is a GAP, a point where nothing was measured: the line
+   * breaks across it rather than drawing through data nobody took, and the
+   * table still lists it. Any other non-finite entry draws the same and is
+   * DEV-warned, as a fault in the data.
    */
-  values: readonly number[];
+  values: readonly (number | null)[];
   /**
    * Design-token name for this line. Omit to take the categorical palette slot
    * matching the series' index, which is the right default for identity
@@ -606,6 +608,7 @@ export function Line({
         headroom: LINE_HEADROOM,
         gridFractions: LINE_GRID_FRACTIONS,
         includeZero,
+        limits: chartFormatLimits(format),
         ticks: {
           targetCount: VALUE_AXIS_TARGET_TICKS,
           divisor: (magnitude: number) =>

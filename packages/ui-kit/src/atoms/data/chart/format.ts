@@ -113,6 +113,17 @@ const LADDERS: Record<Exclude<ChartUnit, 'number'>, Ladder> = {
   ],
 };
 
+/**
+ * The range a unit's readings stay inside when they are parts of a whole, for
+ * `pointSeriesGeometry`'s `limits`; `undefined` for a unit with none.
+ */
+/** @codexApi {"parent":"pithy.ui-kit.chart-format","name":"chartFormatLimits","stability":"stable","signature":"(format: ChartFormat) => { min: number; max: number } | undefined"} */
+export function chartFormatLimits(
+  format: ChartFormat
+): { min: number; max: number } | undefined {
+  return format === 'percent' ? { min: 0, max: 100 } : undefined;
+}
+
 const UNSCALED: ChartUnitScale = { divisor: 1, suffix: '', scaled: false };
 
 /** Whether `format` is a unit name this module knows. */

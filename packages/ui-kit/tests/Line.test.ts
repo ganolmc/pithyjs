@@ -265,6 +265,18 @@ describe('<Line> scale', () => {
     expect(el.getAttribute('data-status')).toBe('ready');
   });
 
+  it('takes null as a gap, without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = mount({
+      label: 'Rate',
+      labels: ['a', 'b', 'c'],
+      series: [{ name: 'a', values: [1, null, 0] }],
+    });
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('—');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('breaks a line across a hole and leaves no marker there', () => {
     const el = mount({
       label: 'Latency',
@@ -690,7 +702,7 @@ describe('<Line> hover emphasis — review findings', () => {
 
     // Same shape, new numbers: the marks are REUSED while every key row is
     // rebuilt from scratch.
-    data.set(SERIES.map(s => ({ ...s, values: s.values.map(v => v + 1) })));
+    data.set(SERIES.map(s => ({ ...s, values: s.values.map(v => v! + 1) })));
 
     // The invariant is that the two halves AGREE — never one lit and one dark.
     // They now agree by both staying lit: dropping the highlight a reader is
@@ -1550,7 +1562,7 @@ describe('<Line> axis labels fit their width', () => {
     const once = layout.reads;
     expect(once).toBeGreaterThan(0);
 
-    data.set(DAILY.map(s => ({ ...s, values: s.values.map(v => v + 1) })));
+    data.set(DAILY.map(s => ({ ...s, values: s.values.map(v => v! + 1) })));
     expect(layout.reads).toBe(once);
 
     resize(320);

@@ -1218,6 +1218,10 @@ describe('pointSeriesGeometry', () => {
     const g = pointSeriesGeometry([[1, Number.NaN]], { columns: 4 });
     expect(g.series[0].invalidIndices).toEqual([1]);
     expect(g.series[0].absentIndices).toEqual([2, 3]);
+    // `null` is a stated gap, not a fault; `undefined` is still one.
+    const gap = pointSeriesGeometry([[1, null, undefined as never, 4]]);
+    expect(gap.series[0].absentIndices).toEqual([1]);
+    expect(gap.series[0].invalidIndices).toEqual([2]);
   });
 
   it('books nothing as absent when the series fills its axis', () => {
@@ -1713,7 +1717,7 @@ describe('fitAxisLabels', () => {
 
 describe('pointSeriesGeometry value-axis ticks', () => {
   const ticked = (
-    series: number[][],
+    series: (number | null)[][],
     options: Parameters<typeof pointSeriesGeometry>[1] = {}
   ) =>
     pointSeriesGeometry(series, {
@@ -1721,6 +1725,107 @@ describe('pointSeriesGeometry value-axis ticks', () => {
       ticks: { targetCount: 4 },
       ...options,
     });
+
+  describe('with the unit’s own limits', () => {
+    const limits = { min: 0, max: 100 };
+    const fitted = { limits, includeZero: false };
+    const values = (g: ReturnType<typeof ticked>) => g.ticks.map(t => t.value);
+
+    it('gives readings that are all zero the whole range', () => {
+      for (const readings of [[0], [null, null, 0], [0, 0, 0]]) {
+        for (const options of [fitted, { limits }]) {
+          const g = ticked([readings], options);
+          expect([g.min, g.max]).toEqual([0, 100]);
+          expect(values(g)).toEqual([0, 20, 40, 60, 80, 100]);
+        }
+      }
+    });
+
+    it('never steps past them for readings inside them', () => {
+      expect(values(ticked([[0, 100]], fitted))).toEqual([
+        0, 20, 40, 60, 80, 100,
+      ]);
+      expect(ticked([[100, 100]], fitted).max).toBe(100);
+      expect(ticked([[97, 100]], fitted).max).toBe(100);
+      expect(ticked([[0, 3]], fitted).min).toBe(0);
+    });
+
+    it('stops at a limit no tick falls on, and drops the tick past it', () => {
+      const g = ticked([[44, 73]], {
+        limits: { min: 1, max: 75 },
+        includeZero: false,
+      });
+      expect(g.max).toBe(75);
+      expect(values(g).every(v => v >= g.min && v <= 75)).toBe(true);
+      expect(values(g).length).toBeGreaterThan(1);
+      for (const t of g.ticks) {
+        expect(t.fraction).toBeCloseTo((t.value - g.min) / (g.max - g.min), 12);
+      }
+      // Zero is outside these, so `includeZero` cannot bring it in.
+      expect(ticked([[44, 73]], { limits: { min: 1, max: 75 } }).min).toBe(1);
+    });
+
+    it('holds headroom to them, with ticks or without', () => {
+      const bare = (values: number[], options = {}) => {
+        const { min, max } = pointSeriesGeometry([values], {
+          limits,
+          headroom: 1.12,
+          ...options,
+        });
+        return [min, max];
+      };
+      const [low, high] = bare([99, 100], { includeZero: false });
+      expect(low).toBeCloseTo(98.88, 9);
+      expect(high).toBe(100);
+      expect(bare([0, 1], { includeZero: false })[0]).toBe(0);
+      expect(bare([95])).toEqual([0, 100]);
+      // Growth past the limits keeps its headroom, and so does a chart without any.
+      expect(bare([95, 140])[1]).toBeCloseTo(156.8, 9);
+      expect(bare([95], { limits: undefined })[1]).toBeCloseTo(106.4, 9);
+    });
+
+    it('stays inside for any readings inside, and keeps every reading in', () => {
+      for (const own of [limits, { min: 1, max: 75 }, { min: -3, max: 7.3 }]) {
+        const step = (own.max - own.min) / 23;
+        for (let i = 0; i <= 23; i += 1) {
+          for (let j = i; j <= 23; j += 1) {
+            const low = Math.min(own.min + i * step, own.max);
+            const high = Math.min(own.min + j * step, own.max);
+            for (const includeZero of [true, false]) {
+              for (const options of [
+                {},
+                { ticks: undefined, headroom: 1.12 },
+              ]) {
+                const g = ticked([[low, high]], {
+                  limits: own,
+                  includeZero,
+                  ...options,
+                });
+                const at = `${low}..${high} ${includeZero}`;
+                expect(g.min, at).toBeGreaterThanOrEqual(own.min);
+                expect(g.max, at).toBeLessThanOrEqual(own.max);
+                expect(g.min, at).toBeLessThanOrEqual(low);
+                expect(g.max, at).toBeGreaterThanOrEqual(high);
+              }
+            }
+          }
+        }
+      }
+    });
+
+    it('still fits the scale to readings well inside them', () => {
+      const g = ticked([[62, 66]], fitted);
+      expect(g.min).toBeGreaterThan(50);
+      expect(g.max).toBeLessThan(75);
+    });
+
+    it('puts them aside for a reading outside, an own bound, or no reading', () => {
+      expect(ticked([[20, 140]], fitted).max).toBeGreaterThan(140);
+      expect(ticked([[-5, 40]], fitted).min).toBeLessThan(-5);
+      expect(ticked([[0, 0]], { limits, max: 10 }).max).toBe(10);
+      expect(ticked([[null, null]], fitted).ticks).toEqual([]);
+    });
+  });
 
   it('snaps a derived domain to nice ticks and rules the grid on them', () => {
     const g = ticked([[12, 18, 15, 24, 21]]);
