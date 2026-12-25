@@ -1,0 +1,707 @@
+/// SideNav styles
+///
+/// Three layouts of one element tree:
+///   narrow            a sticky top bar, and the menu as a popover drawer
+///   wide              the same menu, laid out as a sticky column
+///   wide, collapsed   the column cut down to icons; a top-level group opens
+///                     its pages in a popover beside its icon
+///
+/// The width where narrow becomes wide comes from the design system's `md`
+/// breakpoint, as it does in SideNav.ts. It is a media query for the reason
+/// given on `WIDE` there.
+///
+/// THE CURRENT PAGE IS NEVER COLOUR ALONE (WCAG 1.4.1): it gets a heavier
+/// weight, a tint and an accent bar.
+///
+/// `[hidden]` is restated wherever this file sets a `display`, because an
+/// author `display` beats the browser's own `[hidden]` rule.
+///
+/// @group organisms/navigation
+
+@use 'sass:map';
+@use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
+@use '@pithyjs/design-system/layout/_generated/tokens' as layout;
+@use '@pithyjs/design-system/layout/styles/glass' as glass;
+@use '../../atoms/actions/icon-control' as icon-control;
+
+$_wide: map.get(layout.$container-breakpoints, md);
+
+@mixin _wide {
+  @media (min-width: $_wide) {
+    @content;
+  }
+}
+
+@mixin _icons {
+  @include _wide {
+    .ui-side-nav[data-collapsed] {
+      @content;
+    }
+  }
+}
+
+/// Places the menu and the page. Not a wrapping row: whether a page wraps
+/// there depends on how wide its content is. Not a grid when narrow either,
+/// because a sticky bar cannot leave its own grid row.
+.ui-side-nav-layout {
+  display: flex;
+  flex-direction: column;
+
+  @include _wide {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+// An app need not have a `box-sizing` reset.
+.ui-side-nav,
+.ui-side-nav [class*='ui-side-nav-'] {
+  box-sizing: border-box;
+}
+
+.ui-side-nav {
+  --_side-nav-accent: var(--color-primary);
+  // From a row's edge to the middle of its icon, where the guide line hangs.
+  --_side-nav-guide: calc(var(--space-sm) + var(--icon-size-md) / 2);
+
+  // Sticky, so the menu button stays in reach when narrow.
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
+
+  @include _wide {
+    align-self: start;
+    inline-size: var(--side-nav-width, 16rem);
+    block-size: 100vh;
+    block-size: 100dvh;
+  }
+
+  @media print {
+    display: none;
+  }
+}
+
+.ui-side-nav-skip {
+  @include a11y.skip-link;
+}
+
+// ============================================
+// Bar (narrow only)
+// ============================================
+
+.ui-side-nav-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — the button and the app it belongs to
+  padding: var(--space-xs);
+  background-color: var(--color-surface);
+  border-block-end: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-divider);
+
+  @include _wide {
+    display: none;
+  }
+}
+
+// ============================================
+// Menu: drawer when narrow, column when wide
+// ============================================
+
+.ui-side-nav-menu {
+  position: fixed;
+  inset-block: 0;
+  inset-inline: 0 auto;
+  flex-direction: column;
+  gap: var(--space-sm); // Close Friends — header, entries and footer
+  inline-size: min(88vw, 20rem);
+  block-size: 100vh;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--space-sm);
+  padding-block-end: max(var(--space-sm), env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-inline-end: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-divider);
+  background-color: var(--color-surface);
+  color: inherit;
+
+  &:popover-open {
+    display: flex;
+    box-shadow: var(--shadow-xl);
+
+    @include a11y.motion-safe {
+      transition: translate var(--motion-duration-normal)
+        var(--motion-easing-entrance);
+
+      @starting-style {
+        translate: -100% 0;
+      }
+
+      &:dir(rtl) {
+        @starting-style {
+          translate: 100% 0;
+        }
+      }
+    }
+  }
+
+  &::backdrop {
+    @include glass.glass-scrim(var(--color-text), 55%, glass);
+  }
+
+  @include _wide {
+    position: static;
+    display: flex;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  @include a11y.forced-colors {
+    background-color: Canvas;
+    border-inline-end-color: ButtonText;
+  }
+}
+
+.ui-side-nav-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — the app and the button that folds its menu
+}
+
+.ui-side-nav-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-md); // Friends — sections of one menu
+}
+
+.ui-side-nav-section-title {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+// ============================================
+// Brand
+// ============================================
+
+.ui-side-nav-brand {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-sm); // Close Friends — the mark and the name
+  min-inline-size: 0;
+  min-block-size: var(--control-min-touch);
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:focus-visible {
+    @include a11y.focus-ring-inset;
+  }
+
+  @include a11y.forced-colors {
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+    }
+  }
+}
+
+.ui-side-nav-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--icon-size-lg);
+  block-size: var(--icon-size-lg);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+
+  &:not(img) {
+    background-color: var(--_side-nav-accent);
+    color: var(--color-on-primary);
+    font-size: var(--font-size-sm);
+  }
+
+  @include a11y.forced-colors {
+    border: var(--border-width-hairline) var(--border-style-solid) CanvasText;
+  }
+}
+
+.ui-side-nav-brand-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ============================================
+// Entries
+// ============================================
+
+.ui-side-nav-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-side-nav-row {
+  display: flex;
+  align-items: stretch;
+}
+
+// Two classes, so this wins over `.ui-nav-link`, which every link also has and
+// whose stylesheet comes later.
+.ui-side-nav .ui-side-nav-link {
+  --_nav-color: currentcolor;
+  --_nav-color-hover: var(--color-text);
+  --_nav-color-active: var(--color-text);
+
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-sm); // Close Friends — an icon and its label
+  min-inline-size: 0;
+  min-block-size: var(--control-min-touch);
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  @include a11y.touch-optimize;
+
+  @include a11y.motion-safe {
+    transition:
+      var(--motion-transition-color), var(--motion-transition-background);
+  }
+
+  // Under a parent, a label starts where the parent's own label does.
+  &[data-depth='1'] {
+    padding-inline-start: calc(var(--icon-size-md) / 2 + var(--space-sm));
+  }
+
+  &[data-depth='2'] {
+    padding-inline-start: calc(
+      var(--icon-size-md) / 2 + var(--space-sm) + var(--space-md)
+    );
+  }
+
+  &:hover {
+    color: var(--color-text);
+    @include a11y.state-background(hover, var(--_side-nav-accent));
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring-inset;
+  }
+
+  // Fainter than a live entry: collapsed, there is no "Soon" to tell them apart.
+  &[aria-disabled='true'] {
+    color: color-mix(in oklch, var(--color-text-muted) 65%, transparent);
+    background: none;
+    cursor: default;
+  }
+
+  &[aria-current] {
+    color: var(--_side-nav-accent);
+    font-weight: var(--font-weight-semibold);
+    @include a11y.state-background(selected, var(--_side-nav-accent));
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--space-xs);
+      inset-inline-start: 0;
+      inline-size: var(--border-width-medium);
+      border-radius: var(--radius-pill);
+      background-color: var(--_side-nav-accent);
+    }
+  }
+
+  @include a11y.forced-colors {
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+    }
+
+    &[aria-disabled='true'] {
+      color: GrayText;
+    }
+
+    &[aria-current] {
+      color: Highlight;
+
+      &::before {
+        background-color: Highlight;
+      }
+    }
+  }
+}
+
+// The groups around the current page.
+.ui-side-nav-item[data-current-inside] > .ui-side-nav-row > .ui-side-nav-link {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-side-nav-icon,
+.ui-side-nav-chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.ui-side-nav-letter {
+  display: none;
+}
+
+// Beside entries that have an icon, one without keeps its label in line. Weak,
+// so the collapsed menu, which shows the letter, wins.
+:where(.ui-side-nav-menu:has(.ui-side-nav-icon)) .ui-side-nav-letter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  inline-size: var(--icon-size-md);
+  visibility: hidden;
+}
+
+.ui-side-nav-label {
+  // Takes the free space, so a badge, dot or arrow sits at the row's end.
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-side-nav-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: var(--font-size-xs);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ui-side-nav-dot {
+  display: none;
+  flex: 0 0 auto;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-radius: var(--radius-pill);
+  background-color: var(--_side-nav-accent);
+
+  @include a11y.forced-colors {
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+.ui-side-nav-spoken,
+.ui-side-nav-inside {
+  @include a11y.visually-hidden;
+}
+
+.ui-side-nav-inside {
+  display: none;
+}
+
+// A closed group with a badge inside. Its own badge, if it has one, already
+// asks for attention.
+.ui-side-nav-item:not([data-badge]):has([data-badge]):has(
+    > .ui-side-nav-row > [aria-expanded='false']
+  )
+  > .ui-side-nav-row
+  :is(.ui-side-nav-dot, .ui-side-nav-inside) {
+  display: block;
+}
+
+// ============================================
+// Groups
+// ============================================
+
+.ui-side-nav-toggle {
+  .ui-side-nav-chevron {
+    // Points along the row when closed and down when open.
+    rotate: -90deg;
+
+    @include a11y.motion-safe {
+      transition: rotate var(--motion-duration-fast)
+        var(--motion-easing-standard);
+    }
+  }
+
+  &:dir(rtl) .ui-side-nav-chevron {
+    rotate: 90deg;
+  }
+
+  &[aria-expanded='true'] .ui-side-nav-chevron {
+    rotate: 0deg;
+  }
+}
+
+.ui-side-nav-group[hidden] {
+  display: none;
+
+  // Only a script can open a group, so without one every group is open. The
+  // design system's `[hidden]` reset is `!important`, so this has to be too.
+  @media (scripting: none) {
+    display: block !important;
+  }
+}
+
+// One guide line for the whole tree under a top-level entry. A line per level
+// would stack up and compete with the labels.
+.ui-side-nav-item[data-depth='0'] > .ui-side-nav-group > .ui-side-nav-list {
+  margin-inline-start: var(--_side-nav-guide);
+  border-inline-start: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-divider);
+}
+
+// Only in the collapsed menu. Two classes, to win over the link's `display`.
+.ui-side-nav .ui-side-nav-trigger,
+.ui-side-nav .ui-side-nav-group-title {
+  display: none;
+}
+
+// ============================================
+// Icon buttons and footer
+// ============================================
+
+// The kit's icon button, cut to the shape of the rows it sits among. Its focus
+// ring is inset like theirs, because the menu scrolls and would clip it.
+.ui-side-nav-control {
+  @include icon-control.icon-control-button;
+
+  flex: 0 0 auto;
+  inline-size: var(--control-min-touch);
+  min-block-size: var(--control-min-touch);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  @include a11y.touch-optimize;
+
+  > svg {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+  }
+
+  &:focus-visible {
+    @include a11y.focus-ring-inset;
+  }
+
+  @include a11y.forced-colors {
+    &:focus-visible {
+      outline: var(--focus-ring-width) var(--border-style-solid) Highlight;
+    }
+  }
+}
+
+.ui-side-nav-header > .ui-side-nav-control {
+  margin-inline-start: auto;
+}
+
+.ui-side-nav-collapse {
+  display: none;
+
+  @include _wide {
+    display: grid;
+  }
+}
+
+.ui-side-nav-close {
+  @include _wide {
+    display: none;
+  }
+}
+
+.ui-side-nav-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm); // Close Friends — the account and its controls
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--border-width-hairline) var(--border-style-solid)
+    var(--color-divider);
+}
+
+.ui-side-nav-footer {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline-start: var(--space-sm);
+}
+
+.ui-side-nav-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-xs); // Lovers — one cluster of controls
+  margin-inline-start: auto;
+}
+
+// ============================================
+// Collapsed to icons (wide only)
+// ============================================
+
+@include _icons {
+  inline-size: calc(
+    var(--control-min-touch) + 2 * var(--space-sm) +
+      var(--border-width-hairline)
+  );
+
+  .ui-side-nav-header,
+  .ui-side-nav-foot,
+  .ui-side-nav-actions {
+    flex-direction: column;
+  }
+
+  .ui-side-nav-header > .ui-side-nav-control,
+  .ui-side-nav-actions {
+    margin-inline: auto;
+  }
+
+  .ui-side-nav-brand {
+    justify-content: center;
+    padding: 0;
+    inline-size: var(--control-min-touch);
+  }
+
+  // Still the accessible name; only out of sight.
+  .ui-side-nav-brand-text,
+  .ui-side-nav-item[data-depth='0']
+    > :is(.ui-side-nav-row, .ui-side-nav-trigger)
+    .ui-side-nav-label {
+    @include a11y.visually-hidden;
+  }
+
+  .ui-side-nav-footer,
+  .ui-side-nav-section-title {
+    display: none;
+  }
+
+  // The headings are gone, so a line separates the sections.
+  .ui-side-nav-section + .ui-side-nav-section {
+    padding-block-start: var(--space-md);
+    border-block-start: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-divider);
+  }
+
+  .ui-side-nav-item[data-depth='0'] {
+    > :is(.ui-side-nav-row, .ui-side-nav-trigger) {
+      .ui-side-nav-letter {
+        display: inline;
+        visibility: visible;
+        font-weight: var(--font-weight-semibold);
+      }
+
+      // Still read out: the dot says nothing by itself.
+      .ui-side-nav-badge {
+        @include a11y.visually-hidden;
+      }
+
+      .ui-side-nav-dot {
+        position: absolute;
+        inset-block-start: var(--space-xs);
+        inset-inline-end: var(--space-xs);
+      }
+    }
+
+    > .ui-side-nav-row > .ui-side-nav-link,
+    > .ui-side-nav-trigger {
+      justify-content: center;
+      padding: 0;
+      inline-size: var(--control-min-touch);
+    }
+
+    &:is([data-badge], :has([data-badge]))
+      > :is(.ui-side-nav-row, .ui-side-nav-trigger)
+      .ui-side-nav-dot,
+    &:has([data-badge]) > .ui-side-nav-trigger .ui-side-nav-inside {
+      display: block;
+    }
+
+    // A group's row gives way to the button that opens its popover.
+    &:has(> .ui-side-nav-group) > .ui-side-nav-row {
+      display: none;
+    }
+
+    > .ui-side-nav-trigger {
+      display: flex;
+    }
+
+    // The page itself is out of sight in the popover, so its icon stands in.
+    &:is([data-current], [data-current-inside]) > .ui-side-nav-trigger {
+      color: var(--_side-nav-accent);
+      @include a11y.state-background(selected, var(--_side-nav-accent));
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: var(--space-xs);
+        inset-inline-start: 0;
+        inline-size: var(--border-width-medium);
+        border-radius: var(--radius-pill);
+        background-color: var(--_side-nav-accent);
+      }
+
+      @include a11y.forced-colors {
+        color: Highlight;
+
+        &::before {
+          background-color: Highlight;
+        }
+      }
+    }
+  }
+
+  .ui-side-nav-group[popover] {
+    --_side-nav-guide: var(--space-sm);
+
+    position: fixed;
+    inset: auto;
+    inset-inline-start: calc(var(--_side-nav-start, 0px) + var(--space-xs));
+    inline-size: 15rem;
+    max-block-size: calc(100dvh - var(--_side-nav-edge, 0px) - var(--space-sm));
+    margin: 0;
+    padding: var(--space-xs);
+    overflow-y: auto;
+    border: var(--border-width-hairline) var(--border-style-solid)
+      var(--color-divider);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    color: inherit;
+    box-shadow: var(--shadow-lg);
+
+    &[data-side='down'] {
+      inset-block-start: var(--_side-nav-edge, 0px);
+    }
+
+    &[data-side='up'] {
+      inset-block-end: var(--_side-nav-edge, 0px);
+    }
+  }
+
+  .ui-side-nav-group-title {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-min-touch);
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+}

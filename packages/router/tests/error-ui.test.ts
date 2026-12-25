@@ -6,6 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RouterError, RouterErrorCode } from '../src/router/features/errors';
 import { GlobalErrorFallback } from '../src/router/features/errors/global-error-fallback';
+import { createRetryHandler } from '../src/router/features/outlet/errors';
 
 describe('GlobalErrorFallback Component', () => {
   // ========== Test: User-Friendly Messages ==========
@@ -478,5 +479,17 @@ describe('GlobalErrorFallback Component', () => {
       (section as HTMLElement | null)?.classList?.contains('severity-info')
     ).toBe(true);
     expect(error.getSeverity()).toBe('info');
+  });
+});
+
+describe('createRetryHandler', () => {
+  it('reloads the page, also when the URL has a fragment', () => {
+    const reload = vi.spyOn(window.location, 'reload').mockReturnValue();
+    window.history.replaceState(null, '', '/api#signal');
+    createRetryHandler()();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#signal');
+    reload.mockRestore();
+    window.history.replaceState(null, '', '/');
   });
 });

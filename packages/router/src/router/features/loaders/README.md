@@ -48,7 +48,7 @@ Cache keys are generated from:
 {
   routeId: "user-profile",
   params: JSON.stringify({ id: "123" }),
-  queryKey: "sort=name&filter=active"  // Stable sorted
+  queryKey: "filter=active&sort=name"  // From generateQueryKey(query)
 }
 ```
 
@@ -109,8 +109,8 @@ function combineAbortSignals(signals: AbortSignal[]): AbortSignal
 
 **`generateQueryKey`**:
 - Stable sorting of query parameter keys
-- Consistent serialization for cache keys
-- Array value sorting for deterministic output
+- Names and values are percent-encoded, so different queries never share a key; no query gives `''`
+- Repeated values keep their URL order, so `?f=a&f=b` and `?f=b&f=a` are separate entries
 
 ## Loader Execution Flow
 
@@ -354,10 +354,10 @@ export const cache = {
 
 ### Manual Cache Management
 
-Access the global resource cache:
+Access the global resource cache. Build `queryKey` with `generateQueryKey`: it is `''` without a query, and names and values are percent-encoded. A load that started before your write, or before `clear()`, does not store its result; one that starts later does.
 
 ```typescript
-import { getResourceCache } from '@pithyjs/router';
+import { generateQueryKey, getResourceCache } from '@pithyjs/router';
 
 const cache = getResourceCache();
 
@@ -376,7 +376,7 @@ cache.set(
   {
     routeId: 'user-profile',
     params: JSON.stringify({ id: '123' }),
-    queryKey: ''
+    queryKey: generateQueryKey({ tab: 'main' }) // 'tab=main'
   },
   userData,
   navigationId,

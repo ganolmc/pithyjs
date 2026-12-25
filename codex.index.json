@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T01:22:41.491Z",
+  "updatedAt": "2026-12-25T20:33:08.053Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1887,7 +1887,7 @@
       "title": "<DocsSidebar> Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.340Z",
+      "updated": "2026-12-25T04:15:39.233Z",
       "related": [],
       "apis": [
         {
@@ -2507,7 +2507,7 @@
       "title": "<Navbar> Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-25T01:22:40.641Z",
+      "updated": "2026-12-25T04:15:39.234Z",
       "related": [],
       "apis": [
         {
@@ -2759,6 +2759,36 @@
           "name": "ShowProps",
           "stability": "stable",
           "signature": "interface ShowProps"
+        }
+      ]
+    },
+    {
+      "id": "pithy.ui-kit.side-nav",
+      "title": "<SideNav> Organism",
+      "category": "feature",
+      "tags": [],
+      "updated": "2026-12-25T04:15:39.234Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "DEFAULT_SIDE_NAV_STORAGE_KEY",
+          "stability": "experimental",
+          "signature": "'pithy:side-nav'"
+        },
+        {
+          "name": "SideNav",
+          "stability": "experimental",
+          "signature": "(props: SideNavProps) => { el: HTMLElement; destroy: () => void }"
+        },
+        {
+          "name": "SideNavItem",
+          "stability": "experimental",
+          "signature": "interface SideNavItem"
+        },
+        {
+          "name": "SideNavProps",
+          "stability": "experimental",
+          "signature": "interface SideNavProps"
         }
       ]
     },
@@ -3169,7 +3199,7 @@
         "roving-tabindex",
         "keyboard-utils"
       ],
-      "updated": "2026-06-23T07:39:31.680Z",
+      "updated": "2026-12-25T04:15:39.230Z",
       "related": [],
       "apis": []
     },
@@ -4885,7 +4915,7 @@
         "keyboard",
         "accessibility"
       ],
-      "updated": "2026-10-31T18:20:30.076Z",
+      "updated": "2026-12-25T04:15:39.230Z",
       "related": [],
       "apis": [
         {
@@ -4919,9 +4949,19 @@
           "signature": "isActivated(): boolean"
         },
         {
+          "name": "lockScroll",
+          "stability": "experimental",
+          "signature": "() => void"
+        },
+        {
           "name": "releaseScrollLock",
           "stability": "stable",
           "signature": "releaseScrollLock(): void"
+        },
+        {
+          "name": "unlockScroll",
+          "stability": "experimental",
+          "signature": "() => void"
         },
         {
           "name": "updateFocusableElements",
@@ -5716,7 +5756,7 @@
       "title": "PIDL Catalog",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-29T03:41:23.029Z",
+      "updated": "2026-12-25T04:15:39.232Z",
       "related": [],
       "apis": []
     },
@@ -5817,7 +5857,7 @@
         "params",
         "config"
       ],
-      "updated": "2026-08-19T09:54:54.246Z",
+      "updated": "2026-12-25T04:15:39.232Z",
       "related": [],
       "apis": []
     },
@@ -5961,7 +6001,7 @@
       "title": "Public PIDL Documentation",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-25T01:22:40.642Z",
+      "updated": "2026-12-25T04:15:39.235Z",
       "related": [],
       "apis": []
     },
@@ -5970,7 +6010,7 @@
       "title": "Public PIDL Metadata",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-25T01:22:40.642Z",
+      "updated": "2026-12-25T04:15:39.236Z",
       "related": [],
       "apis": [
         {
@@ -6944,7 +6984,7 @@
       "title": "V0.1 Component Registrations",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-21T01:15:21.220Z",
+      "updated": "2026-12-25T04:15:39.235Z",
       "related": [],
       "apis": [
         {
@@ -9165,6 +9205,36 @@
       ]
     },
     {
+      "id": "pithy.ui-kit.shared-drawer-locks",
+      "title": "Drawer Scroll Lock and Inert Background",
+      "category": "runtime",
+      "tags": [],
+      "updated": "2026-12-25T04:15:39.236Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "acquireScrollLock",
+          "stability": "internal",
+          "signature": "() => void"
+        },
+        {
+          "name": "inertOutside",
+          "stability": "internal",
+          "signature": "(el: HTMLElement) => () => void"
+        },
+        {
+          "name": "isScrollLocked",
+          "stability": "internal",
+          "signature": "() => boolean"
+        },
+        {
+          "name": "releaseScrollLock",
+          "stability": "internal",
+          "signature": "() => void"
+        }
+      ]
+    },
+    {
       "id": "pithy.shared.validation.email",
       "title": "Email Address Validation",
       "category": "runtime",
@@ -9402,7 +9472,7 @@
         "loaders",
         "loading-ui"
       ],
-      "updated": "2026-11-13T09:09:21.669Z",
+      "updated": "2026-12-25T20:33:07.347Z",
       "related": [
         "pithy.router.features.loading-ui"
       ],
@@ -10178,7 +10248,7 @@
         "lazy-loading",
         "error-handling"
       ],
-      "updated": "2026-10-31T00:03:07.793Z",
+      "updated": "2026-12-25T20:33:07.350Z",
       "related": [
         "pithy.router.errors",
         "pithy.router.core"
@@ -10221,7 +10291,7 @@
         "fallback-ui",
         "retry"
       ],
-      "updated": "2026-11-14T21:10:38.489Z",
+      "updated": "2026-12-25T20:33:07.349Z",
       "related": [
         "pithy.router.outlet"
       ],
@@ -10249,7 +10319,7 @@
         "encoding",
         "router"
       ],
-      "updated": "2026-06-23T07:39:31.734Z",
+      "updated": "2026-12-25T20:33:07.346Z",
       "related": [],
       "apis": [
         {
@@ -10296,6 +10366,26 @@
           "name": "pathCspSatisfiable",
           "stability": "internal",
           "signature": "<T>(domains: readonly (readonly T[])[], compatible: (a: T, b: T) => boolean) => boolean"
+        }
+      ]
+    },
+    {
+      "id": "pithy.ui-kit.shared-persisted-flags",
+      "title": "Persisted On/Off Flags",
+      "category": "runtime",
+      "tags": [],
+      "updated": "2026-12-25T04:15:39.237Z",
+      "related": [],
+      "apis": [
+        {
+          "name": "readPersistedFlags",
+          "stability": "internal",
+          "signature": "(key: string | null) => Record<string, boolean>"
+        },
+        {
+          "name": "writePersistedFlags",
+          "stability": "internal",
+          "signature": "(key: string | null, state: Record<string, boolean>) => void"
         }
       ]
     },
@@ -10407,7 +10497,7 @@
         "utility",
         "pure"
       ],
-      "updated": "2026-03-21T19:47:32.533Z",
+      "updated": "2026-12-25T20:33:07.348Z",
       "related": [
         "pithy.router.core.utils"
       ],
@@ -10503,7 +10593,7 @@
         "eviction",
         "prefetch"
       ],
-      "updated": "2026-06-23T07:39:31.744Z",
+      "updated": "2026-12-25T20:33:07.348Z",
       "related": [
         "pithy.router.loader"
       ],
@@ -10526,7 +10616,7 @@
         {
           "name": "set",
           "stability": "stable",
-          "signature": "<T>(key: CacheKey, data: T, navId: NavigationId, options?: CacheOptions) => void"
+          "signature": "<T>(key: CacheKey, data: T, navId: NavigationId, options?: CacheOptions, load?: PendingLoad) => void"
         }
       ]
     },
@@ -10620,7 +10710,7 @@
         "swr",
         "abort-controller"
       ],
-      "updated": "2026-04-14T05:45:05.917Z",
+      "updated": "2026-12-25T20:33:07.349Z",
       "related": [
         "pithy.router.core"
       ],
@@ -10703,7 +10793,7 @@
         "matcher",
         "parameters"
       ],
-      "updated": "2026-08-19T09:54:54.335Z",
+      "updated": "2026-12-25T20:33:07.346Z",
       "related": [
         "pithy.router.types"
       ],
@@ -10878,7 +10968,7 @@
         "outlets",
         "loaders"
       ],
-      "updated": "2026-11-14T21:10:38.488Z",
+      "updated": "2026-12-25T20:33:07.346Z",
       "related": [],
       "apis": [
         {
@@ -10987,7 +11077,7 @@
         "cleanup",
         "template-compiler"
       ],
-      "updated": "2026-10-31T00:03:07.794Z",
+      "updated": "2026-12-25T04:15:39.233Z",
       "related": [
         "pithy.router",
         "pithy.router.outlet"
@@ -10997,6 +11087,11 @@
           "name": "getGlobalRouter",
           "stability": "stable",
           "signature": "() => Router | null"
+        },
+        {
+          "name": "onGlobalRouter",
+          "stability": "experimental",
+          "signature": "(listener: (router: Router) => void) => () => void"
         },
         {
           "name": "setGlobalRouter",
@@ -11075,7 +11170,7 @@
         "cleanup",
         "experimental"
       ],
-      "updated": "2026-10-31T00:03:07.793Z",
+      "updated": "2026-12-25T20:33:07.349Z",
       "related": [
         "pithy.router.core"
       ],
@@ -13997,7 +14092,7 @@
         "route-matching",
         "configuration"
       ],
-      "updated": "2026-10-31T00:03:07.790Z",
+      "updated": "2026-12-25T20:33:07.347Z",
       "related": [],
       "apis": []
     },
@@ -14174,7 +14269,7 @@
       "title": "Shared Inline SVG Icons",
       "category": "types",
       "tags": [],
-      "updated": "2026-04-18T00:07:18.498Z",
+      "updated": "2026-12-25T04:15:39.236Z",
       "related": [],
       "apis": []
     },

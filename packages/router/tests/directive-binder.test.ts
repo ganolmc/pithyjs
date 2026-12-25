@@ -4,10 +4,11 @@
  * Tests for setGlobalRouter, getGlobalRouter, and directive binding
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRouter } from '../src/router/core/router';
 import {
   getGlobalRouter,
+  onGlobalRouter,
   setGlobalRouter,
 } from '../src/router/integration/directive-binder';
 import type { RouteNode } from '../src/router/core/types';
@@ -64,6 +65,64 @@ describe('Directive Binder', () => {
     // @codex:example pithy.router.directive-binding
     it('should return null before router is mounted', () => {
       expect(getGlobalRouter()).toBeNull();
+    });
+
+    it('tells listeners when a router mounts, after binding the links there', () => {
+      const link = document.createElement('a');
+      link.setAttribute('href', '/');
+      link.setAttribute('data-router-link', '');
+      const heard: unknown[] = [];
+      const stop = onGlobalRouter(router =>
+        heard.push([router, getGlobalRouter(), link.dataset.routerBound])
+      );
+      setGlobalRouter(null as any);
+      expect(heard).toEqual([]);
+      container.append(link);
+
+      const router = createRouter(simpleRoutes, { setAsGlobal: true });
+      router.mount(container);
+      expect(heard).toEqual([[router, router, 'true']]);
+
+      stop();
+      setGlobalRouter(router);
+      expect(heard).toHaveLength(1);
+      router.dispose();
+    });
+
+    it('mounts the first route and tells the others when a listener throws', async () => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const failure = new Error('listener');
+      const heard = vi.fn();
+      const stops = [
+        onGlobalRouter(() => {
+          throw failure;
+        }),
+        onGlobalRouter(heard),
+      ];
+      const router = createRouter(simpleRoutes, { setAsGlobal: true });
+      try {
+        // Resolved before mounting: only `mount` itself can render it now.
+        await vi.waitFor(() => expect(router.state()().match).not.toBeNull());
+        expect(() => router.mount(container)).not.toThrow();
+        expect(heard).toHaveBeenCalledExactlyOnceWith(router);
+        expect(logged).toHaveBeenCalledWith(expect.any(String), failure);
+        await vi.waitFor(() => expect(container.textContent).toBe('Home'));
+      } finally {
+        stops.forEach(stop => stop());
+        router.dispose();
+        logged.mockRestore();
+      }
+    });
+
+    it('does not tell a listener that an earlier one stopped', () => {
+      const heard = vi.fn();
+      const stopFirst = onGlobalRouter(() => stopSecond());
+      const stopSecond = onGlobalRouter(heard);
+      const router = createRouter(simpleRoutes, { setAsGlobal: true });
+      router.mount(container);
+      expect(heard).not.toHaveBeenCalled();
+      stopFirst();
+      router.dispose();
     });
 
     it('should return router after mount when setAsGlobal is true (default)', () => {

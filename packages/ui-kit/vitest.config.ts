@@ -5,6 +5,8 @@ import { componentScopes } from './src/compiler';
 
 export default defineConfig({
   plugins: [htmlTransformPlugin({ componentScopes })],
+  // Installs the `@pithyjs/signals` test helpers, for `subscriberCount`.
+  define: { __PITHY_TEST__: 'true' },
   resolve: {
     // ARRAY form, not the object map, so the bare `@pithyjs/ssr` entry can be
     // matched EXACTLY. Object-form keys are PREFIX matches; entries are tried

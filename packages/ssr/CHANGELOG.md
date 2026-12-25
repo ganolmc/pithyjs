@@ -1,5 +1,23 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.34
+
+### Patch Changes
+
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [64d9495]
+  - @pithyjs/router@0.2.0-beta.32
+  - @pithyjs/core@0.1.0-beta.31
+
 ## 0.2.0-beta.33
 
 ### Patch Changes

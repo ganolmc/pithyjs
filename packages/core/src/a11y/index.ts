@@ -10,6 +10,8 @@
 export {
   FocusTrap,
   createFocusTrap,
+  lockScroll,
+  unlockScroll,
   type FocusTrapOptions,
 } from './focus-trap';
 

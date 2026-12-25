@@ -1,5 +1,33 @@
 # @pithyjs/router
 
+## 0.2.0-beta.32
+
+### Minor Changes
+
+- 64d9495: Add `SideNav`, a vertical menu for an app's shell: icons, sections, nested pages, live badges, placeholders for pages that do not exist yet, a brand, and `footer` and `actions` slots. It collapses to icons and remembers that, and on narrow viewports it becomes a top bar with a drawer. `DocsSidebar` stays the choice for documentation trees.
+
+  `@pithyjs/core` exports `lockScroll` and `unlockScroll`, the scroll lock dialogs already used. The `SideNav` and `Navbar` drawers now share it, so closing a dialog opened from a drawer no longer leaves the page unable to scroll. When a dialog's opener is inside a popover that has closed since, focus now returns to the button that opens that popover.
+
+  `@pithyjs/router` exports `onGlobalRouter`, which tells a component rendered before the router when one mounts.
+
+### Patch Changes
+
+- ff5bdaa: A repeated query parameter keeps its empty values: `?f=&f=b` is now `{ f: ['', 'b'] }` instead of `{ f: 'b' }`.
+- ff5bdaa: A loader module that fails to download now shows the route's error view, as a loader that throws does. Before, the failure was only logged and the page mounted without its data. A loader that fails while prefetching no longer sets a route error, so it cannot replace a page that loaded.
+- ff5bdaa: A loader that returns `LOADER_FAILED` no longer has that result cached, so the next visit runs it again. A failed background refresh keeps the cached data.
+- ff5bdaa: An older background refresh can no longer overwrite the data of a newer one, or a value written with `getResourceCache().set()` after the refresh started, and it stays out after `clear()`. A cancelled navigation whose loader module arrives late no longer runs that loader, which could cancel the loader of the navigation that replaced it.
+- ff5bdaa: A URL with a malformed percent escape, such as `/100%`, no longer throws `URIError` while matching a dynamic or catch-all route, which left the page blank. The parameter keeps the text as written.
+- ff5bdaa: Prefetching a route no longer cancels the loader a navigation to that route is waiting for. It joins the running loader when the params and query match, and otherwise runs beside it. A navigation still replaces a prefetch of the same data, and the replaced run does not write the cache.
+- ff5bdaa: URLs whose queries differ no longer share cached loader data. `?q=a%26x%3Db` and `?q=a&x=b` had the same cache key, so one could show the other's data; repeated values in a different order are now separate entries too.
+
+  If you read or write `getResourceCache()` by hand, build `queryKey` with `generateQueryKey(query)`, now exported. Keys without special characters, such as `''` and `tab=main`, are unchanged; other names and values are percent-encoded.
+
+- ff5bdaa: When only the query changes and the loader fails, the route now shows its error view inside the layouts already on screen. Before, the previous query's page stayed with no sign of the failure.
+- ff5bdaa: Navigating again to a route that showed its error view now rebuilds it. Before, the error view stayed even when the second attempt succeeded. A module that failed to download still needs Retry, because the browser keeps the failed import until the page reloads.
+- ff5bdaa: Retry on a route's error view now reloads the page when its URL has a fragment. Before, the button did nothing on a URL such as `/api#signal`.
+- Updated dependencies [64d9495]
+  - @pithyjs/core@0.1.0-beta.31
+
 ## 0.2.0-beta.31
 
 ### Patch Changes

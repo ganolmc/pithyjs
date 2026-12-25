@@ -1,5 +1,32 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.47
+
+### Minor Changes
+
+- 64d9495: Add `SideNav`, a vertical menu for an app's shell: icons, sections, nested pages, live badges, placeholders for pages that do not exist yet, a brand, and `footer` and `actions` slots. It collapses to icons and remembers that, and on narrow viewports it becomes a top bar with a drawer. `DocsSidebar` stays the choice for documentation trees.
+
+  `@pithyjs/core` exports `lockScroll` and `unlockScroll`, the scroll lock dialogs already used. The `SideNav` and `Navbar` drawers now share it, so closing a dialog opened from a drawer no longer leaves the page unable to scroll. When a dialog's opener is inside a popover that has closed since, focus now returns to the button that opens that popover.
+
+  `@pithyjs/router` exports `onGlobalRouter`, which tells a component rendered before the router when one mounts.
+
+### Patch Changes
+
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [ff5bdaa]
+- Updated dependencies [64d9495]
+  - @pithyjs/router@0.2.0-beta.32
+  - @pithyjs/core@0.1.0-beta.31
+  - @pithyjs/vite-plugin@0.2.0-beta.35
+
 ## 1.0.0-beta.46
 
 ### Patch Changes

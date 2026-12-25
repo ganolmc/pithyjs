@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { FocusTrap, createFocusTrap } from '../src/a11y/focus-trap';
 
 describe('FocusTrap', () => {
@@ -117,6 +125,42 @@ describe('FocusTrap', () => {
     expect(document.activeElement).toBe(externalButton);
 
     document.body.removeChild(externalButton);
+  });
+
+  describe('when the opener is inside a closed popover', () => {
+    // jsdom has no popovers and focuses hidden elements, but not disabled ones.
+    function openFromPopover(): HTMLElement {
+      const host = document.createElement('div');
+      host.innerHTML = `
+        <div popover id="drawer">
+          <button popovertarget="drawer" disabled>Close</button>
+          <button class="opener">Search</button>
+        </div>
+        <button popovertarget="drawer" popovertargetaction="hide">Hide</button>
+        <button popovertarget="drawer" class="menu">Menu</button>
+        <button class="other">Other</button>`;
+      container.after(host);
+      onTestFinished(() => host.remove());
+      const opener = host.querySelector<HTMLButtonElement>('.opener')!;
+      opener.focus();
+      focusTrap = new FocusTrap(container);
+      focusTrap.activate();
+      opener.disabled = true;
+      return host;
+    }
+
+    it('focuses the button that opens the popover', () => {
+      const host = openFromPopover();
+      focusTrap.deactivate();
+      expect(document.activeElement).toBe(host.querySelector('.menu'));
+    });
+
+    it('leaves focus that has moved elsewhere alone', () => {
+      const host = openFromPopover();
+      host.querySelector<HTMLElement>('.other')!.focus();
+      focusTrap.deactivate();
+      expect(document.activeElement).toBe(host.querySelector('.other'));
+    });
   });
 
   it('should return focus to specified returnFocus element', () => {

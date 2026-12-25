@@ -20,6 +20,10 @@ import { Heading } from '../../atoms/content/heading/Heading';
 import { Icon } from '../../atoms/content/icon/Icon';
 import { Text } from '../../atoms/content/text/Text';
 import { nextUid } from '../../shared/common';
+import {
+  readPersistedFlags,
+  writePersistedFlags,
+} from '../../shared/persistedFlags';
 import { validateEnum } from '../../shared/section';
 
 /**
@@ -122,72 +126,6 @@ interface LinkNode {
   parent: GroupNode | null;
   /** Set when this link is a section landing page — its own group is expanded too. */
   ownGroup: GroupNode | null;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Persistence                                                        */
-/* ------------------------------------------------------------------ */
-
-/**
- * Read the persisted expansion map.
- *
- * Deliberately total: every failure mode degrades to `{}` rather than throwing.
- * The `localStorage` **access itself** is inside the `try`, not just the
- * `getItem` call — some embedders (and Safari with cookies blocked) throw a
- * SecurityError on merely touching `window.localStorage`, so a guard that only
- * wrapped `getItem` would still take the page down.
- *
- * Values are filtered to booleans one by one, so a hand-edited or
- * version-skewed blob contributes whatever entries are still valid instead of
- * poisoning the whole map.
- *
- * Module-local by design: nothing outside this file consumes it, and exporting
- * a helper no caller imports is dead public surface (and a `knip` failure).
- */
-function readPersistedState(key: string | null): Record<string, boolean> {
-  if (!key || typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
-      return {};
-    }
-    const out: Record<string, boolean> = {};
-    for (const [entryKey, value] of Object.entries(
-      parsed as Record<string, unknown>
-    )) {
-      if (typeof value === 'boolean') out[entryKey] = value;
-    }
-    return out;
-  } catch {
-    // Corrupt JSON, blocked storage, or an exotic embedder. Defaults are a
-    // correct sidebar; a thrown error is not.
-    return {};
-  }
-}
-
-/**
- * Persist the expansion map, swallowing every storage failure.
- *
- * `setItem` throws on quota exhaustion and in Safari private mode, and neither
- * is worth failing a navigation click over — the sidebar keeps working, it just
- * forgets across reloads.
- */
-function writePersistedState(
-  key: string | null,
-  state: Record<string, boolean>
-): void {
-  if (!key || typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(state));
-  } catch {
-    /* Quota, private mode, blocked storage — persistence is best-effort. */
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -360,7 +298,7 @@ export function DocsSidebar({
 
   // Persisted state is the BASE of the merge; the active route's ancestors are
   // layered on top at sync time and never written back here.
-  const persisted = readPersistedState(resolvedStorageKey);
+  const persisted = readPersistedFlags(resolvedStorageKey);
 
   const groups: GroupNode[] = [];
   const links: LinkNode[] = [];
@@ -635,7 +573,7 @@ export function DocsSidebar({
       // ONLY a deliberate click writes through. The force-expand below must not,
       // or arriving at a deep link would permanently erase the reader's collapse.
       persisted[group.key] = open;
-      writePersistedState(resolvedStorageKey, persisted);
+      writePersistedFlags(resolvedStorageKey, persisted);
     };
     group.toggle.addEventListener('click', onToggleClick);
     disposers.push(() =>

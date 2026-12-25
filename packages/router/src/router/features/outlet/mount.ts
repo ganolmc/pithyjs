@@ -138,7 +138,7 @@ export async function buildSegmentsOffDOM(
 ): Promise<{
   success: boolean;
   reason?: string | undefined;
-  /** The fragment already holds the failing layout's error view. */
+  /** The fragment already holds the failing segment's error view. */
   errorRendered?: boolean;
   fragment: DocumentFragment;
   firstChangedIndex: number;
@@ -149,6 +149,7 @@ export async function buildSegmentsOffDOM(
   const disposers: Array<(() => void) | undefined> = [];
   const outlets: Array<HTMLElement | undefined> = [];
   let container: DocumentFragment | HTMLElement = fragment;
+  let errorRendered = false;
 
   for (let i = firstChangedIndex; i < segmentChain.length; i++) {
     const segment = segmentChain[i];
@@ -202,6 +203,7 @@ export async function buildSegmentsOffDOM(
     container.appendChild(buildResult.element);
     disposers.push(buildResult.dispose);
     outlets.push(buildResult.outlet);
+    if (buildResult.failed) errorRendered = true;
     if (segment.kind === 'layout') {
       // A layout that rendered its error view has nowhere to put the rest;
       // that view is the final one, so the caller must not build another.
@@ -222,6 +224,7 @@ export async function buildSegmentsOffDOM(
 
   return {
     success: true,
+    errorRendered,
     fragment,
     firstChangedIndex,
     disposers,
@@ -236,6 +239,8 @@ type SegmentBuild = {
   dispose?: (() => void) | undefined;
   /** Where the next segment goes; set only for a layout segment. */
   outlet?: HTMLElement | undefined;
+  /** The element holds an error view where the page or layout would be. */
+  failed?: boolean | undefined;
 };
 
 /**
@@ -298,7 +303,12 @@ async function buildSegmentOffDOM(
       layout.outlet.appendChild(pageComponent.element);
 
       // Return the layout element (which now contains the page)
-      return { success: true, element: layout.el, dispose };
+      return {
+        success: true,
+        element: layout.el,
+        dispose,
+        failed: pageComponent.failed,
+      };
     }
 
     // No layout - just load the page component
@@ -322,6 +332,7 @@ async function buildSegmentOffDOM(
       success: true,
       element: component.element,
       dispose: component.cleanup,
+      failed: component.failed,
     };
   } catch (error) {
     console.error('[Router] Failed to build segment:', error);
@@ -420,6 +431,7 @@ export async function routeErrorSegment(
   success: boolean;
   element: HTMLElement;
   dispose?: (() => void) | undefined;
+  failed: true;
 }> {
   const { RouterError, RouterErrorCode: Codes } = await import('../errors');
   const { setRouteError } = await import('../errors/router-errors');
@@ -438,7 +450,12 @@ export async function routeErrorSegment(
   );
   setRouteError(node.id, err);
   const errorUI = await buildErrorUI(segment, navId, err, createRetryHandler());
-  return { success: true, element: errorUI.el, dispose: errorUI.destroy };
+  return {
+    success: true,
+    element: errorUI.el,
+    dispose: errorUI.destroy,
+    failed: true,
+  };
 }
 
 export function runAll(fns: Array<(() => void) | undefined>): void {
@@ -484,6 +501,7 @@ async function loadComponent(
       cleanup: errorUI.destroy,
       navId,
       route: node,
+      failed: true,
     };
   }
 
@@ -573,6 +591,7 @@ async function loadComponent(
       cleanup: view.dispose,
       navId,
       route: node,
+      failed: true,
     };
   }
 }

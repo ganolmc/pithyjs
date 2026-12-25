@@ -17,6 +17,12 @@ import {
   type PrefetchStrategy,
 } from '@pithyjs/router';
 import { nextUid } from '../../shared/common';
+import {
+  acquireScrollLock,
+  inertOutside,
+  isScrollLocked,
+  releaseScrollLock,
+} from '../../shared/drawerLocks';
 import { publishHeaderOffset } from '../../shared/headerOffset';
 import { captureSlot, extractSlot } from '../../shared/slots';
 import { validateEnum } from '../../shared/section';
@@ -90,55 +96,6 @@ function isItemActive(
   if (exact) return current === target;
   if (target === '/') return current === '/';
   return current === target || current.startsWith(target + '/');
-}
-
-// Ref-counted global state so concurrent drawers don't clobber each other's
-// snapshots. Last releaser restores the body overflow; each element's inert
-// count only drops to zero when every drawer that requested it has released.
-let scrollLockRefs = 0;
-let originalBodyOverflow = '';
-const inertRefs = new WeakMap<Element, number>();
-
-function acquireScrollLock(): void {
-  if (scrollLockRefs === 0) {
-    originalBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-  }
-  scrollLockRefs += 1;
-}
-
-function releaseScrollLock(): void {
-  if (scrollLockRefs === 0) return;
-  scrollLockRefs -= 1;
-  if (scrollLockRefs === 0) {
-    document.body.style.overflow = originalBodyOverflow;
-  }
-}
-
-function acquireInert(el: Element): void {
-  const count = inertRefs.get(el) ?? 0;
-  if (count === 0) el.setAttribute('inert', '');
-  inertRefs.set(el, count + 1);
-}
-
-function releaseInert(el: Element): void {
-  const count = inertRefs.get(el) ?? 0;
-  if (count <= 1) {
-    inertRefs.delete(el);
-    el.removeAttribute('inert');
-  } else {
-    inertRefs.set(el, count - 1);
-  }
-}
-
-/**
- * Test-only: reset the module-level ref counters so one test's leaked state
- * (e.g. a nav that opened but never closed) can't skew the next test's
- * acquire logic. Not exported from the public barrel.
- */
-export function __resetNavbarGlobalLocksForTest(): void {
-  scrollLockRefs = 0;
-  originalBodyOverflow = '';
 }
 
 /** @codexApi {"parent":"pithy.ui-kit.navbar","name":"Navbar","stability":"stable","signature":"(props: NavbarProps) => { el: HTMLElement; destroy: () => void }"} */
@@ -829,34 +786,14 @@ export function Navbar(props: NavbarProps): {
   };
   let heldScrollLock = false;
 
-  // Elements this instance has incremented an inert ref on. Instance-local so
-  // destroy only decrements what it acquired; the global ref map ensures other
-  // concurrent drawers keep the `inert` attribute while they still need it.
-  let inertedSiblings: HTMLElement[] = [];
-  // Walk from nav up to <body>, inerting siblings at every ancestor level.
-  // This ensures <main> inside a wrapper like <div id="app"> is also inerted,
-  // not just direct body children.
+  // Set while this instance holds the page behind the drawer inert.
+  let releaseInertHold: (() => void) | null = null;
   const applyInertSiblings = () => {
-    if (inertedSiblings.length > 0 || typeof document === 'undefined') return;
-    let cur: HTMLElement | null = nav;
-    while (cur && cur !== document.body) {
-      const parentEl: HTMLElement | null = cur.parentElement;
-      if (!parentEl) break;
-      for (const child of Array.from(parentEl.children)) {
-        if (!(child instanceof HTMLElement)) continue;
-        if (child === cur) continue;
-        // Skip elements that were inert before any drawer touched them — those
-        // belong to someone else (a modal, a permanently disabled panel, etc.).
-        if (child.hasAttribute('inert') && !inertRefs.has(child)) continue;
-        acquireInert(child);
-        inertedSiblings.push(child);
-      }
-      cur = parentEl;
-    }
+    releaseInertHold ??= inertOutside(nav);
   };
   const releaseInertSiblings = () => {
-    for (const el of inertedSiblings) releaseInert(el);
-    inertedSiblings = [];
+    releaseInertHold?.();
+    releaseInertHold = null;
   };
   // Clearing inline position before the close transition finishes snaps the
   // still-visible popover to the viewport's top-left, so we defer the clear
@@ -1018,9 +955,9 @@ export function Navbar(props: NavbarProps): {
     } else {
       // Body scroll-lock (set synchronously in beforetoggle) removes the
       // scrollbar, which widens nav.clientWidth past mobileAtNavWidth.
-      // Check the module-level ref count so another Navbar's open drawer
+      // Check the shared lock so another Navbar's open drawer
       // also pauses this instance's probe.
-      if (scrollLockRefs > 0) return;
+      if (isScrollLocked()) return;
       // Mobile: only attempt desktop when the nav has grown wider than
       // when we last switched.  This gates out the self-triggered callbacks
       // from the layout toggle below.

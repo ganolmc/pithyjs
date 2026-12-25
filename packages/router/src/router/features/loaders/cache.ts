@@ -23,6 +23,13 @@ interface CacheEntry<T = unknown> {
   navId: NavigationId;
 }
 
+/** A running load that may write the cache. */
+export interface PendingLoad {
+  key: string;
+  /** The entry was written or cleared after this load started. */
+  superseded: boolean;
+}
+
 /**
  * Cache key for resource cache
  */
@@ -42,6 +49,8 @@ export interface CacheKey {
  */
 export class ResourceCache {
   private cache = new Map<string, CacheEntry>();
+  /** In start order. Kept apart from the entries, which expire. */
+  private pending = new Set<PendingLoad>();
   private maxSize: number;
   private defaultTTL: number;
 
@@ -59,7 +68,7 @@ export class ResourceCache {
    * Generate cache key from route and parameters
    */
   private generateKey(key: CacheKey): string {
-    return `${key.routeId}:${key.params}:${key.queryKey}`;
+    return JSON.stringify([key.routeId, key.params, key.queryKey]);
   }
 
   /**
@@ -87,17 +96,25 @@ export class ResourceCache {
     return entry.data as T;
   }
 
-  /** @codexApi {"parent":"pithy.router.loader.cache","name":"set","stability":"stable","signature":"<T>(key: CacheKey, data: T, navId: NavigationId, options?: CacheOptions) => void"} */
+  /** @codexApi {"parent":"pithy.router.loader.cache","name":"set","stability":"stable","signature":"<T>(key: CacheKey, data: T, navId: NavigationId, options?: CacheOptions, load?: PendingLoad) => void"} */
   /**
    * Set cached data with TTL
+   *
+   * @param load - The load behind the write, from `begin`. A superseded load writes nothing.
    */
   public set<T>(
     key: CacheKey,
     data: T,
     navId: NavigationId,
-    options: CacheOptions = {}
+    options: CacheOptions = {},
+    load?: PendingLoad
   ): void {
     const cacheKey = this.generateKey(key);
+    if (load?.superseded) return;
+    for (const older of this.pending) {
+      if (older === load) break;
+      if (older.key === cacheKey) older.superseded = true;
+    }
     const ttl = options.ttl || this.defaultTTL;
 
     // Enforce size limit by removing oldest entries
@@ -122,5 +139,18 @@ export class ResourceCache {
    */
   public clear(): void {
     this.cache.clear();
+    for (const load of this.pending) load.superseded = true;
+  }
+
+  /** Track a load from its start, so that it cannot replace newer data. */
+  public begin(key: CacheKey): PendingLoad {
+    const load = { key: this.generateKey(key), superseded: false };
+    this.pending.add(load);
+    return load;
+  }
+
+  /** Stop tracking a load that finished or was cancelled. */
+  public end(load: PendingLoad): void {
+    this.pending.delete(load);
   }
 }

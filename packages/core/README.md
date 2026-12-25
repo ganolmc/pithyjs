@@ -341,6 +341,7 @@ The `@for` directive provides keyed, reactive list rendering with:
 | bindSwitchCases | switch | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindSwitchBlock | switch | `(switchNode: PithyNode, parentElement: Element, ctx: Record<string, unknown>, processedNodeIds: Set<string>, disposers: (() => void)[]) => boolean` | experimental | - |
 | handleConditionalChain | conditional-chain | `(domChain: Element[], astChain: PithyNode[], ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
+| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindForLoops | for | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, disposers?: (() => void)[], processedNodeIds?: Set<string>) => void` | stable | - |
 | createLoopManager | loop-manager | `<T>(options: LoopManagerOptions<T>) => LoopManager<T>` | stable | - |
 | safeInsertBefore | loop-helpers | `(parent: Node, newNode: Node, referenceNode: Node | null) => void` | stable | Safely inserts a node before a reference node, with fallback to appendChild |
@@ -352,7 +353,6 @@ The `@for` directive provides keyed, reactive list rendering with:
 | updateLoopSignals | loop-signals | `(signals: LoopSignals, idx: number, total: number) => void` | stable | Updates all positional signals for a loop item (idx, first, last, even, odd, count) Uses batch() for optimal performance |
 | createLoopContext | loop-signals | `(parentCtx: Record<string, unknown>, signals: LoopSignals, itemVar: string, indexVar?: string, countVar?: string, firstVar?: string, lastVar?: string, evenVar?: string, oddVar?: string) => Record<string, unknown>` | stable | Creates the context object for a loop item with all necessary signals. Helper signal names (count, first, last, even, odd) can be aliased to avoid shadowing in nested loops. |
 | findAllNestedLoopNodes | loop-traversal | `(node: PithyNode) => PithyNode[]` | stable | Recursively finds all nested loop nodes within a given node Used to process nested loops before binding to preserve data-pid references |
-| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 <!-- @codex:end -->
 
 ### Lazy Loading APIs
@@ -373,6 +373,8 @@ The `@for` directive provides keyed, reactive list rendering with:
 <!-- @codex:auto api="pithy.a11y.**" format="table" -->
 | API | Component | Signature | Stability | Description |
 | --- | --- | --- | --- | --- |
+| lockScroll | focus-trap | `() => void` | experimental | Stop the page from scrolling behind an overlay. Counted, and shared with every `FocusTrap`: pair each call with one `unlockScroll()`. |
+| unlockScroll | focus-trap | `() => void` | experimental | Release one `lockScroll()`. The last release restores the body's styles. |
 | FocusTrap | focus-trap | `class FocusTrap` | stable | Focus Trap Instance Manages focus containment within an element for accessible modals/dialogs |
 | activate | focus-trap | `activate(): void` | stable | - |
 | deactivate | focus-trap | `deactivate(options?: { holdScrollLock?: boolean }): void` | stable | - |
@@ -490,6 +492,7 @@ pnpm test -- --watch    # Watch mode
 | bindSwitchCases | - | - | - | Missing unit, integration |
 | bindSwitchBlock | - | - | - | Missing unit, integration |
 | handleConditionalChain | - | - | - | Missing unit, integration |
+| bindConditionals | - | - | - | Missing unit, integration |
 | bindForLoops | - | - | - | Missing unit, integration |
 | createLoopManager | - | - | - | Missing unit, integration |
 | safeInsertBefore | - | - | - | Missing unit, integration |
@@ -501,7 +504,6 @@ pnpm test -- --watch    # Watch mode
 | updateLoopSignals | - | - | - | Missing unit, integration |
 | createLoopContext | - | - | - | Missing unit, integration |
 | findAllNestedLoopNodes | - | - | - | Missing unit, integration |
-| bindConditionals | - | - | - | Missing unit, integration |
 <!-- @codex:end -->
 
 <!-- @codex:auto testing="pithy.core.**" format="table" -->
@@ -543,6 +545,8 @@ pnpm test -- --watch    # Watch mode
 <!-- @codex:auto testing="pithy.a11y.**" format="table" -->
 | Feature | Unit | Integration | E2E | Status |
 | --- | --- | --- | --- | --- |
+| lockScroll | - | - | - | Missing unit, integration |
+| unlockScroll | - | - | - | Missing unit, integration |
 | FocusTrap | ✓ | - | - | Missing integration |
 | activate | ✓ | - | - | Missing integration |
 | deactivate | ✓ | - | - | Missing integration |

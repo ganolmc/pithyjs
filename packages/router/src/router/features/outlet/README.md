@@ -263,6 +263,7 @@ interface RouteComponentInstance {
   cleanup?: () => void;         // Cleanup function (destroy)
   navId: NavigationId;          // Navigation that created this
   route: RouteNode;             // Route configuration
+  failed?: boolean;             // Rendered the error view instead of the page
 }
 ```
 

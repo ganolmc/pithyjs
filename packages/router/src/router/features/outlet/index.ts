@@ -23,6 +23,8 @@ import {
   runAll,
   type RouterInstance,
 } from './mount';
+import { routeErrors } from '../errors/router-errors';
+import { untrack } from '@pithyjs/signals';
 
 /** @codexApi {"parent":"pithy.router.outlet","name":"OutletManager","stability":"experimental","signature":"class OutletManager"} */
 /**
@@ -63,7 +65,7 @@ export class OutletManager {
   ): Promise<boolean> {
     const outletKey = this.getOutletKey(rootElement);
     try {
-      const estimate = firstDifference(
+      const estimate = firstToBuild(
         segmentChain,
         this.mountedChains.get(outletKey) ?? []
       );
@@ -82,7 +84,7 @@ export class OutletManager {
     const disposals = this.disposals;
     const forgets = this.forgets;
     try {
-      const changed = firstDifference(
+      const changed = firstToBuild(
         segmentChain,
         this.mountedChains.get(outletKey) ?? []
       );
@@ -124,7 +126,9 @@ export class OutletManager {
           null,
           loaderData
         );
-        built = buildResult.success;
+        // An error view is not recorded as mounted, so navigating to the same
+        // route again rebuilds it.
+        built = buildResult.success && !buildResult.errorRendered;
         view = buildResult;
         if (!built && !buildResult.errorRendered) {
           runAll([...buildResult.disposers].reverse());
@@ -349,3 +353,18 @@ function firstDifference(
 
 export { runAll };
 export type { RouterInstance };
+
+/**
+ * The first segment a mount builds. A page whose loader failed is built again
+ * even when it is already on screen, so that its error view shows.
+ */
+function firstToBuild(
+  chain: RouteSegmentChain[],
+  mounted: RouteSegmentChain[]
+): number {
+  const changed = firstDifference(chain, mounted);
+  const page = chain[chain.length - 1];
+  return changed === -1 && page && untrack(routeErrors).has(page.node.id)
+    ? chain.length - 1
+    : changed;
+}

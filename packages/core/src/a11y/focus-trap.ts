@@ -26,12 +26,18 @@ export interface FocusTrapOptions {
   preventScroll?: boolean;
 }
 
-// One lock shared by every trap: traps overlap when a dialog exits while the
-// next one opens, and only the last release may restore the body.
+// One lock shared by everything that covers the page: traps overlap when a
+// dialog exits while the next one opens, a drawer when it opens a dialog. Only
+// the last release may restore the body.
 let scrollLocks = 0;
 let savedBody: { overflow: string; paddingRight: string } | null = null;
 
-function lockScroll(): void {
+/** @codexApi {"parent":"pithy.a11y.focus-trap","name":"lockScroll","stability":"experimental","signature":"() => void"} */
+/**
+ * Stop the page from scrolling behind an overlay. Counted, and shared with
+ * every `FocusTrap`: pair each call with one `unlockScroll()`.
+ */
+export function lockScroll(): void {
   if (scrollLocks++ > 0) return;
   const body = document.body;
   const root = document.documentElement;
@@ -52,7 +58,9 @@ function lockScroll(): void {
   }
 }
 
-function unlockScroll(): void {
+/** @codexApi {"parent":"pithy.a11y.focus-trap","name":"unlockScroll","stability":"experimental","signature":"() => void"} */
+/** Release one `lockScroll()`. The last release restores the body's styles. */
+export function unlockScroll(): void {
   if (scrollLocks === 0 || --scrollLocks > 0 || !savedBody) return;
   document.body.style.overflow = savedBody.overflow;
   document.body.style.paddingRight = savedBody.paddingRight;
@@ -170,6 +178,7 @@ export class FocusTrap {
     const returnTarget = this.getReturnFocusTarget();
     if (returnTarget && returnTarget.focus) {
       returnTarget.focus();
+      this.focusOpenerOf(returnTarget);
     }
 
     this.isActive = false;
@@ -263,6 +272,33 @@ export class FocusTrap {
       return this.options.returnFocus;
     }
     return this.previouslyFocusedElement;
+  }
+
+  /**
+   * When `target` could not take focus because it is inside a closed popover,
+   * such as a drawer that gave way to this dialog, focus the button that opens
+   * that popover. Focus that is already elsewhere on the page is left alone.
+   */
+  private focusOpenerOf(target: HTMLElement): void {
+    const lost = () => {
+      const active = document.activeElement;
+      return (
+        !active || active === document.body || this.element.contains(active)
+      );
+    };
+    let popover = target.closest('[popover]');
+    while (popover && lost()) {
+      const { id } = popover;
+      for (const opener of document.querySelectorAll<HTMLElement>(
+        '[popovertarget]:not([popovertargetaction="hide" i])'
+      )) {
+        // One that is hidden too ignores `focus()`, so the next gets its turn.
+        if (id && lost() && opener.getAttribute('popovertarget') === id) {
+          opener.focus();
+        }
+      }
+      popover = popover.parentElement?.closest('[popover]') ?? null;
+    }
   }
 
   /**

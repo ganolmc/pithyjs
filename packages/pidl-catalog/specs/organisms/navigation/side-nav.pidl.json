@@ -1,0 +1,329 @@
+{
+  "kind": "component",
+  "id": "ui.side-nav",
+  "name": "SideNav",
+  "displayName": "Side navigation",
+  "version": "0.1.0",
+  "level": "organism",
+  "domain": "navigation",
+  "icon": "panel-left",
+  "studioReady": false,
+  "bidi": true,
+  "description": "An app's main menu, down the side of the page: links with icons, nested pages, sections, live badges, a brand at the top and slots at the bottom. It collapses to icons and remembers that. On narrow viewports it is a top bar whose button opens the same menu as a drawer. It renders the menu only, not the page beside it. studioReady is FALSE: the menu belongs to an app's shell and follows its live router, so there is nothing to author on a canvas.",
+  "props": [
+    {
+      "name": "label",
+      "label": "Label",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "string",
+      "required": true,
+      "placeholder": "Main",
+      "description": "Accessible name for the <nav> landmark. Required because a page may have several."
+    },
+    {
+      "name": "items",
+      "label": "Items",
+      "editor": {
+        "tab": "content"
+      },
+      "type": "SideNavItem[]",
+      "default": [],
+      "itemSchema": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible label. An entry without one is dropped."
+        },
+        "href": {
+          "type": "string",
+          "required": false,
+          "description": "Destination path. Omit for a group that is not a page itself. Values rejected by isSafeHref are dropped with a DEV warning."
+        },
+        "icon": {
+          "type": "string",
+          "required": false,
+          "description": "Icon name, from the app's sprite or the built-in catalog. Top-level entries only. The collapsed menu shows an entry without one as its first letter."
+        },
+        "items": {
+          "type": "SideNavItem[]",
+          "required": false,
+          "description": "Pages under this one, up to three levels in all. With an href as well, the entry is a page that also has pages under it."
+        },
+        "section": {
+          "type": "string",
+          "required": false,
+          "description": "Heading that starts a new section at this entry; the entries after it belong to the section until another begins. Top level only."
+        },
+        "badge": {
+          "type": "string",
+          "required": false,
+          "description": "Short text at the end of the row, usually a count. In code, pass an accessor for a live value. Empty text or '0' shows nothing."
+        },
+        "badgeLabel": {
+          "type": "string",
+          "required": false,
+          "description": "What the badge means, for screen readers: '2 waiting for approval'."
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "description": "A placeholder that leads nowhere yet: never active, out of the tab order, its items not shown. Its badge reads as plain text, for a note such as 'Soon'."
+        },
+        "exactActive": {
+          "type": "boolean",
+          "required": false,
+          "description": "Current only on exactly this path, not on the paths under it."
+        },
+        "prefetch": {
+          "type": "enum",
+          "required": false,
+          "description": "Prefetch strategy when a router is mounted. Default 'none'.",
+          "enum": ["none", "hover", "visible", "intent"]
+        },
+        "target": {
+          "type": "enum",
+          "required": false,
+          "description": "'_blank' opens in a new tab with rel='noopener noreferrer'.",
+          "enum": ["_blank", "_self"]
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a group starts open when the user has no saved choice. Default false."
+        },
+        "id": {
+          "type": "string",
+          "required": false,
+          "description": "Stable key for the group's saved open state. Defaults to the '/'-joined labels leading to it."
+        }
+      },
+      "description": "The menu's entries."
+    },
+    {
+      "name": "brand",
+      "label": "Brand",
+      "editor": {
+        "tab": "content"
+      },
+      "type": "string",
+      "placeholder": "Acme",
+      "description": "App name shown at the top, beside its mark."
+    },
+    {
+      "name": "brandImageSrc",
+      "label": "Brand image source",
+      "editor": {
+        "tab": "content"
+      },
+      "type": "string",
+      "description": "Square logo for the mark. Without it the mark is the brand's first letter. Needs `brand`, which names the link; without it neither is shown."
+    },
+    {
+      "name": "brandHref",
+      "label": "Brand link",
+      "editor": {
+        "tab": "content"
+      },
+      "type": "string",
+      "default": "/",
+      "description": "Where the brand links to."
+    },
+    {
+      "name": "collapsible",
+      "label": "Collapsible",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the menu can be collapsed to icons."
+    },
+    {
+      "name": "defaultCollapsed",
+      "label": "Start collapsed",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "boolean",
+      "default": false,
+      "description": "Start collapsed when the user has no saved choice."
+    },
+    {
+      "name": "storageKey",
+      "label": "Storage key",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "string | null",
+      "default": "pithy:side-nav",
+      "description": "localStorage key for what the user collapsed and opened; null saves nothing. Two menus on one origin need two keys."
+    },
+    {
+      "name": "skipToContentTarget",
+      "label": "Skip to content target",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "string",
+      "default": "main-content",
+      "description": "Id of the element the skip link jumps to, usually the <main>. It must exist on the page."
+    },
+    {
+      "name": "class",
+      "label": "Extra classes",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "string",
+      "required": false,
+      "description": "Extra class names appended after 'ui-side-nav'."
+    },
+    {
+      "name": "id",
+      "label": "Element id",
+      "editor": {
+        "tab": "settings"
+      },
+      "type": "string",
+      "required": false,
+      "description": "id for the <nav> element."
+    }
+  ],
+  "requiredProps": ["label"],
+  "events": [],
+  "slots": [
+    {
+      "name": "footer",
+      "displayName": "Footer",
+      "description": "Bottom of the menu, such as the signed-in user. Hidden while the menu is collapsed. Children with no slot go here."
+    },
+    {
+      "name": "actions",
+      "displayName": "Actions",
+      "description": "Icon-sized controls beside the footer. They stay visible in the collapsed menu.",
+      "accepts": ["ui.icon-button", "ui.icon-group"]
+    }
+  ],
+  "tokens": {
+    "surface": "--color-surface, with a --color-divider hairline on the page side",
+    "typography": "--font-size-sm + --line-height-body (entries), --font-size-xs (section headings, badges), --font-weight-semibold (current page, groups around it)",
+    "color": "--color-text-muted (rest), --color-text (hover, groups around the current page), --color-primary (current page, dot, mark)",
+    "control": "--control-min-touch on every link and button, WCAG 2.5.5",
+    "radius": "--radius-sm (rows), --radius-md (popover, brand), --radius-pill (accent bar, dot)",
+    "shadow": "--shadow-lg (popover), --shadow-xl (drawer)",
+    "state": "--state-hover-opacity and --state-selected-opacity via the a11y state-background mixin",
+    "focus": "--focus-ring-width via the focus-ring-inset mixin: the menu scrolls, and an outer ring would be clipped",
+    "motion": "--motion-transition-color, --motion-transition-background, --motion-duration-normal (drawer), --motion-duration-fast (arrow), all motion-safe",
+    "width": "--side-nav-width sets the column's width; default 16rem"
+  },
+  "spacing": {
+    "icon-to-label": "--space-sm (Close Friends) — an icon and what it stands for",
+    "parent-to-children": "no gap (Lovers) — a guide line ties pages to the page above them",
+    "section-to-section": "--space-md (Friends) — sections of one menu",
+    "header-to-body-to-footer": "--space-sm (Close Friends) — parts of one column"
+  },
+  "constraints": [
+    "Renders the menu only. Wrap it and the page in an element with the class `ui-side-nav-layout`, which puts the page beside the column or under the bar",
+    "Switches between column and bar at the design system's `md` breakpoint (48rem) of the VIEWPORT, because room for a side column is a property of the viewport",
+    "One menu element serves both layouts: a popover when narrow, laid out in place when wide",
+    "Exactly one entry is current, the longest match for the path. '/' matches only itself",
+    "The groups around the current page open when it becomes current and go back to the user's choice when it no longer is; only the user's own clicks are saved",
+    "A page with pages under it renders a link and a separate arrow button, because one control cannot both navigate and expand",
+    "In the collapsed menu a top-level group opens its pages in a popover, and the group's own page is the first link in it",
+    "A closed group with a badge somewhere inside shows a dot",
+    "Only strings go in `items`; a live badge is an accessor, so a new count does not rebuild the menu",
+    "While the drawer is open the page behind it is inert and does not scroll",
+    "All CSS uses logical properties",
+    "For documentation trees use <DocsSidebar>; for a horizontal bar, <Navbar>"
+  ],
+  "a11y": [
+    "WAI-ARIA APG Disclosure Navigation: real <a href> links and native <button aria-expanded> arrows, all ordinary tab stops, and no key handling of its own",
+    "A <nav> landmark with a required accessible name",
+    "A skip link is the first focusable element (WCAG 2.4.1)",
+    "aria-current=\"page\" on the current page; aria-current=\"true\" on the entry a page without its own entry sits under",
+    "The current page is weight, tint and an accent bar, never colour alone (WCAG 1.4.1)",
+    "A closed group is hidden, so its links leave the tab order and the accessibility tree",
+    "Labels and badges stay in the accessible name when the menu is collapsed, a group's icon adds 'Contains current page', and `title` repeats the label for the pointer",
+    "A badge's meaning comes from `badgeLabel`; a group whose pages have badges reads 'Has updates inside' where only its dot shows",
+    "The drawer takes focus when it opens, makes the page behind it inert, closes on Escape and returns focus to the menu button",
+    "Lists carry role=\"list\", which Safari otherwise drops from unstyled lists; a section's list is labelled by its heading",
+    "Disabled entries have no href, role=\"link\" and aria-disabled=\"true\"",
+    "Every link and button is at least 44px (WCAG 2.5.5)",
+    "Transitions are motion-safe; forced colours redraw the current page, the dot and the focus outline"
+  ],
+  "ai": {
+    "synonyms": [
+      "side nav",
+      "sidebar",
+      "app sidebar",
+      "side menu",
+      "vertical menu",
+      "vertical navigation",
+      "left nav",
+      "navigation drawer",
+      "navigation rail",
+      "app menu",
+      "dashboard menu",
+      "admin menu"
+    ],
+    "avoid": [
+      "using it for a documentation tree; that is <DocsSidebar>",
+      "using it together with <Navbar> as a second main menu",
+      "putting text or wide controls in `actions`; it must fit the collapsed menu",
+      "listing records that grow without limit, such as one entry per order; link to a page that lists them",
+      "nesting deeper than three levels"
+    ],
+    "patterns": [
+      "Flat: SideNav({ label: 'Main', brand: 'Acme', items: [{ label: 'Home', href: '/', icon: 'home' }] })",
+      "A page with pages under it: { label: 'Health', href: '/health', icon: 'activity', items: [{ label: 'Studio', href: '/health/studio' }] }",
+      "Live count: { label: 'Orders', href: '/orders', badge: () => String(open()), badgeLabel: () => open() + ' open' }",
+      "Not built yet: { label: 'Reports', disabled: true, badge: 'Soon' }"
+    ]
+  },
+  "designGuidance": {
+    "surface": "One quiet column on --color-surface with a hairline towards the page. Rows have no fill until hovered or current.",
+    "depth": "Flat as a column. Only what floats over the page has a shadow: the drawer and the collapsed menu's popover.",
+    "borders": "A hairline on the page side, above the footer, between sections of the collapsed menu, and one guide line for all the pages under a top-level entry.",
+    "interactivity": "Links navigate and arrows expand, never both. Following a link closes the drawer or popover it was in.",
+    "motion": "The drawer slides in and arrows turn. Groups open at once, without a height animation.",
+    "darkMode": "Nothing to do: every value is a design token.",
+    "bestPractices": "Give every top-level entry an icon, since the collapsed menu shows nothing else. Keep it to about seven entries a section. Reserve badges for things waiting on someone."
+  },
+  "examples": [
+    {
+      "id": "default",
+      "title": "Flat menu",
+      "pithy": "SideNav({ label: 'Main', brand: 'Acme', items: [{ label: 'Home', href: '/' }, { label: 'Orders', href: '/orders' }] })",
+      "assertions": [
+        "renders <nav class='ui-side-nav' aria-label='Main'>",
+        "each entry is an <a href> inside an <li>"
+      ]
+    },
+    {
+      "id": "nested",
+      "title": "A page with pages under it",
+      "pithy": "SideNav({ label: 'Main', items: [{ label: 'Health', href: '/health', items: [{ label: 'Studio', href: '/health/studio' }] }] })",
+      "assertions": [
+        "renders an <a> and a <button aria-expanded> side by side",
+        "on /health/studio the group is open and Studio has aria-current='page'"
+      ]
+    },
+    {
+      "id": "sections",
+      "title": "Sections",
+      "pithy": "SideNav({ label: 'Main', items: [{ section: 'Operate', label: 'Health', href: '/health' }, { section: 'Plan', label: 'Bets', href: '/bets' }] })",
+      "assertions": ["each section is its own list, labelled by its heading"]
+    },
+    {
+      "id": "badge",
+      "title": "Count and placeholder",
+      "pithy": "SideNav({ label: 'Main', items: [{ label: 'Deploys', href: '/deploys', badge: '2', badgeLabel: '2 waiting for approval' }, { label: 'Reports', disabled: true, badge: 'Soon' }] })",
+      "assertions": [
+        "the link is named 'Deploys 2 waiting for approval'",
+        "the placeholder has no href"
+      ]
+    }
+  ]
+}

@@ -32,3 +32,11 @@ export const EYE_OFF_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="100%
 export const HAMBURGER_ICON = `<svg class="ui-navbar-hamburger" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><line class="ui-navbar-hamburger-line" data-line="top" x1="4" y1="7" x2="20" y2="7"/><line class="ui-navbar-hamburger-line" data-line="mid" x1="4" y1="12" x2="20" y2="12"/><line class="ui-navbar-hamburger-line" data-line="bot" x1="4" y1="17" x2="20" y2="17"/></svg>`;
 
 export const CLOSE_ICON = `<svg class="ui-navbar-close-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`;
+
+// -- SideNav chrome ---------------------------------------------------------
+
+/** Three lines: opens the SideNav drawer. */
+export const MENU_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
+
+/** A panel with a side column: collapses and expands the SideNav. */
+export const PANEL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16"/></svg>`;

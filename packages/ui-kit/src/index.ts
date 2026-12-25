@@ -114,6 +114,12 @@ export {
   type DocsSidebarItem,
 } from './organisms/navigation/DocsSidebar';
 export {
+  SideNav,
+  DEFAULT_SIDE_NAV_STORAGE_KEY,
+  type SideNavProps,
+  type SideNavItem,
+} from './organisms/navigation/SideNav';
+export {
   TableOfContents,
   DEFAULT_TOC_CONTAINER,
   DEFAULT_TOC_LABEL,

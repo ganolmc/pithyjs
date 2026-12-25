@@ -208,6 +208,8 @@ export interface RouteComponentInstance {
   navId: NavigationId;
   /** Route node this component represents */
   route: RouteNode;
+  /** The element is the route's error view, not its page */
+  failed?: boolean | undefined;
 }
 
 /**

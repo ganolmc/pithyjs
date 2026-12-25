@@ -2894,6 +2894,62 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
       }
     ],
   },
+  "ui.side-nav": {
+    id: "ui.side-nav",
+    description: "An app's main menu, down the side of the page: links with icons, nested pages, sections, live badges, a brand at the top and slots at the bottom. It collapses to icons and remembers that. On narrow viewports it is a top bar whose button opens the same menu as a drawer. It renders the menu only, not the page beside it. studioReady is FALSE: the menu belongs to an app's shell and follows its live router, so there is nothing to author on a canvas.",
+    a11y: [
+      "WAI-ARIA APG Disclosure Navigation: real <a href> links and native <button aria-expanded> arrows, all ordinary tab stops, and no key handling of its own",
+      "A <nav> landmark with a required accessible name",
+      "A skip link is the first focusable element (WCAG 2.4.1)",
+      "aria-current=\"page\" on the current page; aria-current=\"true\" on the entry a page without its own entry sits under",
+      "The current page is weight, tint and an accent bar, never colour alone (WCAG 1.4.1)",
+      "A closed group is hidden, so its links leave the tab order and the accessibility tree",
+      "Labels and badges stay in the accessible name when the menu is collapsed, a group's icon adds 'Contains current page', and `title` repeats the label for the pointer",
+      "A badge's meaning comes from `badgeLabel`; a group whose pages have badges reads 'Has updates inside' where only its dot shows",
+      "The drawer takes focus when it opens, makes the page behind it inert, closes on Escape and returns focus to the menu button",
+      "Lists carry role=\"list\", which Safari otherwise drops from unstyled lists; a section's list is labelled by its heading",
+      "Disabled entries have no href, role=\"link\" and aria-disabled=\"true\"",
+      "Every link and button is at least 44px (WCAG 2.5.5)",
+      "Transitions are motion-safe; forced colours redraw the current page, the dot and the focus outline",
+    ],
+    examples: [
+      {
+        id: "default",
+        title: "Flat menu",
+        pithy: "SideNav({ label: 'Main', brand: 'Acme', items: [{ label: 'Home', href: '/' }, { label: 'Orders', href: '/orders' }] })",
+        assertions: [
+          "renders <nav class='ui-side-nav' aria-label='Main'>",
+          "each entry is an <a href> inside an <li>",
+        ],
+      },
+      {
+        id: "nested",
+        title: "A page with pages under it",
+        pithy: "SideNav({ label: 'Main', items: [{ label: 'Health', href: '/health', items: [{ label: 'Studio', href: '/health/studio' }] }] })",
+        assertions: [
+          "renders an <a> and a <button aria-expanded> side by side",
+          "on /health/studio the group is open and Studio has aria-current='page'",
+        ],
+      },
+      {
+        id: "sections",
+        title: "Sections",
+        pithy: "SideNav({ label: 'Main', items: [{ section: 'Operate', label: 'Health', href: '/health' }, { section: 'Plan', label: 'Bets', href: '/bets' }] })",
+        assertions: [
+          "each section is its own list, labelled by its heading",
+        ],
+      },
+      {
+        id: "badge",
+        title: "Count and placeholder",
+        pithy: "SideNav({ label: 'Main', items: [{ label: 'Deploys', href: '/deploys', badge: '2', badgeLabel: '2 waiting for approval' }, { label: 'Reports', disabled: true, badge: 'Soon' }] })",
+        assertions: [
+          "the link is named 'Deploys 2 waiting for approval'",
+          "the placeholder has no href",
+        ],
+      }
+    ],
+  },
   "ui.table-of-contents": {
     id: "ui.table-of-contents",
     description: "Docs sidebar listing the headings of the current page, highlighting the one the reader is at and updating on scroll. Pairs with <Prose>, whose .u-prose article is the default heading source. Renders a <nav> landmark around a real nested <ul>/<li> list of <a href=\"#id\"> links; the active entry carries aria-current=\"location\". studioReady is FALSE on purpose: the component derives its entire content from the live page DOM at construction, so there is nothing meaningful to author or preview on a studio canvas — an empty article yields an empty (hidden) nav. It is registered fully so the catalog and docs tooling can see it; it is simply not canvas-droppable.",

@@ -11,6 +11,10 @@ import {
   clearAllRouteErrors,
   routeErrors,
 } from '../src/router/features/errors/router-errors';
+import {
+  getResourceCache,
+  type LoaderContext,
+} from '../src/router/features/loaders';
 import { createTestRouter, waitForNavigation } from './helpers/setup';
 
 const created: string[] = [];
@@ -356,6 +360,42 @@ describe('navigating under a shared layout', () => {
     ).not.toBeNull();
     cleanup();
   });
+
+  it.each(['/app/data', '/app'])(
+    'keeps the layout when a query change on %s fails and the next one works',
+    async path => {
+      getResourceCache().clear();
+      clearAllRouteErrors();
+      const routes = appRoutes();
+      const loader = async () => ({
+        default: async ({ query }: LoaderContext) => {
+          if (query.q === 'bad') throw new Error('offline');
+          return 'data';
+        },
+      });
+      const app = routes[2]!;
+      app.imports.loader = loader;
+      app.children.push(
+        node('app.data', '/app/data', { page: component('data-page'), loader })
+      );
+      const page = path === '/app' ? '#app-page' : '#data-page';
+      const { router, container, cleanup } = setup(routes);
+      await go(router, path);
+      const layout = container.querySelector('#app-layout')!;
+
+      await go(router, `${path}?q=bad`);
+      expect(container.querySelector('#app-layout')).toBe(layout);
+      expect(layout.querySelector('[role="alert"]')).not.toBeNull();
+      expect(container.querySelector(page)).toBeNull();
+
+      await go(router, `${path}?q=good`);
+      expect(container.querySelector('#app-layout')).toBe(layout);
+      expect(layout.querySelector('[role="alert"]')).toBeNull();
+      expect(layout.querySelector(page)).not.toBeNull();
+      cleanup();
+      clearAllRouteErrors();
+    }
+  );
 });
 
 describe('layout-only nodes', () => {

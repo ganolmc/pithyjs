@@ -135,9 +135,6 @@ export function toElement(node: HTMLElement | DocumentFragment): HTMLElement {
  * Simple URL-level refresh for v0
  */
 export function createRetryHandler(): () => void {
-  return () => {
-    const currentUrl =
-      window.location.pathname + window.location.search + window.location.hash;
-    window.location.href = currentUrl;
-  };
+  // Assigning the current URL to `location.href` does nothing if it has a hash.
+  return () => window.location.reload();
 }

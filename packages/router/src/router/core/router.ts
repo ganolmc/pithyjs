@@ -519,6 +519,7 @@ export class Router {
           query,
           signal,
           navId: ROUTER_CONFIG.INITIAL_NAV_ID, // Use special navId for prefetch
+          prefetch: true,
         },
         this.routes
       );

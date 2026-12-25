@@ -42,6 +42,9 @@ function resolvePrefetchAttr(value: string | null): PrefetchStrategy {
  */
 let globalRouter: Router | null = null;
 
+/** Told each time a global router is set. */
+const routerListeners = new Set<(router: Router) => void>();
+
 const UNBOUND_LINKS = `a[${ROUTER_LINK_ATTRS.link}]:not([${ROUTER_LINK_ATTRS.bound}])`;
 
 /** Binds one `@routerLink` anchor; the `data-router-bound` mark prevents double binding. */
@@ -133,6 +136,32 @@ export function setGlobalRouter(router: Router): void {
   // Scan the DOM for any unbound router links and bind them
   // This handles the case where links were rendered before the router was mounted
   bindExistingRouterLinks(router);
+
+  if (!router) return;
+  for (const listener of [...routerListeners]) {
+    // A listener called before this one may have stopped it.
+    if (!routerListeners.has(listener)) continue;
+    try {
+      listener(router);
+    } catch (error) {
+      // We are inside `Router.mount`, which has yet to render the first route.
+      console.error('[Router] A global router listener failed:', error);
+    }
+  }
+}
+
+/** @codexApi {"parent":"pithy.router.directive-binding","name":"onGlobalRouter","stability":"experimental","signature":"(listener: (router: Router) => void) => () => void"} */
+/**
+ * Call `listener` each time a global router is set, once the links already on
+ * the page are bound to it. For a component that may render before the router
+ * mounts; it is not called for a router that is already there.
+ * An error it throws is logged, and does not stop the router from mounting.
+ *
+ * @returns A function that stops listening.
+ */
+export function onGlobalRouter(listener: (router: Router) => void): () => void {
+  routerListeners.add(listener);
+  return () => void routerListeners.delete(listener);
 }
 
 /** @codexApi {"parent":"pithy.router.directive-binding","name":"getGlobalRouter","stability":"stable","signature":"() => Router | null"} */

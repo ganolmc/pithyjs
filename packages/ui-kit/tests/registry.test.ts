@@ -278,6 +278,7 @@ const expectedIds = [
   'ui.table-of-contents',
   'ui.command-palette',
   'ui.docs-sidebar',
+  'ui.side-nav',
 ];
 
 describe('V0.1 registrations', () => {
@@ -302,7 +303,7 @@ describe('V0.1 registrations', () => {
   });
 
   it('has correct organism count', () => {
-    expect(getComponentsByLevel('organism')).toHaveLength(12);
+    expect(getComponentsByLevel('organism')).toHaveLength(13);
   });
 
   it('has correct section count', () => {
@@ -315,7 +316,7 @@ describe('V0.1 registrations', () => {
     expect(getComponentsByDomain('forms')).toHaveLength(15);
     expect(getComponentsByDomain('layout')).toHaveLength(5);
     expect(getComponentsByDomain('sections')).toHaveLength(6);
-    expect(getComponentsByDomain('navigation')).toHaveLength(4);
+    expect(getComponentsByDomain('navigation')).toHaveLength(5);
     expect(getComponentsByDomain('feedback')).toHaveLength(3);
     expect(getComponentsByDomain('data')).toHaveLength(9);
   });

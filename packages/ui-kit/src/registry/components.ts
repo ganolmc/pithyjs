@@ -96,6 +96,7 @@ const V0_1_COMPONENTS: (ComponentMeta | null)[] = [
   // Organisms — navigation
   fromMeta("ui.navbar", () => import("../organisms/navigation/Navbar")),
   fromMeta("ui.docs-sidebar", () => import("../organisms/navigation/DocsSidebar")),
+  fromMeta("ui.side-nav", () => import("../organisms/navigation/SideNav")),
   fromMeta("ui.table-of-contents", () => import("../organisms/navigation/TableOfContents")),
   fromMeta("ui.command-palette", () => import("../organisms/navigation/CommandPalette")),
 

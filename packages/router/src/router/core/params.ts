@@ -25,7 +25,7 @@ export function parseQueryParams(search: string): QueryParams {
   const urlParams = new URLSearchParams(search);
 
   for (const [key, value] of urlParams.entries()) {
-    if (params[key]) {
+    if (Object.prototype.hasOwnProperty.call(params, key)) {
       // Handle multiple values for same key
       if (Array.isArray(params[key])) {
         (params[key] as string[]).push(value);

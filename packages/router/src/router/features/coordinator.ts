@@ -50,6 +50,8 @@ export interface RouterStateUpdates {
  */
 export interface LoaderContext extends BaseLoaderContext {
   updateRouterState?: (updates: RouterStateUpdates) => void;
+  /** No page is waiting for this run, so it must not touch route errors. */
+  prefetch?: boolean;
 }
 
 /**
@@ -181,89 +183,88 @@ export class FeatureCoordinator {
         }
       }
 
-      // Execute the loader with caching and error handling
-      try {
-        const result = await executeRouteLoader(
-          route.id,
-          loaderFunction,
-          {
-            params: context.params,
-            query: context.query,
-            signal: context.signal,
-            navId: context.navId,
-          },
-          cacheOptions
-        );
+      // Cancelled during the imports: running now would abort the loader of
+      // the navigation that replaced this one.
+      if (context.signal.aborted) return false;
 
-        // Don't treat abort as error
-        if (context.signal.aborted) {
-          return false;
-        }
+      // Execute the loader with caching
+      const result = await executeRouteLoader(
+        route.id,
+        loaderFunction,
+        {
+          params: context.params,
+          query: context.query,
+          signal: context.signal,
+          navId: context.navId,
+        },
+        { ...cacheOptions, prefetch: context.prefetch === true }
+      );
 
-        // Check for LOADER_FAILED sentinel
-        if (result === LOADER_FAILED) {
-          const err = new RouterError(
-            'Loader failed',
-            {
-              navId: String(context.navId),
-              routeId: route.id,
-              parentRouteId: undefined,
-              routePath: route.pattern,
-              ts: Date.now(),
-            },
-            undefined,
-            RouterErrorCode.LOADER_FAILED_SENTINEL
-          );
-          setRouteError(route.id, err);
-          return false;
-        }
-
-        // Success: clear any previous error
-        clearRouteError(route.id);
-
-        // Update router state with the loaded data (if callback provided)
-        if (context.updateRouterState) {
-          context.updateRouterState({
-            loaderData: {
-              status: 'ready',
-              data: result,
-              navId: context.navId,
-              loadedAt: Date.now(),
-            },
-          });
-        }
-
-        return true;
-      } catch (cause) {
-        // Don't treat abort as error
-        if (context.signal.aborted) {
-          return false;
-        }
-
-        console.error('[Router] Loader failed:', cause);
-
-        // Create and set error
-        const err =
-          cause instanceof RouterError
-            ? cause
-            : new RouterError(
-                (cause as Error)?.message ?? 'Loader failed',
-                {
-                  navId: String(context.navId),
-                  routeId: route.id,
-                  parentRouteId: undefined,
-                  routePath: route.pattern,
-                  ts: Date.now(),
-                },
-                cause,
-                RouterErrorCode.LOADER_EXECUTION_ERROR
-              );
-
-        setRouteError(route.id, err);
+      // Don't treat abort as error
+      if (context.signal.aborted) {
         return false;
       }
-    } catch (error) {
-      console.error('[Router] Failed to load loader module:', error);
+
+      // Check for LOADER_FAILED sentinel
+      if (result === LOADER_FAILED) {
+        const err = new RouterError(
+          'Loader failed',
+          {
+            navId: String(context.navId),
+            routeId: route.id,
+            parentRouteId: undefined,
+            routePath: route.pattern,
+            ts: Date.now(),
+          },
+          undefined,
+          RouterErrorCode.LOADER_FAILED_SENTINEL
+        );
+        if (!context.prefetch) setRouteError(route.id, err);
+        return false;
+      }
+
+      // Success: clear any previous error
+      if (!context.prefetch) clearRouteError(route.id);
+
+      // Update router state with the loaded data (if callback provided)
+      if (context.updateRouterState) {
+        context.updateRouterState({
+          loaderData: {
+            status: 'ready',
+            data: result,
+            navId: context.navId,
+            loadedAt: Date.now(),
+          },
+        });
+      }
+
+      return true;
+    } catch (cause) {
+      // Don't treat abort as error
+      if (context.signal.aborted) {
+        return false;
+      }
+
+      console.error('[Router] Loader failed:', cause);
+
+      // Create and set error
+      const err =
+        cause instanceof RouterError
+          ? cause
+          : new RouterError(
+              (cause as Error)?.message ?? 'Loader failed',
+              {
+                navId: String(context.navId),
+                routeId: route.id,
+                parentRouteId: undefined,
+                routePath: route.pattern,
+                ts: Date.now(),
+              },
+              cause,
+              RouterErrorCode.LOADER_EXECUTION_ERROR
+            );
+
+      if (!context.prefetch) setRouteError(route.id, err);
       return false;
     }
   }

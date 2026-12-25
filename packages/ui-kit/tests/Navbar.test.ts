@@ -8,11 +8,8 @@ import {
   afterEach,
 } from 'vitest';
 import { axe } from 'vitest-axe';
-import {
-  Navbar,
-  __resetNavbarGlobalLocksForTest,
-  type NavbarItem,
-} from '../src/organisms/navigation/Navbar';
+import { Navbar, type NavbarItem } from '../src/organisms/navigation/Navbar';
+import { __resetDrawerLocksForTest } from '../src/shared/drawerLocks';
 import { clearRegistry } from '../src/registry/index';
 import { registerAll } from '../src/registry/components';
 import { renderPage, type PageDef } from '../src/registry/renderer';
@@ -139,7 +136,7 @@ describe('<Navbar> organism', () => {
     installResizeObserverMock();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
-    __resetNavbarGlobalLocksForTest();
+    __resetDrawerLocksForTest();
     (globalThis as any).__pithyComponentContext = undefined;
     (globalThis as any).__getComponentContext = undefined;
     // Reset scroll offset so scroll-aware chrome starts clean.

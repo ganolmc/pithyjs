@@ -20,6 +20,15 @@ describe('matcher — catch-all vs index precedence', () => {
     expect(findBestMatch('/a/b', patterns)?.params.slug).toEqual(['a', 'b']);
   });
 
+  it('decodes params, and keeps a malformed escape as written', () => {
+    const slug = (path: string) => findBestMatch(path, patterns)?.params.slug;
+    expect(slug('/docs/broken%20path')).toEqual(['docs', 'broken path']);
+    expect(slug('/100%')).toEqual(['100%']);
+    expect(slug('/docs/%E0/a%20b')).toEqual(['docs', '%E0', 'a b']);
+    expect(matchRoute('/u/100%', '/u/[id]')?.params.id).toBe('100%');
+    expect(matchRoute('/u/a%20b', '/u/[id]')?.params.id).toBe('a b');
+  });
+
   it('a bare catch-all does not match the root', () => {
     expect(matchRoute('/', '/[...slug]')).toBeNull();
   });

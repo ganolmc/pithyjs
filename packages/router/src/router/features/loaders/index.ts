@@ -6,15 +6,16 @@
 }
 */
 
-import type {
-  LoaderContext,
-  LoaderFunction,
-  ResourceState,
-  CacheStrategy,
-  RouteCacheOptions,
+import {
+  LOADER_FAILED,
+  type LoaderContext,
+  type LoaderFunction,
+  type ResourceState,
+  type CacheStrategy,
+  type RouteCacheOptions,
 } from '../../core/types';
 import { generateQueryKey, combineAbortSignals } from './engine';
-import { ResourceCache, type CacheKey } from './cache';
+import { ResourceCache, type CacheKey, type PendingLoad } from './cache';
 
 // Re-export types from core for convenience
 export type {
@@ -35,22 +36,37 @@ export interface CacheOptions {
   ttl?: number;
   /** Cache strategy */
   strategy?: CacheStrategy;
+  /** A speculative run: it never cancels a loader that is already running. */
+  prefetch?: boolean;
 }
 
 // Re-export ResourceCache and CacheKey from cache module
 export { ResourceCache, type CacheKey } from './cache';
+export { generateQueryKey } from './engine';
 
 /**
  * Global resource cache instance
  */
 const globalResourceCache = new ResourceCache();
 
+interface ActiveLoader {
+  routeId: string;
+  /** The cache entry the run will write. */
+  key: string;
+  kind: 'navigation' | 'prefetch' | 'refresh';
+  /** Runs with `no-store`, so its result is not cached. */
+  noStore: boolean;
+  controller: AbortController;
+  load: PendingLoad;
+  result: Promise<unknown>;
+}
+
 /** @codexApi {"parent":"pithy.router.loader","name":"LoaderManager","stability":"stable","signature":"class LoaderManager","description":"Manages route loaders with caching and cancellation support"} */
 /**
  * Loader manager for handling route loaders with caching and cancellation
  */
 export class LoaderManager {
-  private activeLoaders = new Map<string, AbortController>();
+  private activeLoaders = new Set<ActiveLoader>();
 
   /** @codexApi {"parent":"pithy.router.loader","name":"executeLoader","stability":"stable","signature":"<T>(routeId: string, loader: LoaderFunction<T>, context: LoaderContext, options?: CacheOptions) => Promise<T>","description":"Execute a loader with caching and cancellation support"} */
   /**
@@ -62,7 +78,10 @@ export class LoaderManager {
     context: LoaderContext,
     options: CacheOptions = {}
   ): Promise<T> {
-    const { params, query, signal, navId } = context;
+    const { params, query, signal } = context;
+    if (signal.aborted) {
+      throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+    }
 
     // Generate cache key
     const cacheKey: CacheKey = {
@@ -77,73 +96,104 @@ export class LoaderManager {
       if (cached !== null) {
         // For stale-while-revalidate, return cached data but revalidate in background
         if (options.strategy === 'swr') {
-          this.revalidateInBackground(
-            routeId,
-            loader,
-            context,
-            cacheKey,
-            options
-          );
+          this.revalidateInBackground(loader, context, cacheKey, options);
         }
         return cached;
       }
     }
 
-    // Cancel any existing loader for this route
-    const existingController = this.activeLoaders.get(routeId);
-    if (existingController) {
-      existingController.abort();
-    }
-
-    // Create new abort controller for this loader
-    const loaderController = new AbortController();
-    this.activeLoaders.set(routeId, loaderController);
-
-    // Chain abort signals
-    const combinedSignal = combineAbortSignals([
-      signal,
-      loaderController.signal,
-    ]);
-
-    try {
-      // Execute loader with combined abort signal
-      const loaderContext: LoaderContext = {
-        ...context,
-        signal: combinedSignal,
-      };
-
-      const result = await Promise.resolve(loader(loaderContext));
-
-      // Cache result if successful and not aborted
-      if (!combinedSignal.aborted && options.strategy !== 'no-store') {
-        globalResourceCache.set(cacheKey, result, navId, options);
+    const key = JSON.stringify(cacheKey);
+    for (const active of this.activeLoaders) {
+      if (active.routeId !== routeId || active.kind === 'refresh') continue;
+      if (options.prefetch) {
+        // Only a run that will still fill the cache, if this one would.
+        if (
+          active.key === key &&
+          !active.load.superseded &&
+          (!active.noStore || options.strategy === 'no-store')
+        ) {
+          return active.result as Promise<T>;
+        }
+      } else if (active.key === key || active.kind === 'navigation') {
+        // Aborted runs do not write the cache, so an overtaken prefetch cannot
+        // replace this run's data. Prefetches of other entries go on.
+        active.controller.abort();
       }
-
-      return result;
-    } finally {
-      // Clean up active loader
-      this.activeLoaders.delete(routeId);
     }
+
+    return this.run(
+      options.prefetch ? 'prefetch' : 'navigation',
+      loader,
+      context,
+      cacheKey,
+      options
+    );
   }
 
   /**
    * Revalidate cached data in background for stale-while-revalidate
    */
   private async revalidateInBackground<T>(
-    routeId: string,
     loader: LoaderFunction<T>,
     context: LoaderContext,
     cacheKey: CacheKey,
     options: CacheOptions
   ): Promise<void> {
     try {
-      const result = await Promise.resolve(loader(context));
-      if (!context.signal.aborted) {
-        globalResourceCache.set(cacheKey, result, context.navId, options);
-      }
+      await this.run('refresh', loader, context, cacheKey, options);
     } catch (error) {
       // Silently fail background revalidation
       console.warn('Background revalidation failed:', error);
+    }
+  }
+
+  /** Run the loader, and cache its result unless the entry has changed since. */
+  private async run<T>(
+    kind: ActiveLoader['kind'],
+    loader: LoaderFunction<T>,
+    context: LoaderContext,
+    cacheKey: CacheKey,
+    options: CacheOptions
+  ): Promise<T> {
+    const controller = new AbortController();
+    const signal = combineAbortSignals([context.signal, controller.signal]);
+    // Before the loader, which may start another run itself.
+    const load = globalResourceCache.begin(cacheKey);
+    const result = (async () => loader({ ...context, signal }))();
+    const active: ActiveLoader = {
+      routeId: cacheKey.routeId,
+      key: JSON.stringify(cacheKey),
+      kind,
+      noStore: options.strategy === 'no-store',
+      controller,
+      load,
+      result,
+    };
+    // On abort too: a cancelled loader may never settle.
+    const forget = () => {
+      this.activeLoaders.delete(active);
+      globalResourceCache.end(load);
+    };
+    if (signal.aborted) {
+      forget();
+    } else {
+      this.activeLoaders.add(active);
+      signal.addEventListener('abort', forget, { once: true });
+    }
+
+    try {
+      const data = await result;
+      if (
+        !signal.aborted &&
+        options.strategy !== 'no-store' &&
+        data !== LOADER_FAILED
+      ) {
+        globalResourceCache.set(cacheKey, data, context.navId, options, load);
+      }
+      return data;
+    } finally {
+      forget();
+      signal.removeEventListener('abort', forget);
     }
   }
 }

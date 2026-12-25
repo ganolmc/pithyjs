@@ -71,6 +71,7 @@ export const COMPONENT_PATHS: Record<string, string> = {
   // Organisms — navigation
   'ui.navbar': '../organisms/navigation/Navbar',
   'ui.docs-sidebar': '../organisms/navigation/DocsSidebar',
+  'ui.side-nav': '../organisms/navigation/SideNav',
   'ui.table-of-contents': '../organisms/navigation/TableOfContents',
   'ui.command-palette': '../organisms/navigation/CommandPalette',
 

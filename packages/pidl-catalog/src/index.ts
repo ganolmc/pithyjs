@@ -67,6 +67,7 @@ import subscribeForm from '../specs/organisms/forms/subscribe-form.pidl.json';
 import commandPalette from '../specs/organisms/navigation/command-palette.pidl.json';
 import docsSidebar from '../specs/organisms/navigation/docs-sidebar.pidl.json';
 import navbar from '../specs/organisms/navigation/navbar.pidl.json';
+import sideNav from '../specs/organisms/navigation/side-nav.pidl.json';
 import tableOfContents from '../specs/organisms/navigation/table-of-contents.pidl.json';
 
 // Sections
@@ -130,6 +131,7 @@ export const ALL_PIDL_SPECS = {
   [subscribeForm.id]: subscribeForm,
   [commandPalette.id]: commandPalette,
   [docsSidebar.id]: docsSidebar,
+  [sideNav.id]: sideNav,
   [navbar.id]: navbar,
   [tableOfContents.id]: tableOfContents,
   [contactSection.id]: contactSection,

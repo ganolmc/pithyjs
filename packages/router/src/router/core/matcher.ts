@@ -15,6 +15,7 @@ import {
   TrailingSlashPolicy,
 } from './types';
 import { MATCHER_SCORES } from './constants';
+import { decodeParam } from './params';
 
 /** @codexApi {"parent":"pithy.router.matcher","name":"parseRoutePattern","stability":"stable","signature":"(pattern: string) => RouteSegment[]","description":"Parse a route pattern into typed segments (static, dynamic, catch-all, group)"} */
 /**
@@ -174,7 +175,7 @@ export function extractParams(
 
     if (routeSegment.type === SegmentType.Dynamic && routeSegment.paramName) {
       // Single dynamic parameter
-      const value = decodeParams ? decodeURIComponent(pathValue) : pathValue;
+      const value = decodeParams ? decodeParam(pathValue) : pathValue;
       params[routeSegment.paramName] = value;
       pathIndex++;
     } else if (
@@ -184,7 +185,7 @@ export function extractParams(
       // Catch-all parameter - consume remaining segments
       const remainingSegments = pathSegments.slice(pathIndex);
       const values = decodeParams
-        ? remainingSegments.map(s => decodeURIComponent(s))
+        ? remainingSegments.map(s => decodeParam(s))
         : remainingSegments;
       params[routeSegment.paramName] = values;
       break; // Catch-all consumes everything

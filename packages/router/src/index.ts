@@ -44,6 +44,7 @@ export * from './router/integration/directives';
 export {
   setGlobalRouter,
   getGlobalRouter,
+  onGlobalRouter,
 } from './router/integration/directive-binder';
 
 // Export loader system
