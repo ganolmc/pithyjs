@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T20:08:11.757Z",
+  "updatedAt": "2026-12-25T01:22:41.491Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -2257,7 +2257,7 @@
       "title": "<HeroSection> Section Template",
       "category": "feature",
       "tags": [],
-      "updated": "2026-10-26T03:40:42.205Z",
+      "updated": "2026-12-25T01:22:40.643Z",
       "related": [],
       "apis": [
         {
@@ -2507,7 +2507,7 @@
       "title": "<Navbar> Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-22T13:01:41.183Z",
+      "updated": "2026-12-25T01:22:40.641Z",
       "related": [],
       "apis": [
         {
@@ -5961,7 +5961,7 @@
       "title": "Public PIDL Documentation",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-23T07:44:16.843Z",
+      "updated": "2026-12-25T01:22:40.642Z",
       "related": [],
       "apis": []
     },
@@ -5970,7 +5970,7 @@
       "title": "Public PIDL Metadata",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-20T20:38:23.311Z",
+      "updated": "2026-12-25T01:22:40.642Z",
       "related": [],
       "apis": [
         {

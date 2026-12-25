@@ -58,8 +58,11 @@
       "reactive": true,
       "label": "Image source",
       "type": "string | Signal<string>",
-      "editor": { "visibleWhen": { "prop": "variant", "equals": "split" } },
-      "placeholder": "https://placehold.co/480x320?text=Hero+image",
+      "editor": {
+        "type": "image",
+        "visibleWhen": { "prop": "variant", "equals": "split" }
+      },
+      "valueKinds": ["string"],
       "description": "Image source URL for split variant hero"
     },
     {
@@ -69,7 +72,6 @@
       "type": "string | Signal<string>",
       "kind": "alt-text",
       "editor": { "visibleWhen": { "prop": "variant", "equals": "split" } },
-      "placeholder": "Replace this image and update the alt text",
       "description": "Image alt text — required when imageSrc is provided"
     },
     {

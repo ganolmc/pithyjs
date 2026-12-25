@@ -108,7 +108,12 @@ export function HeroSection({
         `[<HeroSection>] Invalid variant: "${rawVariant}". Expected "centered" or "split". Falling back to "centered".`
       );
     }
-    if (resolvedImageSrc && !resolvedImageAlt) {
+    // `''` marks the image decorative.
+    if (
+      resolvedImageSrc &&
+      resolvedImageAlt !== '' &&
+      !String(resolvedImageAlt ?? '').trim()
+    ) {
       console.warn(
         `[<HeroSection>] imageSrc provided without imageAlt. Images must have alt text for accessibility.`
       );

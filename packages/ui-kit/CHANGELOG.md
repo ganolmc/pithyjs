@@ -1,5 +1,19 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.46
+
+### Patch Changes
+
+- b2fd249: - `ui.hero-section` `imageSrc` and `ui.navbar` `brandImageSrc` have the `image` editor type in `REGISTRY_META`, so an editor can offer an image picker for them. These two and `ui.image` `src` declare `valueKinds: ['string']`.
+  - `ui.image` and `ui.hero-section` no longer declare a sample picture or sample alt text as `placeholder`.
+  - New Doctor rule `image-missing` (error): an image with no picture, or a block that still shows the old sample picture.
+  - `a11y/img-alt` covers every block with an alt-text prop whose picture is shown, not only `ui.image`. Blank text and the old sample sentence count as missing. An image with no picture is left to `image-missing`. It also flags a navbar logo with neither alt text nor Brand text, and a decorative image in a navbar's `brand` slot.
+  - `section-missing-imagery` leaves a sample picture in the base props to `image-missing`.
+  - `HeroSection` no longer warns in development about `imageAlt: ''`, which marks the image decorative.
+  - New exports: `IMAGE_MISSING_RULE_ID`, `IMG_ALT_RULE_ID`, `hasRealImage`, `isSampleImage`, `isSampleAlt`, `imageryPropsOf`, `ImageryProps`, `logoPropsOf`, `shownSampleImageProp`, `brandMarkIds`.
+  - `Navbar` warns in development about a missing `brandImageAlt` only when there is no `brand` text.
+  - `Navbar` renders no home link for a `brand` or `brandImageSrc` that is only spaces; before, the link was there without a name.
+
 ## 1.0.0-beta.45
 
 ### Minor Changes

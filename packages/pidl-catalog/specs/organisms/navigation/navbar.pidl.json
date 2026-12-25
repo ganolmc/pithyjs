@@ -31,13 +31,15 @@
       "name": "brandImageSrc",
       "label": "Brand image source",
       "type": "string",
+      "editor": { "type": "image" },
+      "valueKinds": ["string"],
       "description": "Logo image URL shown at the start of the navbar."
     },
     {
       "name": "brandImageAlt",
       "label": "Brand image alt",
       "type": "string",
-      "description": "Alt text for the brand logo image. REQUIRED when brandImageSrc is set."
+      "description": "Alt text for the brand logo image. REQUIRED when brandImageSrc is set without brand text: the logo alone then names the home link."
     },
     {
       "name": "brandHref",
@@ -249,7 +251,7 @@
     "All CSS uses logical properties (inline-start/end, block-start/end) — RTL-safe",
     "Zero raw CSS values — every color/space/font-size/radius/shadow/duration uses a design system token",
     "Skip link is always the first focusable element inside <nav>",
-    "When brandImageSrc is provided, brandImageAlt must also be set",
+    "When brandImageSrc is provided without brand text, brandImageAlt must also be set, even with a projected brand slot: the drawer link is built from the props",
     "Mobile drawer is a CSS-only full-height side-sheet (position: fixed; inset-block: 0 0; inset-inline-end: 0; block-size: 100dvh). The JS anchor-positioning path early-exits on mobile so CSS owns layout",
     "Desktop popover positioning is direction-aware: RTL uses the toggle's physical-left edge, LTR uses the viewport-right-to-toggle-right distance",
     "Body scroll is locked (document.body.style.overflow='hidden') while the popover is open on mobile; restored on close and on destroy",
@@ -309,7 +311,7 @@
       "inertSiblings": "While the mobile popover is open, every direct child of document.body that does not contain the nav is marked `inert` so AT, hit-testing, and tabbing are all blocked behind the menu. Restored on close and on destroy. Belt-and-suspenders alongside body scroll lock."
     },
     "forcedColors": "forced-colors mode renders a ButtonText bottom border, uses system link colors, and keeps hamburger borders visible — WCAG 1.4.1 (Use of Color) parity.",
-    "contentAssertions": "Brand logo image requires brandImageAlt (enforced at compile time via discriminated-union prop types)."
+    "contentAssertions": "A brand logo image with no brand text beside it requires brandImageAlt (checked at runtime in development, and by Doctor)."
   },
 
   "ai": {

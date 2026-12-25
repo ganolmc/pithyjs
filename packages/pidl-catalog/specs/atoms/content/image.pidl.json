@@ -17,7 +17,7 @@
       "label": "Image source",
       "type": "string | Signal<string>",
       "required": true,
-      "placeholder": "https://placehold.co/600x400?text=Replace+me",
+      "valueKinds": ["string"],
       "description": "Image source URL (required)",
       "editor": { "type": "image" }
     },
@@ -28,7 +28,6 @@
       "type": "string | Signal<string>",
       "kind": "alt-text",
       "required": true,
-      "placeholder": "Replace this image and update the alt text",
       "description": "Alt text for accessibility — REQUIRED. Use \"\" only for purely decorative images."
     },
     {

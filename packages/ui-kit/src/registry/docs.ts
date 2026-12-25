@@ -2777,7 +2777,7 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
       "motion.bodyScrollLock: While the mobile popover is open, body overflow is set to 'hidden' so the document can't scroll behind it; restored on close and on destroy. Not a motion concern but prevents disorienting background movement on mobile.",
       "motion.inertSiblings: While the mobile popover is open, every direct child of document.body that does not contain the nav is marked `inert` so AT, hit-testing, and tabbing are all blocked behind the menu. Restored on close and on destroy. Belt-and-suspenders alongside body scroll lock.",
       "forcedColors: forced-colors mode renders a ButtonText bottom border, uses system link colors, and keeps hamburger borders visible — WCAG 1.4.1 (Use of Color) parity.",
-      "contentAssertions: Brand logo image requires brandImageAlt (enforced at compile time via discriminated-union prop types).",
+      "contentAssertions: A brand logo image with no brand text beside it requires brandImageAlt (checked at runtime in development, and by Doctor).",
     ],
     examples: [
       {

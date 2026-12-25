@@ -293,6 +293,41 @@ describe('<Navbar> organism', () => {
       expect(img.getAttribute('alt')).toBe('Acme Inc.');
     });
 
+    it('asks for a logo alt only when no brand text names the link', () => {
+      const warned = (props: { brand?: string; brandImageAlt?: string }) => {
+        const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mount({ label: 'Main', brandImageSrc: '/logo.svg', ...props });
+        const hit = spy.mock.calls.some(c =>
+          String(c[0]).includes('brandImageAlt')
+        );
+        spy.mockRestore();
+        return hit;
+      };
+      expect(warned({})).toBe(true);
+      expect(warned({ brand: ' ' })).toBe(true);
+      expect(warned({ brand: 'Rye' })).toBe(false);
+      expect(warned({ brandImageAlt: 'Rye' })).toBe(false);
+    });
+
+    it('renders no home link for a blank logo and wordmark', () => {
+      const links = (props: { brand?: string; brandImageSrc?: string }) =>
+        [
+          ...mount({
+            label: 'Main',
+            brandImageAlt: 'Rye',
+            ...props,
+          }).nav.querySelectorAll('.ui-navbar-brand, .ui-navbar-drawer-brand'),
+        ].map(a => a.querySelector('img')?.alt);
+      for (const blank of ['', '   ']) {
+        expect(links({ brandImageSrc: blank })).toEqual([]);
+        expect(links({ brand: blank })).toEqual([]);
+      }
+      expect(links({ brand: ' ', brandImageSrc: '/logo.svg' })).toEqual([
+        'Rye',
+        'Rye',
+      ]);
+    });
+
     it('renders both logo + wordmark when both brand inputs are set', () => {
       const { nav } = mount({
         label: 'Main',

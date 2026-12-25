@@ -222,6 +222,24 @@ describe('<HeroSection> Section Template', () => {
       expect(section.querySelector('.ui-hero-image-side')).toBeTruthy();
     });
 
+    it('warns about a missing or blank imageAlt, not an empty (decorative) one', () => {
+      const warned = (alt: { imageAlt?: string }) => {
+        const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mount({
+          heading: 'x',
+          variant: 'split',
+          imageSrc: 'a.jpg',
+          ...alt,
+        } as any);
+        const hit = spy.mock.calls.some(c => String(c[0]).includes('imageAlt'));
+        spy.mockRestore();
+        return hit;
+      };
+      expect(warned({})).toBe(true);
+      expect(warned({ imageAlt: '  ' })).toBe(true);
+      expect(warned({ imageAlt: '' })).toBe(false);
+    });
+
     it('invalid variant falls back to centered', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { section } = mount({ heading: 'Test', variant: 'banner' as any });

@@ -47,10 +47,11 @@ export interface NavbarItem {
   disabled?: boolean;
 }
 
+const hasText = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+
 /**
- * Brand image variant requires an alt. A discriminated union would force
- * TypeScript callers to pair brandImageSrc with brandImageAlt, but the
- * site builder passes plain JSON, so we also perform a runtime DEV check.
+ * A logo with no brand text beside it requires an alt. The site builder passes
+ * plain JSON, so this is a runtime DEV check, not a type.
  */
 /** @codexApi {"parent":"pithy.ui-kit.navbar","name":"NavbarProps","stability":"stable","signature":"interface NavbarProps"} */
 export interface NavbarProps {
@@ -58,9 +59,9 @@ export interface NavbarProps {
   label: string;
   /** Brand wordmark text (rendered beside the logo if both set). */
   brand?: string;
-  /** Brand logo image URL. When set, brandImageAlt is required. */
+  /** Brand logo image URL. */
   brandImageSrc?: string;
-  /** Alt text for the brand logo image (REQUIRED when brandImageSrc is set). */
+  /** Alt text for the brand logo image (REQUIRED when brandImageSrc is set without brand). */
   brandImageAlt?: string;
   /** Href for the brand link (default: "/"). */
   brandHref?: string;
@@ -166,9 +167,9 @@ export function Navbar(props: NavbarProps): {
         '[<Navbar>] `label` is required — <nav> needs an accessible name. A page may contain multiple <nav> elements.'
       );
     }
-    if (brandImageSrc && !brandImageAlt) {
+    if (hasText(brandImageSrc) && !hasText(brandImageAlt) && !hasText(brand)) {
       console.warn(
-        '[<Navbar>] `brandImageAlt` is required when `brandImageSrc` is set — screen readers need an accessible name for the logo image.'
+        '[<Navbar>] `brandImageAlt` is required when `brandImageSrc` is set without `brand` — the logo alone then names the home link.'
       );
     }
   }
@@ -228,9 +229,8 @@ export function Navbar(props: NavbarProps): {
   container.classList.add('ui-navbar-container');
   nav.appendChild(container);
 
-  const brandHasImage =
-    typeof brandImageSrc === 'string' && brandImageSrc.length > 0;
-  const brandHasText = typeof brand === 'string' && brand.length > 0;
+  const brandHasImage = hasText(brandImageSrc);
+  const brandHasText = hasText(brand);
   const safeBrandHref =
     typeof brandHref === 'string' && isSafeHref(brandHref) ? brandHref : '/';
 
