@@ -7,10 +7,11 @@ The shared module contains code that works **identically on both server and clie
 The shared module consists of:
 
 1. **[head.ts](head.ts)** - Head API for SEO (title, meta tags, Open Graph)
-2. **[types.ts](types.ts)** - Type definitions shared across server/client
-3. **[entry-path.ts](entry-path.ts)** - Entry-naming rules for static export sinks
-4. **[css-purge.ts](css-purge.ts)** - Static-export CSS purge decisions
-5. **[shell-helpers.ts](shell-helpers.ts)** - Outlet injection and route→file paths
+2. **[seo.ts](seo.ts)** - Page metadata, JSON-LD, `sitemap.xml` and `robots.txt`
+3. **[types.ts](types.ts)** - Type definitions shared across server/client
+4. **[entry-path.ts](entry-path.ts)** - Entry-naming rules for static export sinks
+5. **[css-purge.ts](css-purge.ts)** - Static-export CSS purge decisions
+6. **[shell-helpers.ts](shell-helpers.ts)** - Outlet injection and route→file paths
 
 Everything here is **Node-free by construction**, so `@pithyjs/ssr/browser` can
 re-export it to code running in a real browser.
@@ -60,7 +61,7 @@ The same `head()` function works differently based on environment:
 │                         │     │                         │
 │ Collects into SSR       │     │ Directly updates DOM:   │
 │ context for later       │     │ document.title = "..."  │
-│ HTML generation         │     │ <meta> tags in <head>   │
+│ HTML generation         │     │ <meta>, canonical link  │
 └─────────────────────────┘     └─────────────────────────┘
 ```
 
@@ -127,6 +128,65 @@ interface HeadConfig {
 { charset: 'utf-8' }
 ```
 
+## SEO Helpers
+
+Pure functions, exported from `@pithyjs/ssr`:
+
+| Function | Purpose |
+|----------|---------|
+| `seoHead(options)` | A `head()` config with title, description, canonical link, Open Graph and Twitter tags |
+| `jsonLd(data)` | A structured-data script for `head({ script: [...] })` |
+| `generateSitemap(entries)` | The contents of `sitemap.xml` |
+| `robotsTxt(options?)` | The contents of `robots.txt` |
+
+```typescript
+import { head, jsonLd, seoHead } from '@pithyjs/ssr';
+
+head(
+  seoHead({
+    title: 'Docs',
+    description: 'How to start.',
+    url: 'https://example.com/docs',
+    image: 'https://example.com/card.png',
+  })
+);
+head({
+  script: [
+    jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Example',
+      url: 'https://example.com/',
+    }),
+  ],
+});
+```
+
+- `title`, `description` and `url` are required. `image`, `imageAlt`, `siteName`, `type` and `twitterCard` add a tag only when given, except that an `image` sets `twitter:card` to `summary_large_image`.
+- `url` and `image` must be absolute; `seoHead` does not check them.
+- `jsonLd` writes `<` as `\u003c`, so text in the data cannot end the script. The browser side of `head()` ignores scripts.
+
+After an export, write the two files next to the pages:
+
+```typescript
+import { generateSitemap, robotsTxt } from '@pithyjs/ssr';
+
+generateSitemap([
+  'https://example.com/',
+  { url: 'https://example.com/docs', lastmod: '2026-01-31' },
+]);
+robotsTxt({
+  sitemap: 'https://example.com/sitemap.xml',
+  disallow: ['/admin'],
+});
+```
+
+`generateSitemap` throws on a URL that is not absolute http(s), and `robotsTxt` on a relative `sitemap` or a value with a line break. Without `disallow`, everything may be crawled.
+
+### One canonical per page
+
+A page has one `<link rel="canonical">`, so the last one wins: a later `head()` call over an earlier one, and the page over the app shell. In the browser `head()` creates or updates the tag, because share actions read it. It does not remove it: a page without a canonical, such as a not-found page, has to remove the previous page's tag itself.
+
 ## Key Features
 
 ### 1. Automatic Deduplication
@@ -148,6 +208,8 @@ Deduplication keys:
 - `http-equiv` tags: By `http-equiv` value
 - `property` tags: By `property` value (og:, twitter:, fb:)
 - `name` tags: By `name` value
+- `og:image`: a new image drops the `og:image:*` tags of the one it replaces
+- Links: By `rel` and `href`; only one canonical is kept
 
 ### 2. XSS Prevention
 
@@ -289,7 +351,7 @@ if (!meta) {
 meta.content = config.meta.content;
 ```
 
-Note: Link/script manipulation is intentionally limited on client - bundlers handle those.
+The canonical link is created or updated the same way. Other links and all scripts are ignored on the client - bundlers handle those.
 
 ## Types Reference
 

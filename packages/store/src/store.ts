@@ -159,6 +159,13 @@ export interface MutateOptions {
    * has diverged.
    */
   history?: boolean;
+  /**
+   * Joins this mutation to the undo step of the tracked mutation just before
+   * it when both carry the same key. For a stream of small edits to one field,
+   * such as typing. Any other tracked mutation, undo() or redo() ends the
+   * step; there is no time limit, so use a new key after a pause.
+   */
+  mergeKey?: string;
   persist?: boolean;
 }
 
@@ -178,7 +185,8 @@ export interface Store<T> {
    * auto-save is scheduled.
    *
    * A snapshot of the pre-mutation state is pushed onto the undo stack
-   * unless `options.history` is false.
+   * unless `options.history` is false or `options.mergeKey` joins it to the
+   * step before.
    */
   mutate(fn: (draft: T) => void, options?: MutateOptions): void;
 
@@ -317,7 +325,7 @@ export function createStore<T>(config: StoreConfig<T>): Store<T> {
       if (options?.history === false) {
         history.clearRedo();
       } else {
-        history.push(currentValue);
+        history.push(currentValue, options?.mergeKey);
       }
       stateSignal.set(committed);
 

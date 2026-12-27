@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T20:33:08.053Z",
+  "updatedAt": "2026-12-26T20:44:42.890Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -6128,7 +6128,7 @@
       "title": "Reactive Store",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-05T21:01:56.794Z",
+      "updated": "2026-12-26T07:44:06.309Z",
       "related": [],
       "apis": [
         {
@@ -6424,7 +6424,7 @@
       "title": "Snapshot-based Undo/Redo History",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.250Z",
+      "updated": "2026-12-26T07:44:06.309Z",
       "related": [],
       "apis": [
         {

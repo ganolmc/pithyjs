@@ -74,15 +74,40 @@ export function setContextGetter(
 
 /**
  * Get unique key for a meta tag (for deduplication)
- *
- * @internal
  */
-export function getMetaKey(meta: MetaTag): string {
+function getMetaKey(meta: MetaTag): string {
   if (meta.charset) return 'charset';
   if (meta.httpEquiv) return `http-equiv:${meta.httpEquiv}`;
   if (meta.property) return `property:${meta.property}`;
   if (meta.name) return `name:${meta.name}`;
   return `content:${meta.content}`;
+}
+
+const relWords = (rel: string): string[] =>
+  rel.split(/[\t\n\f\r ]+/).filter(Boolean);
+const isCanonicalWord = (word: string): boolean =>
+  word.toLowerCase() === 'canonical';
+
+/** `rel` without `canonical`; empty when it says nothing else. */
+const otherRels = (rel: string): string =>
+  relWords(rel)
+    .filter(word => !isCanonicalWord(word))
+    .join(' ');
+
+/**
+ * Whether a link is the canonical and nothing else.
+ *
+ * @internal
+ */
+export function isOnlyCanonical(link: LinkTag): boolean {
+  return isCanonical(link) && !otherRels(link.rel);
+}
+
+/**
+ * Whether a link is the page's canonical, of which it can have only one.
+ */
+function isCanonical(link: Pick<LinkTag, 'rel'>): boolean {
+  return relWords(link.rel).some(isCanonicalWord);
 }
 
 /**
@@ -92,36 +117,85 @@ function getLinkKey(link: LinkTag): string {
   return `${link.rel}:${link.href}`;
 }
 
+const isImage = (tag: MetaTag): boolean => tag.property === 'og:image';
+const isImageDetail = (tag: MetaTag): boolean =>
+  tag.property?.startsWith('og:image:') ?? false;
+
 /**
- * Merge meta tags, deduplicating by key (later values override)
+ * Drop the `og:image:*` details of an image that a later one in the same list
+ * replaces. Details before the first image belong to that image.
  */
-function mergeMeta(existing: MetaTag[], incoming: MetaTag[]): MetaTag[] {
-  const map = new Map<string, MetaTag>();
-
-  // Add existing
-  for (const meta of existing) {
-    map.set(getMetaKey(meta), meta);
+function dropReplacedDetails(tags: readonly MetaTag[]): MetaTag[] {
+  let image: string | undefined;
+  let kept: MetaTag[] = [];
+  for (const tag of tags) {
+    if (isImage(tag)) {
+      if (image !== undefined && image !== tag.content) {
+        kept = kept.filter(other => !isImageDetail(other));
+      }
+      image = tag.content;
+    }
+    kept.push(tag);
   }
-
-  // Add/override with incoming
-  for (const meta of incoming) {
-    map.set(getMetaKey(meta), meta);
-  }
-
-  return Array.from(map.values());
+  return kept;
 }
 
 /**
- * Merge link tags, deduplicating by rel+href
+ * Join meta tags, deduplicating by key (later values override). A new
+ * `og:image` drops the `og:image:*` details of the one it replaces.
+ *
+ * @internal
+ */
+export function mergeMeta(
+  existing: readonly MetaTag[],
+  incoming: readonly MetaTag[]
+): MetaTag[] {
+  let before = dropReplacedDetails(existing);
+  const after = dropReplacedDetails(incoming);
+  const image = before.filter(isImage).pop();
+  const next = after.filter(isImage).pop();
+  if (image && next && image.content !== next.content) {
+    before = before.filter(tag => !isImageDetail(tag));
+  }
+
+  const map = new Map<string, MetaTag>();
+  for (const meta of [...before, ...after]) {
+    map.set(getMetaKey(meta), meta);
+  }
+
+  // Open Graph reads a detail as part of the image before it.
+  const merged = Array.from(map.values());
+  const imageAt = merged.findIndex(isImage);
+  const detailAt = merged.findIndex(isImageDetail);
+  if (detailAt !== -1 && detailAt < imageAt) {
+    const [tag] = merged.splice(imageAt, 1);
+    merged.splice(detailAt, 0, tag);
+  }
+  return merged;
+}
+
+/**
+ * Keep only the last canonical. An earlier link that also has another relation
+ * stays for that one.
+ *
+ * @internal
+ */
+export function keepLastCanonical(links: readonly LinkTag[]): LinkTag[] {
+  const last = links.map(isCanonical).lastIndexOf(true);
+  return links.flatMap((link, i) => {
+    if (i === last || !isCanonical(link)) return [link];
+    const rel = otherRels(link.rel);
+    return rel ? [{ ...link, rel }] : [];
+  });
+}
+
+/**
+ * Merge link tags, deduplicating by rel+href; the last canonical wins
  */
 function mergeLinks(existing: LinkTag[], incoming: LinkTag[]): LinkTag[] {
   const map = new Map<string, LinkTag>();
 
-  for (const link of existing) {
-    map.set(getLinkKey(link), link);
-  }
-
-  for (const link of incoming) {
+  for (const link of keepLastCanonical([...existing, ...incoming])) {
     map.set(getLinkKey(link), link);
   }
 
@@ -228,7 +302,8 @@ function updateClientMeta(meta: MetaTag): void {
     return;
   }
 
-  let element = document.querySelector(selector) as HTMLMetaElement | null;
+  // Only the head: a meta in the body is an item's microdata.
+  let element = document.head.querySelector<HTMLMetaElement>(selector);
 
   if (!element) {
     element = document.createElement('meta');
@@ -247,6 +322,56 @@ function updateClientMeta(meta: MetaTag): void {
 }
 
 /**
+ * Point the page's canonical link at `href` on client. The document may have
+ * come with several; a link that has another relation too keeps that one.
+ */
+function updateClientCanonical(href: string): void {
+  let own: Element | undefined;
+
+  for (const link of document.head.querySelectorAll('link[rel]')) {
+    const rel = link.getAttribute('rel') ?? '';
+    if (!isCanonical({ rel })) continue;
+    const others = otherRels(rel);
+    if (others) link.setAttribute('rel', others);
+    else if (own) link.remove();
+    else own = link;
+  }
+
+  if (!own) {
+    own = document.createElement('link');
+    document.head.appendChild(own);
+  }
+
+  // It may have been adopted as ` Canonical `.
+  own.setAttribute('rel', 'canonical');
+  own.setAttribute('href', href);
+}
+
+/**
+ * Add or update meta tags on client. The preview image and its details are one
+ * group, which the document may have several of, so all of them are placed again.
+ */
+function updateClientMetas(tags: MetaTag[]): void {
+  const image = tags.filter(tag => isImage(tag) || isImageDetail(tag));
+  if (image.length > 0) {
+    const current = new Map<MetaTag, HTMLMetaElement>();
+    for (const element of document.head.querySelectorAll<HTMLMetaElement>(
+      'meta[property="og:image"],meta[property^="og:image:"]'
+    )) {
+      const property = element.getAttribute('property') ?? '';
+      current.set({ property, content: element.content }, element);
+      element.remove();
+    }
+    for (const tag of mergeMeta([...current.keys()], image)) {
+      const kept = current.get(tag);
+      if (kept) document.head.append(kept);
+      else updateClientMeta(tag);
+    }
+  }
+  tags.filter(tag => !image.includes(tag)).forEach(updateClientMeta);
+}
+
+/**
  * Apply head config to client DOM
  */
 function applyToClient(config: HeadConfig): void {
@@ -257,14 +382,14 @@ function applyToClient(config: HeadConfig): void {
   }
 
   if (config.meta) {
-    for (const meta of config.meta) {
-      updateClientMeta(meta);
-    }
+    updateClientMetas(config.meta);
   }
 
-  // Note: Link and script manipulation on client is more complex
-  // and typically not needed (handled by bundler/framework)
-  // We focus on title and meta for client-side updates
+  // Browsers' share actions read the canonical. Other links and scripts are
+  // left to the bundler.
+  for (const link of config.link ?? []) {
+    if (isCanonical(link)) updateClientCanonical(link.href);
+  }
 
   if (config.htmlAttrs) {
     for (const [key, value] of Object.entries(config.htmlAttrs)) {
@@ -289,7 +414,8 @@ function applyToClient(config: HeadConfig): void {
  *
  * Can be called multiple times - values are merged.
  * On server: collects into SSR context
- * On client: updates DOM directly
+ * On client: updates the title, meta tags and canonical link in the DOM;
+ * other links and scripts are ignored
  *
  * @param config - Head configuration
  *

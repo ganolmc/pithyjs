@@ -5,13 +5,14 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import type { HeadState } from '../types.js';
+import type { HeadConfig, HeadState } from '../types.js';
 import {
   head,
   renderHead,
   renderHtmlAttrs,
   setContextGetter,
 } from '../head.js';
+import { mergeHead } from '../shell-helpers.js';
 
 // =============================================================================
 // Test Helpers
@@ -668,6 +669,303 @@ describe('edge cases', () => {
 
     // The key should be escaped
     expect(html).toContain('&quot;');
+  });
+});
+
+describe('canonical link', () => {
+  const canonical = (href: string) => ({ rel: 'canonical', href });
+  const icon = { rel: 'icon', href: '/icon.svg' };
+
+  afterEach(() => setContextGetter(() => undefined));
+
+  it('keeps the last one on the server, and every other link', () => {
+    const context = createMockContext();
+    setContextGetter(() => context as any);
+    const alternate = { rel: 'alternate', href: '/feed.xml' };
+    head({ link: [icon, canonical('https://example.com/a')] });
+    head({ link: [{ rel: 'Canonical', href: 'https://example.com/b' }] });
+    head({ link: [alternate, canonical('https://example.com/a')] });
+
+    const links = context.head.link;
+    expect(links.filter(l => /canonical/i.test(l.rel))).toEqual([
+      canonical('https://example.com/a'),
+    ]);
+    expect(links).toContainEqual(icon);
+    expect(links).toContainEqual(alternate);
+  });
+
+  it('is written once when two calls share the same object', () => {
+    const context = createMockContext();
+    setContextGetter(() => context as any);
+    const shared = canonical('https://example.com/a');
+    head({ link: [shared, shared] });
+    head({ link: [shared] });
+    expect(context.head.link).toEqual([shared]);
+  });
+
+  it('is matched as one word of the rel, on both sides of a merge', () => {
+    const context = createMockContext();
+    setContextGetter(() => context as any);
+    const old = [
+      { rel: ' canonical ', href: '/old' },
+      { rel: 'canonical alternate', href: '/en' },
+    ];
+    const expected = [{ rel: 'alternate', href: '/en' }, canonical('/new')];
+    head({ link: old });
+    head({ link: [canonical('/new')] });
+    expect(context.head.link).toEqual(expected);
+    expect(
+      mergeHead({ link: old }, { link: [canonical('/new')] }).link
+    ).toEqual(expected);
+  });
+
+  describe('in the browser', () => {
+    const hrefs = () =>
+      [...document.querySelectorAll('link')].map(l => [
+        l.rel,
+        l.getAttribute('href'),
+      ]);
+
+    beforeEach(() => document.head.replaceChildren());
+    afterEach(() => document.head.replaceChildren());
+
+    it('is created, then updated in place', () => {
+      head({ link: [canonical('https://example.com/a')] });
+      expect(hrefs()).toEqual([['canonical', 'https://example.com/a']]);
+      const tag = document.querySelector('link');
+      head({ link: [canonical('https://example.com/b')] });
+      expect(hrefs()).toEqual([['canonical', 'https://example.com/b']]);
+      expect(document.querySelector('link')).toBe(tag);
+    });
+
+    it('is left alone by a call without one', () => {
+      head({ link: [canonical('https://example.com/a')] });
+      head({ title: 'B', link: [icon] });
+      expect(hrefs()).toEqual([['canonical', 'https://example.com/a']]);
+    });
+
+    const adopt = (markup: string) => {
+      document.head.innerHTML = markup;
+      head({ link: [canonical('/new')] });
+      return hrefs();
+    };
+
+    it('replaces every canonical the document came with', () => {
+      expect(
+        adopt(
+          '<link rel="canonical" href="/old"><link rel="Canonical" href="/older">'
+        )
+      ).toEqual([['canonical', '/new']]);
+    });
+
+    it('recognises a rel with whitespace', () => {
+      const links = adopt('<link rel=" canonical " href="/old">');
+      expect(links).toEqual([['canonical', '/new']]);
+    });
+
+    it('keeps the other relations of a link that was also canonical', () => {
+      expect(
+        adopt('<link rel="canonical alternate" href="/old" hreflang="en">')
+      ).toEqual([
+        ['alternate', '/old'],
+        ['canonical', '/new'],
+      ]);
+    });
+
+    it('goes in the head when only the body has one', () => {
+      document.body.innerHTML = '<link rel="canonical" href="/body">';
+      adopt('');
+      const written = document.head.querySelector('link');
+      document.body.replaceChildren();
+      expect(written?.getAttribute('href')).toBe('/new');
+    });
+  });
+});
+
+describe('preview image', () => {
+  const image = (href: string, ...details: [string, string][]) => ({
+    meta: [
+      { property: 'og:image', content: href },
+      ...details.map(([name, content]) => ({
+        property: `og:image:${name}`,
+        content,
+      })),
+    ],
+  });
+  const first = image('/a.png', ['alt', 'Diagram A'], ['width', '1200']);
+  const toPairs = (meta: { property?: string; content: string }[]) =>
+    Object.fromEntries(meta.map(m => [m.property, m.content]));
+
+  const onServer = (...configs: HeadConfig[]) => {
+    const context = createMockContext();
+    setContextGetter(() => context as any);
+    configs.forEach(head);
+    setContextGetter(() => undefined);
+    return toPairs(context.head.meta);
+  };
+  const acrossLayers = (...configs: HeadConfig[]) =>
+    toPairs(
+      configs.reduce<HeadConfig>((a, b) => mergeHead(a, b), {}).meta ?? []
+    );
+  const inBrowser = (...configs: HeadConfig[]) => {
+    document.head.replaceChildren();
+    configs.forEach(head);
+    const tags = [...document.head.querySelectorAll('meta')].map(m => ({
+      property: m.getAttribute('property') ?? '',
+      content: m.content,
+    }));
+    document.head.replaceChildren();
+    return toPairs(tags);
+  };
+
+  describe.each([
+    ['two head() calls on the server', onServer],
+    ['the shell and the page', acrossLayers],
+    ['two head() calls in the browser', inBrowser],
+  ])('across %s', (_, merge) => {
+    it('drops the details of the image it replaces', () => {
+      expect(merge(first, image('/b.png'))).toEqual({ 'og:image': '/b.png' });
+      expect(merge(first, image('/b.png', ['alt', 'B']))).toEqual({
+        'og:image': '/b.png',
+        'og:image:alt': 'B',
+      });
+    });
+
+    it('does so within one list of tags too', () => {
+      const both = { meta: [...first.meta, ...image('/b.png').meta] };
+      expect(merge(both)).toEqual({ 'og:image': '/b.png' });
+      expect(merge({}, both)).toEqual({ 'og:image': '/b.png' });
+      const again = { meta: [...first.meta, ...image('/a.png').meta] };
+      expect(merge(again)).toMatchObject({ 'og:image:alt': 'Diagram A' });
+    });
+
+    it('keeps the details of the new image when they come before it', () => {
+      const reversed = {
+        meta: [...image('/b.png', ['alt', 'B']).meta].reverse(),
+      };
+      expect(merge(first, reversed)).toEqual({
+        'og:image': '/b.png',
+        'og:image:alt': 'B',
+      });
+    });
+
+    it('keeps them while the image stays the same', () => {
+      const kept = { 'og:image:alt': 'Diagram A', 'og:image:width': '1200' };
+      expect(merge(first, image('/a.png'))).toMatchObject(kept);
+      expect(merge(first, { title: 'B', meta: [] })).toMatchObject(kept);
+    });
+  });
+});
+
+describe('a document that comes with several preview images', () => {
+  const OLD: [string, string][] = [
+    ['og:image', '/a.png'],
+    ['og:image:alt', 'A'],
+    ['og:image', '/b.png'],
+    ['og:image:alt', 'B'],
+  ];
+  const toMeta = (tags: [string, string][]) =>
+    tags.map(([property, content]) => ({ property, content }));
+  afterEach(() => document.head.replaceChildren());
+
+  it.each<[string, [string, string][], [string, string][]]>([
+    [
+      'a new image',
+      [
+        ['og:image', '/c.png'],
+        ['og:image:alt', 'C'],
+      ],
+      [
+        ['og:image', '/c.png'],
+        ['og:image:alt', 'C'],
+      ],
+    ],
+    ['its first image', [['og:image', '/a.png']], [['og:image', '/a.png']]],
+    [
+      'its last image',
+      [['og:image', '/b.png']],
+      [
+        ['og:image', '/b.png'],
+        ['og:image:alt', 'B'],
+      ],
+    ],
+  ])('keeps one, as the server does, given %s', (_, next, expected) => {
+    for (const { property, content } of toMeta(OLD)) {
+      const tag = document.createElement('meta');
+      tag.setAttribute('property', property);
+      tag.content = content;
+      document.head.append(tag);
+    }
+    head({ meta: toMeta(next) });
+    expect(
+      [...document.head.querySelectorAll('meta')].map(tag => [
+        tag.getAttribute('property'),
+        tag.content,
+      ])
+    ).toEqual(expected);
+    expect(
+      mergeHead({ meta: toMeta(OLD) }, { meta: toMeta(next) }).meta
+    ).toEqual(toMeta(expected));
+  });
+});
+
+describe('a preview image and its details', () => {
+  const alt = { property: 'og:image:alt', content: 'A' };
+  const image = { property: 'og:image', content: '/a.png' };
+  const inHead = () =>
+    [...document.head.querySelectorAll('meta')].map(tag =>
+      tag.getAttribute('property')
+    );
+  afterEach(() => {
+    setContextGetter(() => undefined);
+    document.head.replaceChildren();
+  });
+
+  it.each([
+    ['one call', [{ meta: [alt, image] }]],
+    ['two calls', [{ meta: [alt] }, { meta: [image] }]],
+  ])('are written image first, given the details first in %s', (_, configs) => {
+    const expected = ['og:image', 'og:image:alt'];
+    const context = createMockContext();
+    setContextGetter(() => context as any);
+    configs.forEach(head);
+    expect(context.head.meta.map(tag => tag.property)).toEqual(expected);
+    setContextGetter(() => undefined);
+
+    configs.forEach(head);
+    expect(inHead()).toEqual(expected);
+
+    const merged = configs.reduce<HeadConfig>((a, b) => mergeHead(a, b), {});
+    expect(merged.meta?.map(tag => tag.property)).toEqual(expected);
+  });
+
+  it('keep their other attributes when only a detail changes', () => {
+    head({ meta: [{ ...image, name: 'twitter:image' }, alt] });
+    const tag = document.head.querySelector('meta[name="twitter:image"]');
+    tag?.setAttribute('itemprop', 'image');
+    head({ meta: [{ ...alt, content: 'Cover' }] });
+    expect(document.head.querySelector('[itemprop="image"]')).toBe(tag);
+    expect(tag?.getAttribute('name')).toBe('twitter:image');
+    expect(inHead()).toEqual(['og:image', 'og:image:alt']);
+    expect(document.head.innerHTML).toContain('Cover');
+  });
+});
+
+describe('meta tags in the body', () => {
+  afterEach(() => {
+    document.head.replaceChildren();
+    document.body.replaceChildren();
+  });
+
+  it('are not touched by head() in the browser', () => {
+    const body =
+      '<article itemscope=""><meta itemprop="image" property="og:image" content="/x.png">' +
+      '<meta itemprop="width" property="og:image:width" content="900"></article>';
+    document.body.innerHTML = body;
+    head({ meta: [{ property: 'og:image', content: '/a.png' }] });
+    head({ meta: [{ property: 'og:image', content: '/b.png' }] });
+    expect(document.body.innerHTML).toBe(body);
+    expect(document.head.innerHTML).toContain('/b.png');
   });
 });
 

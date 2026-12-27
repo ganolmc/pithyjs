@@ -18,9 +18,15 @@ import {
   STATE_VAR_NAME,
   DEFAULT_APP_ID,
   type ShellOptions,
+  type HeadState,
   type PreloadHint,
 } from '../shared/types.js';
-import { renderHead, renderHtmlAttrs } from '../shared/head.js';
+import {
+  isOnlyCanonical,
+  keepLastCanonical,
+  renderHead,
+  renderHtmlAttrs,
+} from '../shared/head.js';
 import { escapeHtml } from '@pithyjs/shared';
 import { isDev } from './utils.js';
 
@@ -132,6 +138,42 @@ function escapeCssContent(css: string): string {
   return css.replace(/<\/style/gi, '<\\/style');
 }
 
+/**
+ * Split head state into what only describes the page and the rest.
+ *
+ * Link previews read the start of a page, so the first part goes before the
+ * inline CSS. The rest stays after it: `<base>` and an `http-equiv` policy
+ * would change how the stylesheets load, and links and scripts have an order.
+ */
+function splitHead(head: HeadState): [HeadState, HeadState] {
+  const describes = head.meta.filter(m => !m.charset && !m.httpEquiv);
+  // Head state that no `head()` call merged can still have several.
+  const links = keepLastCanonical(head.link);
+  return [
+    {
+      ...head,
+      base: undefined,
+      meta: describes,
+      link: links.filter(isOnlyCanonical),
+      script: [],
+    },
+    {
+      ...head,
+      title: '',
+      meta: head.meta.filter(m => !describes.includes(m)),
+      link: links.filter(link => !isOnlyCanonical(link)),
+    },
+  ];
+}
+
+/** Render head state, indenting each line for consistent formatting. */
+function renderIndentedHead(head: HeadState): string {
+  return renderHead(head)
+    .split('\n')
+    .map(line => (line.trim() ? '  ' + line : line))
+    .join('\n');
+}
+
 // =============================================================================
 // Main Implementation
 // =============================================================================
@@ -205,6 +247,10 @@ export function htmlShell(options: ShellOptions): string {
     headParts.push('  ' + renderPreloadTag(preload));
   }
 
+  const [description, otherHead] = splitHead(head);
+  const descriptionHtml = renderIndentedHead(description);
+  if (descriptionHtml) headParts.push(descriptionHtml);
+
   // Stylesheets
   for (const style of styles) {
     headParts.push('  ' + renderStylesheetTag(style));
@@ -215,16 +261,8 @@ export function htmlShell(options: ShellOptions): string {
     headParts.push(`  <style>${escapeCssContent(criticalCss)}</style>`);
   }
 
-  // Head state (title, meta, link, script from head() calls)
-  const headStateHtml = renderHead(head);
-  if (headStateHtml) {
-    // Indent each line for consistent formatting
-    const indentedHead = headStateHtml
-      .split('\n')
-      .map(line => (line.trim() ? '  ' + line : line))
-      .join('\n');
-    headParts.push(indentedHead);
-  }
+  const otherHeadHtml = renderIndentedHead(otherHead);
+  if (otherHeadHtml) headParts.push(otherHeadHtml);
 
   // Build body content
   const bodyParts: string[] = [];

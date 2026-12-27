@@ -91,6 +91,33 @@ describe('mergeHead()', () => {
     expect(result.link).toHaveLength(2);
   });
 
+  it('keeps the page canonical over the shell one, and every other link', () => {
+    const icon = { rel: 'icon', href: '/favicon.ico' };
+    const feed = { rel: 'alternate', href: '/feed.xml' };
+    const result = mergeHead(
+      { link: [{ rel: 'canonical', href: 'https://example.com/' }, icon] },
+      {
+        link: [feed, { rel: 'canonical', href: 'https://example.com/docs' }],
+      }
+    );
+    expect(result.link).toEqual([
+      icon,
+      feed,
+      { rel: 'canonical', href: 'https://example.com/docs' },
+    ]);
+  });
+
+  it('writes one canonical when shell and page share the same object', () => {
+    const shared = { rel: 'canonical', href: 'https://example.com/' };
+    const result = mergeHead({ link: [shared] }, { link: [shared] });
+    expect(result.link).toEqual([shared]);
+  });
+
+  it('keeps the shell canonical when the page has none', () => {
+    const shell = { rel: 'canonical', href: 'https://example.com/' };
+    expect(mergeHead({ link: [shell] }, {}).link).toEqual([shell]);
+  });
+
   it('page base takes priority over shell base', () => {
     const result = mergeHead(
       { title: '', meta: [], link: [], script: [], base: { href: '/shell/' } },

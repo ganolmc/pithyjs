@@ -563,6 +563,20 @@ $_wide: map.get(layout.$container-breakpoints, md);
       var(--border-width-hairline)
   );
 
+  // Centred rather than padded, so that a scrollbar takes the space beside the
+  // icons and not their width. Thin, so that it always fits there: growing the
+  // column for a wide one would overlap the page, as browsers do not lay the
+  // grid out again when a scrollbar appears.
+  .ui-side-nav-menu {
+    align-items: center;
+    padding-inline: 0;
+    scrollbar-width: thin;
+
+    > * {
+      inline-size: var(--control-min-touch);
+    }
+  }
+
   .ui-side-nav-header,
   .ui-side-nav-foot,
   .ui-side-nav-actions {

@@ -1,5 +1,19 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.35
+
+### Minor Changes
+
+- 3069677: New SEO helpers, exported from `@pithyjs/ssr`: `seoHead()` builds a `head()` config with a page's title, description, canonical link, Open Graph and Twitter tags; `jsonLd()` builds a structured-data script; `generateSitemap()` and `robotsTxt()` return the contents of those files.
+
+  A page now has one canonical link. When several are declared, the last `head()` call wins, and the page wins over the app shell; before, all of them were written. In the browser, `head()` now creates or updates `<link rel="canonical">` on navigation. Other links are still ignored there.
+
+  A new `og:image` drops the `og:image:alt`, width and other `og:image:*` tags of the image it replaces.
+
+  `htmlShell()`, and so `pithy-ssg`, now writes the title, named meta tags and canonical link before the stylesheets. Link previews that read only the start of a page used to miss them behind a large inline stylesheet.
+
+  In the browser, `head()` updates meta tags in the document's head only. It used to change a matching tag in the body, such as microdata, when it came first.
+
 ## 0.2.0-beta.34
 
 ### Patch Changes

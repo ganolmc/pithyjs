@@ -6,8 +6,8 @@
  * behavioral drift between dev and production rendering.
  */
 
-import type { HeadState, MetaTag } from './types.js';
-import { getMetaKey } from './head.js';
+import type { HeadState } from './types.js';
+import { keepLastCanonical, mergeMeta } from './head.js';
 
 // =============================================================================
 // Path utilities
@@ -60,8 +60,10 @@ export function pathToFilePath(urlPath: string): string {
 /**
  * Merge shell head with page head. Page values take priority:
  * - title: page wins if non-empty
- * - meta: page replaces a shell tag of the same identity, otherwise appended
- * - link/script arrays: concatenated (page after shell)
+ * - meta: page replaces a shell tag of the same identity, otherwise appended;
+ *   its `og:image` also replaces the shell's `og:image:*`
+ * - link/script arrays: concatenated (page after shell), keeping only the
+ *   last canonical link
  * - htmlAttrs/bodyAttrs: merged (page wins on conflict)
  *
  * Meta is keyed the way `head()` already keys its own merge, so a description
@@ -73,15 +75,10 @@ export function mergeHead(
   shell: Partial<HeadState>,
   page: Partial<HeadState>
 ): HeadState {
-  const meta = new Map<string, MetaTag>();
-  for (const tag of [...(shell.meta ?? []), ...(page.meta ?? [])]) {
-    meta.set(getMetaKey(tag), tag);
-  }
-
   return {
     title: page.title || shell.title || '',
-    meta: [...meta.values()],
-    link: [...(shell.link ?? []), ...(page.link ?? [])],
+    meta: mergeMeta(shell.meta ?? [], page.meta ?? []),
+    link: keepLastCanonical([...(shell.link ?? []), ...(page.link ?? [])]),
     script: [...(shell.script ?? []), ...(page.script ?? [])],
     base: page.base ?? shell.base,
     htmlAttrs: { ...(shell.htmlAttrs ?? {}), ...(page.htmlAttrs ?? {}) },

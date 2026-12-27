@@ -1,5 +1,12 @@
 # @pithyjs/store
 
+## 0.2.0-beta.6
+
+### Minor Changes
+
+- 73050fe: - `mutate()` takes a `mergeKey` option: consecutive tracked mutations with one key share one undo step. Any other tracked mutation, `undo()` or `redo()` ends the step. There is no time limit: use a new key after a pause. Mutations without a key behave as before.
+  - `UndoRedoHistory.push()` takes the same key as an optional second argument.
+
 ## 0.2.0-beta.5
 
 ### Minor Changes

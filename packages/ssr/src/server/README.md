@@ -1572,24 +1572,28 @@ The generated HTML follows this order:
   <!-- 2. Preload hints (early for browser discovery) -->
   <link rel="preload" href="..." as="...">
 
-  <!-- 3. Stylesheets -->
-  <link rel="stylesheet" href="...">
-
-  <!-- 4. Critical CSS (inline) -->
-  <style>...</style>
-
-  <!-- 5. Head state from renderHead() -->
+  <!-- 3. What describes the page: link previews read only its start -->
   <title>...</title>
   <meta name="..." content="...">
+  <link rel="canonical" href="...">
+
+  <!-- 4. Stylesheets -->
+  <link rel="stylesheet" href="...">
+
+  <!-- 5. Critical CSS (inline) -->
+  <style>...</style>
+
+  <!-- 6. The rest of head(): base, http-equiv, other links, scripts -->
+  <link rel="icon" href="...">
 </head>
 <body {bodyAttrs}>
-  <!-- 6. App container -->
+  <!-- 7. App container -->
   <div id="{appId}">{html}</div>
 
-  <!-- 7. State script (before entry for access) -->
+  <!-- 8. State script (before entry for access) -->
   <script>window.__PITHY__ = {...};</script>
 
-  <!-- 8. Entry scripts -->
+  <!-- 9. Entry scripts -->
   <script type="module" src="..."></script>
 </body>
 </html>

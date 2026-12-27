@@ -352,6 +352,54 @@ describe('htmlShell', () => {
 
       expect(styleIndex).toBeLessThan(headEnd);
     });
+
+    // Link previews read only the start of a page.
+    it('comes after what describes the page, and before what it affects', () => {
+      const result = htmlShell(
+        createTestOptions({
+          styles: ['/app.css'],
+          criticalCss: '.critical {}',
+          head: createTestHeadState({
+            title: 'Docs',
+            base: { href: '/base/' },
+            meta: [
+              {
+                httpEquiv: 'Content-Security-Policy',
+                content: "style-src 'self'",
+              },
+              { name: 'description', content: 'How to start.' },
+              { property: 'og:image', content: '/card.png' },
+            ],
+            link: [
+              { rel: 'canonical stylesheet', href: '/mixed.css' },
+              { rel: 'stylesheet', href: '/page.css' },
+              { rel: 'canonical', href: '/docs' },
+            ],
+            script: [{ src: '/head.js' }],
+          }),
+        })
+      );
+      const order = [
+        '<title>Docs</title>',
+        'name="description"',
+        'property="og:image"',
+        'rel="canonical"',
+        'href="/app.css"',
+        '.critical {}',
+        '<base href="/base/">',
+        'http-equiv="Content-Security-Policy"',
+        'href="/mixed.css"',
+        'href="/page.css"',
+        'src="/head.js"',
+      ];
+      const found = [...order].sort(
+        (a, b) => result.indexOf(a) - result.indexOf(b)
+      );
+      expect(found).toEqual(order);
+      for (const tag of order) expect(result.split(tag)).toHaveLength(2);
+      expect(result.match(/<link[^>]*canonical[^>]*>/g)).toHaveLength(1);
+      expect(result).toContain('<link rel="stylesheet" href="/mixed.css">');
+    });
   });
 
   // =============================================================================

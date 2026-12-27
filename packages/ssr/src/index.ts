@@ -76,6 +76,16 @@ export {
 
 export { head, renderHead, renderHtmlAttrs } from './shared/head.js';
 
+export {
+  seoHead,
+  jsonLd,
+  generateSitemap,
+  robotsTxt,
+  type SeoOptions,
+  type SitemapEntry,
+  type RobotsOptions,
+} from './shared/seo.js';
+
 /**
  * Create empty head state
  *

@@ -1,5 +1,12 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.48
+
+### Patch Changes
+
+- ea5129e: `IconButton` and `IconGroup` show keyboard focus in forced colors (Windows high contrast), where their usual focus ring is not drawn.
+- ea5129e: The collapsed `SideNav` no longer scrolls sideways, or squeezes its links, when a short window gives it a scrollbar that takes up space.
+
 ## 1.0.0-beta.47
 
 ### Minor Changes

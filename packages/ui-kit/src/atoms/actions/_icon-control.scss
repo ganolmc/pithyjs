@@ -44,6 +44,12 @@
   }
 
   @include a11y.forced-colors {
+    // Shadows are dropped here, and the ring with them. Outside the button, as
+    // an active one is filled with the same colour.
+    &:focus-visible {
+      @include a11y.focus-outline(Highlight);
+    }
+
     &[data-active='true'] {
       forced-color-adjust: none;
       background-color: Highlight;

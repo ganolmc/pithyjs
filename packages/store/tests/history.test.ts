@@ -151,6 +151,70 @@ describe('UndoRedoHistory', () => {
     });
   });
 
+  describe('mergeKey', () => {
+    it('merges pushes with one key into the first snapshot', () => {
+      const history = new UndoRedoHistory<number>();
+      history.push(0, 'a');
+      history.push(1, 'a');
+      history.push(2, 'a');
+      expect(history.undoSize).toBe(1);
+      expect(history.undo(3)).toBe(0);
+      expect(history.redo(0)).toBe(3);
+    });
+
+    it('starts a new step for another key or no key', () => {
+      const history = new UndoRedoHistory<number>();
+      history.push(0, 'a');
+      history.push(1, 'b');
+      history.push(2);
+      history.push(3);
+      history.push(4, 'a');
+      expect(history.undoSize).toBe(5);
+    });
+
+    it('a snapshot that cannot be cloned changes nothing', () => {
+      const history = new UndoRedoHistory<unknown>();
+      history.push(0);
+      history.push(1);
+      history.undo(2);
+      expect(() => history.push(() => {})).toThrow();
+      expect(history.undoSize).toBe(1);
+      expect(history.redo(1)).toBe(2);
+
+      history.clear();
+      history.push(0, 'a');
+      expect(() => history.push(() => {}, 'b')).toThrow();
+      history.push(1, 'b');
+      expect(history.undo(2)).toBe(1);
+    });
+
+    it('does not merge across undo, redo or clear', () => {
+      const history = new UndoRedoHistory<number>();
+      history.push(0);
+      history.push(1, 'a');
+      history.undo(2);
+      history.push(1, 'a');
+      expect(history.undoSize).toBe(2);
+
+      history.undo(2);
+      history.redo(1);
+      history.push(2, 'a');
+      expect(history.undoSize).toBe(3);
+
+      history.clear();
+      history.push(3, 'a');
+      expect(history.undoSize).toBe(1);
+    });
+
+    it('spends one step of the depth limit on a long merge', () => {
+      const history = new UndoRedoHistory<number>({ maxDepth: 3 });
+      history.push(100);
+      for (let i = 0; i < 60; i++) history.push(i, 'a');
+      expect(history.undo(60)).toBe(0);
+      expect(history.undo(0)).toBe(100);
+    });
+  });
+
   describe('10+ step undo/redo', () => {
     it('supports 15 undo steps and full redo', () => {
       const history = new UndoRedoHistory<number>();

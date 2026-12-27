@@ -36,6 +36,7 @@ export class UndoRedoHistory<T> {
   private undoStack: T[] = [];
   private redoStack: T[] = [];
   private maxDepth: number;
+  private mergeKey: string | undefined;
 
   constructor(config?: Partial<HistoryConfig>) {
     this.maxDepth = config?.maxDepth ?? 50;
@@ -45,9 +46,15 @@ export class UndoRedoHistory<T> {
    * Push a snapshot onto the undo stack before a mutation.
    *
    * The redo stack is cleared because the timeline has diverged.
+   *
+   * @param mergeKey - A push with the same key as the push just before it joins
+   *   that undo step instead of adding one.
    */
-  push(snapshot: T): void {
-    this.undoStack.push(structuredClone(snapshot));
+  push(snapshot: T, mergeKey?: string): void {
+    const merges = mergeKey !== undefined && mergeKey === this.mergeKey;
+    // Cloning can throw, so it comes before any change to the history.
+    if (!merges) this.undoStack.push(structuredClone(snapshot));
+    this.mergeKey = mergeKey;
     this.redoStack.length = 0;
 
     // Trim if over capacity
@@ -66,6 +73,7 @@ export class UndoRedoHistory<T> {
    * @returns The previous state snapshot, or null if the undo stack is empty.
    */
   undo(currentState: T): T | null {
+    this.mergeKey = undefined;
     const snapshot = this.undoStack.pop();
     if (snapshot === undefined) return null;
 
@@ -83,6 +91,7 @@ export class UndoRedoHistory<T> {
    * @returns The redo state snapshot, or null if the redo stack is empty.
    */
   redo(currentState: T): T | null {
+    this.mergeKey = undefined;
     const snapshot = this.redoStack.pop();
     if (snapshot === undefined) return null;
 
@@ -117,6 +126,7 @@ export class UndoRedoHistory<T> {
 
   /** Clear all history. */
   clear(): void {
+    this.mergeKey = undefined;
     this.undoStack.length = 0;
     this.redoStack.length = 0;
   }

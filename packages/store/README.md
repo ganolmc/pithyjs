@@ -143,6 +143,8 @@ createStore<T>(config)
 - **Generic store**: `createStore<T>()` -- not builder-specific
 - **`mutate()` is the only mutation path**: enforced by API design
 - **Snapshot-based undo**: `structuredClone` is fast for typical state sizes (~1-50KB)
+- **Typing is one undo step**: `mutate(fn, { mergeKey })` joins consecutive edits with one key. Any other
+  tracked mutation, `undo()` or `redo()` ends the step; the caller picks a new key after a pause
 - **Adapter pattern**: swap storage backends without changing application code
 - **Debounced persistence**: prevents excessive writes during rapid edits
 - **Archived snapshots come back, but never over newer edits**: when an older build cannot read a

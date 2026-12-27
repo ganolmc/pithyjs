@@ -173,6 +173,49 @@ describe('createStore', () => {
       expect(store.canRedo()).toBe(false);
     });
 
+    it('mergeKey joins a stream of edits into one undo step', () => {
+      const type = (n: number) =>
+        store.mutate(
+          draft => {
+            draft.count = n;
+          },
+          { mergeKey: 'count' }
+        );
+      store.mutate(draft => {
+        draft.count = 1;
+      });
+      for (let n = 2; n <= 80; n++) type(n);
+      store.undo();
+      expect(store.state().count).toBe(1);
+      store.redo();
+      expect(store.state().count).toBe(80);
+      type(81);
+      store.undo();
+      expect(store.state().count).toBe(80);
+      store.undo();
+      store.undo();
+      expect(store.state().count).toBe(0);
+    });
+
+    it('a failed mutation leaves the open undo step as it was', () => {
+      const type = (n: number) =>
+        store.mutate(
+          draft => {
+            draft.count = n;
+          },
+          { mergeKey: 'count' }
+        );
+      type(1);
+      expect(() =>
+        store.mutate(() => {
+          throw new Error('no');
+        })
+      ).toThrow('no');
+      type(2);
+      store.undo();
+      expect(store.state().count).toBe(0);
+    });
+
     it('new mutation clears redo stack', () => {
       store.mutate(draft => {
         draft.count = 1;
