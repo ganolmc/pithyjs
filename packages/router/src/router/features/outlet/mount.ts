@@ -596,6 +596,50 @@ async function loadComponent(
   }
 }
 
+/** The outlet whose children a mount from `firstChangedIndex` replaces. */
+function replacedContainer(
+  firstChangedIndex: number,
+  segmentChain: RouteSegmentChain[],
+  rootElement: HTMLElement,
+  outletElements: Map<string, HTMLElement>
+): HTMLElement {
+  const from = replacedFromFor(firstChangedIndex, segmentChain, outletElements);
+  const parent = segmentChain[from - 1];
+  return (parent && outletElements.get(getSegmentKey(parent))) || rootElement;
+}
+
+/** @codexApi {"parent":"pithy.router.outlet.mount","name":"releaseIds","stability":"internal","signature":"(firstChangedIndex: number, segmentChain: RouteSegmentChain[], rootElement: HTMLElement, outletElements: Map<string, HTMLElement>) => () => void"} */
+/**
+ * Take the ids off the content a mount is about to replace. It stays on screen
+ * while the new page builds, and a page that looks an id up, or picks an unused
+ * one, must not find the old page's. Returns what puts them back, for once the
+ * content is off screen: a view may keep its elements and return them again.
+ */
+export function releaseIds(
+  firstChangedIndex: number,
+  segmentChain: RouteSegmentChain[],
+  rootElement: HTMLElement,
+  outletElements: Map<string, HTMLElement>
+): () => void {
+  const container = replacedContainer(
+    firstChangedIndex,
+    segmentChain,
+    rootElement,
+    outletElements
+  );
+  const released = Array.from(
+    container.querySelectorAll('[id]'),
+    // Not `el.id`: a form's field named "id" shadows it.
+    el => [el, el.getAttribute('id') ?? ''] as const
+  );
+  for (const [el] of released) el.removeAttribute('id');
+  return () => {
+    for (const [el, id] of released) {
+      if (!el.hasAttribute('id')) el.setAttribute('id', id);
+    }
+  };
+}
+
 /** @codexApi {"parent":"pithy.router.outlet.mount","name":"commitSegmentsToDOM","stability":"experimental","signature":"(fragment: DocumentFragment, firstChangedIndex: number, segmentChain: RouteSegmentChain[], rootElement: HTMLElement, outletElements: Map<string, HTMLElement>) => CommitResult"} */
 /**
  * Commit segments to DOM atomically (Phase 2 of two-phase mounting)
@@ -609,17 +653,13 @@ export function commitSegmentsToDOM(
   outletElements: Map<string, HTMLElement>
 ): { success: boolean; reason?: string | undefined } {
   try {
-    const replacedFrom = replacedFromFor(
+    // Atomic replace: clear and append fragment in one operation
+    replacedContainer(
       firstChangedIndex,
       segmentChain,
+      rootElement,
       outletElements
-    );
-    const parent = segmentChain[replacedFrom - 1];
-    const containerToReplace =
-      (parent && outletElements.get(getSegmentKey(parent))) || rootElement;
-
-    // Atomic replace: clear and append fragment in one operation
-    containerToReplace.replaceChildren(fragment);
+    ).replaceChildren(fragment);
 
     return { success: true };
   } catch (error) {

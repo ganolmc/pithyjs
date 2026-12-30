@@ -33,8 +33,9 @@ When a page is server-rendered (SSR), the browser receives complete HTML that di
 │     b. Sets __PITHY_HYDRATING__ = true                   │
 │     c. Executes App() → gets live DOM tree                 │
 │     d. Replaces SSR content with live tree                 │
-│     e. Sets __PITHY_HYDRATED__ = true                    │
-│     f. Dispatches 'pithy:hydrated' event                 │
+│     e. Waits for the route, if exported content is kept  │
+│     f. Sets __PITHY_HYDRATED__ = true                    │
+│     g. Dispatches 'pithy:hydrated' event                 │
 │                    ↓                                        │
 │  4. App is now fully interactive                           │
 │                                                             │
@@ -116,17 +117,20 @@ hydrate(App, {
 | `App` | `Component` | Root component function `() => { el: HTMLElement }` |
 | `options.target` | `HTMLElement` | Container element to hydrate into |
 | `options.state` | `SerializedState?` | Explicit state (falls back to `readState()`) |
-| `options.onHydrated` | `() => void?` | Called on successful hydration |
+| `options.outletSelector` | `string?` | The outlet of a router you mount after hydration. It keeps its server-rendered content until the router replaces it, unless `App` has already filled it. `bootstrap` sets this for you |
+| `options.onHydrated` | `() => unknown?` | Called once the app is mounted. Mount your router here and return its `ready()`, so that `pithy:hydrated` waits for the route |
 | `options.onError` | `(error: Error) => void?` | Called on hydration failure |
 
 **Behavior:**
 
 1. **State resolution** - Uses explicit `options.state` if provided, otherwise calls `readState()`. The resolved state is written to `window.__PITHY__` so `App()` and helpers can read it.
 2. **Double-hydration guard** - If `__PITHY_HYDRATED__` is already `true`, logs a warning and returns early
-3. **Safety warnings** - Warns on version mismatch or stale state (older than 1 hour)
+3. **Safety warnings** - In development, warns on version mismatch or stale state (older than 1 hour)
 4. **SSR snapshot** - Saves `target.innerHTML` before modifying DOM
-5. **Component execution** - Sets `__PITHY_HYDRATING__` flag, calls `App()`, mounts result
-6. **Completion** (isolated from hydration try/catch) - Sets `__PITHY_HYDRATED__`, dispatches `pithy:hydrated` event, calls `onHydrated`. A throwing `onHydrated` will propagate to the caller but will **not** trigger SSR rollback — the DOM is already hydrated.
+5. **Component execution** - Sets `__PITHY_HYDRATING__` flag, calls `App()`, mounts result. With `outletSelector`, the server-rendered content stays in the empty outlet until the router replaces it: with the page, or, on a route that has a loader and the default `loadingPolicy: 'replace'`, first with its loading view. Give such a route a `loading.ts` that matches the server-rendered content, or another `loadingPolicy`, to avoid a visible change
+6. **Completion** (isolated from hydration try/catch) - Sets `__PITHY_HYDRATED__`, dispatches `pithy:hydrated`, then calls `onHydrated`. If exported content was kept in the outlet, its controls do not work yet, so `onHydrated` runs first, and the flag and the event wait for the promise it returns. A promise that resolves to `false` (the page never went live) sends no event. A throwing `onHydrated` propagates to the caller and a rejected promise is logged with `console.error`; neither triggers SSR rollback, and with kept content neither sends the event, so the app may be started again. The next start destroys the app this one mounted.
+
+`await bootstrap(...)` waits for the same moment, in every caller. If a navigation replaces the first one and shows no page (a guard denies it, or no route matches), the router opens the first page again, at most three times. If the page still has not shown, or its own guard denies it, no event is sent and the app may be started again. The router keeps running, so the next link the visitor follows works. If no route matches the first URL, as on a static `404.html`, the exported content stays as it is and the event is sent.
 
 **Error handling:**
 
@@ -342,7 +346,8 @@ interface SerializedState {
 interface HydrateOptions {
   target: HTMLElement;
   state?: SerializedState;
-  onHydrated?: () => void;
+  outletSelector?: string;
+  onHydrated?: () => unknown;
   onError?: (error: Error) => void;
 }
 ```
@@ -364,7 +369,7 @@ says so.
 | `STATE_VAR_NAME` | `'__PITHY__'` | Window property for serialized state |
 | `HYDRATED_FLAG` | `'__PITHY_HYDRATED__'` | Window property for completion flag |
 | `SSR_VERSION` | `'0.1.0'` | Version for state compatibility |
-| `STALE_THRESHOLD_MS` | `3600000` (1 hour) | Max age before state is warned as stale |
+| `STALE_THRESHOLD_MS` | `3600000` (1 hour) | Max age before state is warned as stale, in development |
 
 ## Best Practices
 

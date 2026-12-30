@@ -3,6 +3,10 @@ import type { PithyNode } from '@pithyjs/compiler';
 export interface StyleOwners {
   strings: string[];
   props: Map<string, [value: string, priority: string]>;
+  /** Set while `setHidden` hides the element: the inline `display` it covers. */
+  hidden?: readonly [value: string, priority: string];
+  /** What hides it: each releases only its own. */
+  hiders?: Set<'boundary' | 'defer'>;
 }
 
 export interface NodeExpando {
@@ -35,7 +39,28 @@ export interface NodeExpando {
   /** The boundary element a slot rendered this node for, wherever a portal moves it. */
   __pithySlotOwner?: Element;
   __pithySlotInFallback?: boolean;
+  /** On what a component rendered: its tag's `slot`, or `''`. */
+  __pithyTagSlot?: string;
+  /** The slot last given to this node, by its component's tag or a `@defer` slot projection. */
+  __pithySlotRole?: string;
+  /** The element of an AOT `@defer`. */
+  __pithyDeferHost?: boolean;
+  /** On a `@fallback` that is a `@defer` too: the hidden element that holds its content. */
+  __pithyDeferInner?: Element;
+  /** An element beside the `@defer` host it belongs to: a slot takes both. */
+  __pithyDeferOf?: Element;
+  /** On a `@fallback` a `@defer` placeholder took the place of: all its roots. */
+  __pithyFallbackRoots?: Element[];
+  /** On an anchor or `@switch`: the `slot` of what it renders, by branch when they differ. */
+  __pithyAnchorSlot?: string | (string | null)[];
+  /** Where each branch renders instead: beside a comment, or inside an element. */
+  __pithyBranchTargets?: (Node | undefined)[];
+  /** An element a `@defer` slot's branch or loop renders into. */
+  __pithyLiveSlot?: boolean;
 }
+
+export const isDeferSlot = (slot: string | null | undefined): boolean =>
+  slot === 'placeholder' || slot === 'error';
 
 let nextForwardId = 0;
 

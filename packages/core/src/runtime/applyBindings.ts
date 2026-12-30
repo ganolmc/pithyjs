@@ -9,9 +9,11 @@
 import { drainDestroyCallbacks } from './onDestroy';
 import {
   forgetCrash,
+  resolveBeforeFallback,
   resolveAttributedCrashes,
   withinRender,
 } from '../compile/ssrCrashes';
+import { isSSRMode } from '../compile/ssrMode';
 import { nodeExpando } from '../compile/nodeExpando';
 import {
   declareSlotNames,
@@ -42,6 +44,9 @@ import {
   applyFor,
   applySwitch,
   applyDefer,
+  applyServerPlaceholder,
+  hasServerPlaceholder,
+  wrapLiveSlots,
   type Desc,
   type EventDesc,
   type InterpDesc,
@@ -166,6 +171,14 @@ function applyBindings(
   const pidMap = buildPidMap(fragment);
   const commentMap = buildCommentMap(fragment);
 
+  for (const d of bindings as Desc[])
+    if (d.t === 'defer') {
+      const el = pidMap.get(d.pid);
+      if (!el) continue;
+      nodeExpando(el).__pithyDeferHost = true;
+      if (!isSSRMode()) wrapLiveSlots(el);
+    }
+
   // Group descriptors by type for ordered processing
   const byType = new Map<string, Desc[]>();
   for (const d of bindings as Desc[]) {
@@ -184,15 +197,32 @@ function applyBindings(
       if (el) markBoundary(d, el);
     }
 
-    for (const d of (byType.get('switch') ?? []) as SwitchDesc[]) {
-      applySwitch(d, pidMap, ctx, disposers);
-    }
-    for (const d of (byType.get('if') ?? []) as IfDesc[]) {
-      applyIf(d, commentMap, ctx, disposers);
-    }
-    for (const d of (byType.get('for') ?? []) as ForDesc[]) {
-      applyFor(d, commentMap, ctx, disposers);
-    }
+    const steps: Step[] = [];
+    // The server evaluates once, so what is in a fallback waits for the error.
+    const inOrder = (at: Element | Comment | undefined, run: () => void) => {
+      const el = at?.nodeType === Node.COMMENT_NODE ? at.parentElement : at;
+      if (!isSSRMode() || !(el as Element | null)?.closest('[data-fallback]'))
+        run();
+      else
+        steps.push({
+          at,
+          run: () => {
+            resolveBeforeFallback(el as Element);
+            if (fragment.contains(at as Node)) run();
+          },
+        });
+    };
+
+    for (const d of (byType.get('switch') ?? []) as SwitchDesc[])
+      inOrder(pidMap.get(d.pid), () => applySwitch(d, pidMap, ctx, disposers));
+    for (const d of (byType.get('if') ?? []) as IfDesc[])
+      inOrder(commentMap.get(`if:${d.pid}`), () =>
+        applyIf(d, commentMap, ctx, disposers)
+      );
+    for (const d of (byType.get('for') ?? []) as ForDesc[])
+      inOrder(commentMap.get(`for:${d.pid}`), () =>
+        applyFor(d, commentMap, ctx, disposers)
+      );
 
     // ─── Phase 2: Non-structural bindings ────────────────────────────────
     // Order matches bindTemplateDirectives: ref → error → proj → comp →
@@ -209,7 +239,10 @@ function applyBindings(
     }
 
     for (const d of (byType.get('proj') ?? []) as ProjDesc[]) {
-      applyProjection(d, commentMap, ctx, disposers);
+      inOrder(
+        commentMap.get(d.dup ? `slot-dup:${d.pid}` : `slot:${d.name}`),
+        () => applyProjection(d, commentMap, ctx, disposers)
+      );
     }
 
     // A placeholder that reaches a runtime-compiled component's binder (slot
@@ -276,8 +309,8 @@ function applyBindings(
       }
     };
 
-    for (const d of comps) {
-      if (mounted.has(d)) continue;
+    const renderComponent = (d: CompDesc) => {
+      if (mounted.has(d)) return;
       const el = pidMap.get(d.pid);
       // `pidMap` is built once, up front. An activated `@error-boundary`
       // detaches its normal children, so a later sibling's placeholder can
@@ -310,7 +343,33 @@ function applyBindings(
         // as the `scope.contains(el)` skip in `bindComponentTags`.
         forgetCrash(el);
       }
-    }
+    };
+
+    // The server renders a `@defer`'s component placeholder with the components.
+    // A host that an activated boundary detached contributes nothing.
+    const defers = (byType.get('defer') ?? []) as DeferDesc[];
+    if (isSSRMode())
+      for (const d of defers.filter(hasServerPlaceholder)) {
+        const at = pidMap.get(d.pid) as HTMLElement | undefined;
+        if (!at) continue;
+        const run = () => {
+          resolveBeforeFallback(at);
+          if (fragment.contains(at))
+            applyServerPlaceholder(d, at, ctx, disposers);
+        };
+        // After what the host holds: that decides whether its slot is empty.
+        steps.push({ at, run, after: true });
+      }
+    const ordered = isSSRMode() && (steps.length || byType.has('error'));
+    if (comps.length)
+      steps.unshift(
+        ...comps.map(d => ({
+          at: ordered ? pidMap.get(d.pid) : undefined,
+          run: () => renderComponent(d),
+        }))
+      );
+    if (ordered) sortForServer(fragment, steps);
+    for (const { run } of steps) run();
 
     resolveAttributedCrashes('render', fragment);
 
@@ -347,9 +406,11 @@ function applyBindings(
 
     executeCustomDirectiveBinders(fragment, ctx, disposers);
 
-    for (const d of (byType.get('defer') ?? []) as DeferDesc[]) {
-      const el = pidMap.get(d.pid);
-      if (el) applyDefer(d, el as HTMLElement, ctx, disposers);
+    // On the server a nested one first: the outer moves or hides what it shows.
+    for (const d of isSSRMode() ? defers.reverse() : defers) {
+      const el = pidMap.get(d.pid) as HTMLElement | undefined;
+      if (el && (!isSSRMode() || fragment.contains(el)))
+        applyDefer(d, el, ctx, disposers);
     }
     orderByDocument(disposers);
   } catch (err) {
@@ -358,6 +419,37 @@ function applyBindings(
   }
 
   return bindingsResult(fragment, disposers, destroyCallbacks);
+}
+
+interface Step {
+  at: Node | undefined;
+  run: () => void;
+  /** Runs once everything inside `at` has. */
+  after?: boolean;
+}
+
+/**
+ * Document order, with each boundary's fallback after its content: what it
+ * renders from the error must run once the content has failed.
+ */
+function sortForServer(fragment: Node, steps: Step[]): void {
+  const order = new Map<Node | undefined, [enter: number, leave: number]>();
+  let n = 0;
+  const visit = (node: Node, fallbacks: Node[]) => {
+    const enter = n++;
+    const isBoundary =
+      node === fragment || (node as Element).hasAttribute?.('data-error');
+    const own = isBoundary ? [] : fallbacks;
+    node.childNodes.forEach(child => {
+      if ((child as Element).hasAttribute?.('data-fallback')) own.push(child);
+      else visit(child, own);
+    });
+    if (isBoundary) for (const fallback of own) visit(fallback, own);
+    order.set(node, [enter, n++]);
+  };
+  visit(fragment, []);
+  const at = (step: Step) => order.get(step.at)?.[step.after ? 1 : 0] ?? -1;
+  steps.sort((a, b) => at(a) - at(b));
 }
 
 /** Runs everything registered so far after a partial bind fails. */

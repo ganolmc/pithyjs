@@ -288,6 +288,7 @@ The `@for` directive provides keyed, reactive list rendering with:
 | clearSSRRenderCrash | ssr-crashes | `(el: Element) => void` | internal | - |
 | resetSSRRenderCrashes | ssr-crashes | `() => void` | stable | - |
 | forgetCrash | ssr-crashes | `(el: Element) => void` | internal | - |
+| trackAbandonedCrashes | ssr-crashes | `(host: Element) => () => void` | internal | - |
 | collectUnhandledSSRRenderCrashes | ssr-crashes | `() => SSRRenderCrash[]` | stable | - |
 | reportComponentFailure | ssr-crashes | `(el: Element, tag: string, error: Error, boundary: BoundaryInfo | null, attribution?: Attribution) => boolean` | internal | - |
 | dropRepeatFailure | ssr-crashes | `(el: Element) => void` | internal | - |
@@ -306,11 +307,14 @@ The `@for` directive provides keyed, reactive list rendering with:
 | __applyBindings | apply-bindings | `(fragment: DocumentFragment, bindings: Desc[], context: Record<string, unknown>, ownsDestroyCallbacks?: boolean) => { el: DocumentFragment; destroy: () => void }` | experimental | - |
 | bootstrap | bootstrap | `(options: BootstrapOptions) => Promise<void>` | stable | - |
 | createContextProxy | context | `(contexts: Record<string, unknown>[]) => Record<string, unknown>` | stable | - |
-| loadWithTimeout | defer-helpers | `<T>(handle: LazyHandle<T>, timeoutMs: number) => Promise<T>` | internal | - |
+| nextDeferId | defer-helpers | `() => string` | internal | - |
+| loadWithTimeout | defer-helpers | `<T>(handle: LazyHandle<T>, timeoutMs: number, again?: boolean) => Promise<T>` | internal | - |
+| deferCondition | defer-helpers | `(expr: string, ctx: Record<string, unknown>) => { isOn: () => boolean; watch: (fn: (on: boolean) => void) => () => void }` | internal | - |
 | scheduleByPriority | defer-helpers | `(callback: () => void, priority: LoadingPriority | undefined) => number | void` | internal | - |
 | html | html | `(template: TemplateStringsArray | string, contextOrCss?: Record<string, unknown> | string, cssIfContextPassed?: string) => { el: HTMLElement | DocumentFragment; destroy: () => void }` | stable | - |
 | onDestroy | onDestroy | `(fn: () => void) => void` | stable | - |
 | bindBoundAttributes | attributes | `(root: Element | DocumentFragment, context: Record<string, unknown>, disposers: (() => void)[]) => void` | stable | - |
+| setHidden | attributes | `(el: Element, hidden: boolean, by?: 'boundary' | 'defer') => void` | internal | - |
 | styleWriter | attributes | `(el: Element) => (text: string) => void` | internal | - |
 | baseStyleProp | attributes | `(el: Element, prop: string) => readonly [string, string]` | internal | - |
 | setBaseStyleProp | attributes | `(el: Element, prop: string, value: string | null, priority?: string) => void` | internal | - |
@@ -341,6 +345,7 @@ The `@for` directive provides keyed, reactive list rendering with:
 | bindSwitchCases | switch | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindSwitchBlock | switch | `(switchNode: PithyNode, parentElement: Element, ctx: Record<string, unknown>, processedNodeIds: Set<string>, disposers: (() => void)[]) => boolean` | experimental | - |
 | handleConditionalChain | conditional-chain | `(domChain: Element[], astChain: PithyNode[], ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
+| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 | bindForLoops | for | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, disposers?: (() => void)[], processedNodeIds?: Set<string>) => void` | stable | - |
 | createLoopManager | loop-manager | `<T>(options: LoopManagerOptions<T>) => LoopManager<T>` | stable | - |
 | safeInsertBefore | loop-helpers | `(parent: Node, newNode: Node, referenceNode: Node | null) => void` | stable | Safely inserts a node before a reference node, with fallback to appendChild |
@@ -352,7 +357,6 @@ The `@for` directive provides keyed, reactive list rendering with:
 | updateLoopSignals | loop-signals | `(signals: LoopSignals, idx: number, total: number) => void` | stable | Updates all positional signals for a loop item (idx, first, last, even, odd, count) Uses batch() for optimal performance |
 | createLoopContext | loop-signals | `(parentCtx: Record<string, unknown>, signals: LoopSignals, itemVar: string, indexVar?: string, countVar?: string, firstVar?: string, lastVar?: string, evenVar?: string, oddVar?: string) => Record<string, unknown>` | stable | Creates the context object for a loop item with all necessary signals. Helper signal names (count, first, last, even, odd) can be aliased to avoid shadowing in nested loops. |
 | findAllNestedLoopNodes | loop-traversal | `(node: PithyNode) => PithyNode[]` | stable | Recursively finds all nested loop nodes within a given node Used to process nested loops before binding to preserve data-pid references |
-| bindConditionals | if | `(nodes: PithyNode[], rootEl: Element | DocumentFragment, ctx: Record<string, unknown>, processedNodeIds?: Set<string>, disposers?: (() => void)[]) => Set<string>` | stable | - |
 <!-- @codex:end -->
 
 ### Lazy Loading APIs
@@ -377,7 +381,7 @@ The `@for` directive provides keyed, reactive list rendering with:
 | unlockScroll | focus-trap | `() => void` | experimental | Release one `lockScroll()`. The last release restores the body's styles. |
 | FocusTrap | focus-trap | `class FocusTrap` | stable | Focus Trap Instance Manages focus containment within an element for accessible modals/dialogs |
 | activate | focus-trap | `activate(): void` | stable | - |
-| deactivate | focus-trap | `deactivate(options?: { holdScrollLock?: boolean }): void` | stable | - |
+| deactivate | focus-trap | `deactivate(options?: { holdScrollLock?: boolean; passFocusTo?: FocusTrap }): void` | stable | - |
 | releaseScrollLock | focus-trap | `releaseScrollLock(): void` | stable | - |
 | updateFocusableElements | focus-trap | `updateFocusableElements(): void` | stable | - |
 | isActivated | focus-trap | `isActivated(): boolean` | stable | - |
@@ -441,6 +445,7 @@ pnpm test -- --watch    # Watch mode
 | clearSSRRenderCrash | - | - | - | Missing unit, integration, e2e |
 | resetSSRRenderCrashes | - | - | - | Missing unit, integration, e2e |
 | forgetCrash | - | - | - | Missing unit, integration, e2e |
+| trackAbandonedCrashes | - | - | - | Missing unit, integration, e2e |
 | collectUnhandledSSRRenderCrashes | - | - | - | Missing unit, integration, e2e |
 | reportComponentFailure | - | - | - | Missing unit, integration, e2e |
 | dropRepeatFailure | - | - | - | Missing unit, integration, e2e |
@@ -459,11 +464,14 @@ pnpm test -- --watch    # Watch mode
 | __applyBindings | - | - | - | Missing unit, integration, e2e |
 | bootstrap | ✓ | - | - | Missing integration, e2e |
 | createContextProxy | - | - | - | Missing unit, integration, e2e |
+| nextDeferId | - | - | - | Missing unit, integration, e2e |
 | loadWithTimeout | - | - | - | Missing unit, integration, e2e |
+| deferCondition | - | - | - | Missing unit, integration, e2e |
 | scheduleByPriority | - | - | - | Missing unit, integration, e2e |
 | html | - | - | - | Missing unit, integration, e2e |
 | onDestroy | ✓ | - | - | Missing integration, e2e |
 | bindBoundAttributes | - | - | - | Missing unit, integration, e2e |
+| setHidden | - | - | - | Missing unit, integration, e2e |
 | styleWriter | - | - | - | Missing unit, integration, e2e |
 | baseStyleProp | - | - | - | Missing unit, integration, e2e |
 | setBaseStyleProp | - | - | - | Missing unit, integration, e2e |
@@ -492,6 +500,7 @@ pnpm test -- --watch    # Watch mode
 | bindSwitchCases | - | - | - | Missing unit, integration |
 | bindSwitchBlock | - | - | - | Missing unit, integration |
 | handleConditionalChain | - | - | - | Missing unit, integration |
+| bindConditionals | - | - | - | Missing unit, integration |
 | bindForLoops | - | - | - | Missing unit, integration |
 | createLoopManager | - | - | - | Missing unit, integration |
 | safeInsertBefore | - | - | - | Missing unit, integration |
@@ -503,7 +512,6 @@ pnpm test -- --watch    # Watch mode
 | updateLoopSignals | - | - | - | Missing unit, integration |
 | createLoopContext | - | - | - | Missing unit, integration |
 | findAllNestedLoopNodes | - | - | - | Missing unit, integration |
-| bindConditionals | - | - | - | Missing unit, integration |
 <!-- @codex:end -->
 
 <!-- @codex:auto testing="pithy.core.**" format="table" -->

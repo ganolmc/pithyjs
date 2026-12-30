@@ -119,6 +119,12 @@ export interface CommandPaletteProps {
   /** Text shown and announced when nothing matches (default: `"No results found"`). */
   emptyMessage?: string;
   /**
+   * State of the index, such as "Loading…" or a failed load. Shown under the
+   * results and announced after their count once the reader has typed; it
+   * replaces `emptyMessage`, because more results may still come.
+   */
+  statusMessage?: Reactive<string | undefined>;
+  /**
    * Letter to bind alongside the platform modifier (default: `"k"`), or
    * `false` to bind nothing. Only ever bound when `onRequestOpen` is given —
    * a component with no way to open the palette has no business owning a
@@ -225,6 +231,7 @@ export function CommandPalette({
   placeholder = 'Type a command or search…',
   label = DEFAULT_LABEL,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
+  statusMessage,
   hotkey = DEFAULT_HOTKEY,
   onRequestOpen,
   maxResults = DEFAULT_MAX_RESULTS,
@@ -248,6 +255,7 @@ export function CommandPalette({
      */
     options: HTMLElement[];
     empty: HTMLElement;
+    note: HTMLElement;
     status: HTMLElement;
     search: ReturnType<typeof SearchInput>;
     dispose: () => void;
@@ -256,6 +264,8 @@ export function CommandPalette({
   let panel: Panel | null = null;
   let query = '';
   let activeIndex = 0;
+  /** Id of the command the reader moved to, until the query changes. */
+  let chosenId: string | null = null;
   /**
    * The unfiltered command list, refreshed by the effect in `buildPanel()`.
    *
@@ -269,6 +279,8 @@ export function CommandPalette({
   let visible: CommandPaletteItem[] = [];
   /** Suppresses the live region until the reader has actually typed. */
   let announce = false;
+  /** Current `statusMessage`, refreshed by an effect in `buildPanel()`. */
+  let message = '';
 
   /* ---------------------------------------------------------------- */
   /*  Rendering                                                        */
@@ -422,40 +434,52 @@ export function CommandPalette({
 
     const hasResults = visible.length > 0;
     p.field.setAttribute('aria-expanded', String(hasResults));
-    p.empty.hidden = hasResults;
     p.list.hidden = !hasResults;
 
-    // Clamp BOTH ends. `activeIndex` is -1 whenever the previous render found
-    // no selectable option, and -1 is not "before the list" to nextEnabled():
-    // its modulo wraps -1 to the LAST index, so a re-render that newly has
-    // results (a reactive `items` update while a no-match query is showing)
-    // would silently highlight the bottom row and Enter would fire the wrong
-    // command. The onInput/onClear paths reset to 0 first, which is why only
-    // the `items` effect can reach here with -1.
-    activeIndex = nextEnabled(
-      activeIndex >= 0 && activeIndex < visible.length ? activeIndex : 0,
-      1
-    );
-    applyActive(false);
-
-    if (announce) {
-      p.status.textContent = hasResults
-        ? `${visible.length} result${visible.length === 1 ? '' : 's'}`
-        : emptyMessage;
+    // Results may arrive above the chosen command while the query stands.
+    const kept =
+      chosenId === null
+        ? -1
+        : visible.findIndex(item => item.id === chosenId && !item.disabled);
+    if (kept < 0) {
+      chosenId = null;
+      p.list.scrollTop = 0;
     }
+    activeIndex = kept < 0 ? nextEnabled(0, 1) : kept;
+    applyActive(true);
+
+    renderStatus();
+  }
+
+  function renderStatus(): void {
+    if (!panel) return;
+    const n = visible.length;
+    const shown = announce ? message : '';
+    panel.empty.hidden = n > 0 || shown !== '';
+    panel.note.textContent = shown;
+    panel.note.hidden = shown === '';
+    if (!announce) return;
+    const count = n > 0 ? `${n} result${n === 1 ? '' : 's'}` : '';
+    panel.status.textContent =
+      [count, shown].filter(Boolean).join('. ') || emptyMessage;
   }
 
   /* ---------------------------------------------------------------- */
   /*  Interaction                                                      */
   /* ---------------------------------------------------------------- */
 
+  function choose(index: number, scroll: boolean): void {
+    activeIndex = index;
+    chosenId = visible[index].id;
+    applyActive(scroll);
+  }
+
   function move(step: number): void {
     if (visible.length === 0) return;
     const from = activeIndex < 0 ? 0 : activeIndex + step;
     const next = nextEnabled(from, step > 0 ? 1 : -1);
     if (next < 0) return;
-    activeIndex = next;
-    applyActive(true);
+    choose(next, true);
   }
 
   function jump(to: 'first' | 'last'): void {
@@ -463,8 +487,7 @@ export function CommandPalette({
     const next =
       to === 'first' ? nextEnabled(0, 1) : nextEnabled(visible.length - 1, -1);
     if (next < 0) return;
-    activeIndex = next;
-    applyActive(true);
+    choose(next, true);
   }
 
   function activate(index: number): void {
@@ -518,15 +541,15 @@ export function CommandPalette({
     activate(Number(el.dataset.index));
   };
 
-  const onListPointerOver = (e: Event): void => {
+  // Not `pointerover`: a redraw fires that under a mouse at rest.
+  const onListPointerMove = (e: Event): void => {
     const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
       '[role="option"]'
     );
     if (!el?.dataset.index) return;
     const index = Number(el.dataset.index);
     if (visible[index]?.disabled) return;
-    activeIndex = index;
-    applyActive(false);
+    choose(index, false);
   };
 
   /* ---------------------------------------------------------------- */
@@ -538,6 +561,7 @@ export function CommandPalette({
     // the two things that make a palette feel broken.
     query = '';
     activeIndex = 0;
+    chosenId = null;
     announce = false;
     visible = [];
     source = [];
@@ -557,7 +581,7 @@ export function CommandPalette({
       onInput: q => {
         query = q;
         announce = true;
-        activeIndex = 0;
+        chosenId = null;
         renderList();
       },
     });
@@ -586,7 +610,7 @@ export function CommandPalette({
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', RESULTS_LABEL);
     list.addEventListener('click', onListClick);
-    list.addEventListener('pointerover', onListPointerOver);
+    list.addEventListener('pointermove', onListPointerMove);
     root.appendChild(list);
 
     const empty = document.createElement('p');
@@ -594,6 +618,11 @@ export function CommandPalette({
     empty.textContent = emptyMessage;
     empty.hidden = true;
     root.appendChild(empty);
+
+    const note = document.createElement('p');
+    note.className = 'ui-command-palette-note';
+    note.hidden = true;
+    root.appendChild(note);
 
     const status = document.createElement('div');
     status.className = 'ui-command-palette-status';
@@ -606,6 +635,7 @@ export function CommandPalette({
       list,
       options: [],
       empty,
+      note,
       status,
       search,
       dispose: () => {},
@@ -620,11 +650,17 @@ export function CommandPalette({
       renderList();
     });
 
+    const disposeMessage = effect(() => {
+      message = readReactive(statusMessage) ?? '';
+      renderStatus();
+    });
+
     live.dispose = () => {
       disposeItems();
+      disposeMessage();
       field.removeEventListener('keydown', onFieldKeyDown);
       list.removeEventListener('click', onListClick);
-      list.removeEventListener('pointerover', onListPointerOver);
+      list.removeEventListener('pointermove', onListPointerMove);
       search.destroy();
     };
 

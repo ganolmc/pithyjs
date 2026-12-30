@@ -66,6 +66,10 @@
         "placeholder": {
           "type": "string",
           "description": "Ghost text shown inside the empty input."
+        },
+        "helperText": {
+          "type": "string",
+          "description": "Hint shown below the input."
         }
       }
     },

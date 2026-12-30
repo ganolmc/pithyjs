@@ -58,10 +58,13 @@ export interface AotCodegenResult {
   bindingsName: string;
 }
 
+/** One slot, or one per branch when they differ. */
+type AnchorSlot = string | (string | null)[];
+
 export interface AotCodegenOptions {
   templateComponents?: ReadonlySet<string>;
   wrappable?: boolean;
-  anchorSlots?: ReadonlyMap<string, string>;
+  anchorSlots?: ReadonlyMap<string, AnchorSlot>;
   sub?: boolean;
   /**
    * In DEV, the template's root factory lists its `<slot>` names and a
@@ -381,7 +384,16 @@ function processNodes(
         directives: stripSwitchDirective(node.directives),
       };
       const shellResult = serializeNode(switchShell, ctx);
-      if (shellResult) varNames.push(shellResult.varName);
+      if (shellResult) {
+        varNames.push(shellResult.varName);
+        markAnchorSlot(
+          ctx,
+          shellResult.varName,
+          node.directives.defer
+            ? caseSlots(node)
+            : options.anchorSlots?.get(switchKey(pid))
+        );
+      }
       warnElement(node, node.originalTagName ?? node.tagName ?? '');
 
       // Generate sub-factory for each @case/@default child
@@ -562,7 +574,9 @@ function processNodes(
         scopeId,
         subFactoryCodeBlocks,
         structuralDescriptors,
-        options,
+        node.directives?.defer
+          ? { ...options, anchorSlots: deferAnchorSlots(node.children ?? []) }
+          : options,
         childFactories,
         slotFactories
       );
@@ -580,11 +594,66 @@ function processNodes(
 
 function markAnchorSlot(
   ctx: SerializeContext,
-  commentVar: string,
-  slot: string | undefined
+  varName: string,
+  slot: AnchorSlot | undefined
 ): void {
   if (slot === undefined) return;
-  ctx.lines.push(`${commentVar}.__pithyAnchorSlot='${escapeJS(slot)}';`);
+  const literal = (name: string | null) =>
+    name === null ? 'null' : `'${escapeJS(name)}'`;
+  const value = Array.isArray(slot)
+    ? `[${slot.map(literal).join(',')}]`
+    : literal(slot);
+  ctx.lines.push(`${varName}.__pithyAnchorSlot=${value};`);
+}
+
+const slotOf = (node: PithyNode): string | null =>
+  node.directives?.slot ?? null;
+
+/** The slot of each case of a `@switch`, when any names one. */
+function caseSlots(node: PithyNode): (string | null)[] | undefined {
+  const names = (node.children ?? [])
+    .filter(
+      child =>
+        child.type === 'element' &&
+        (child.directives?.case !== undefined || isDefaultCase(child))
+    )
+    .map(slotOf);
+  return names.some(Boolean) ? names : undefined;
+}
+
+const switchKey = (pid: string): string => `switch:${pid}`;
+
+/**
+ * The slots of the branches, loops and cases a `@defer` holds, which must move
+ * with their anchor: directly, or in plain elements that name no slot.
+ */
+function deferAnchorSlots(
+  nodes: PithyNode[],
+  slots = new Map<string, AnchorSlot>()
+): Map<string, AnchorSlot> {
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const d = node.directives;
+    if (node.type !== 'element') continue;
+    if (d?.if !== undefined) {
+      const chain = collectIfChain(nodes, i);
+      const names = chain.map(slotOf);
+      if (node.nodeId && names.some(Boolean))
+        slots.set(
+          node.nodeId,
+          names[0] && names.every(name => name === names[0]) ? names[0] : names
+        );
+      i += chain.length - 1;
+    } else if (d?.for) {
+      if (node.nodeId && d.slot) slots.set(node.nodeId, d.slot);
+    } else if (d?.slot || node.isComponent || d?.defer) {
+      continue;
+    } else if (d?.switch !== undefined) {
+      const names = caseSlots(node);
+      if (node.nodeId && names) slots.set(switchKey(node.nodeId), names);
+    } else deferAnchorSlots(node.children ?? [], slots);
+  }
+  return slots;
 }
 
 const BLANK = /^[ \t\n\f\r]*$/;

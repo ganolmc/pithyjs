@@ -15,7 +15,7 @@
  * @module compile/binds/bindDeferDirectives
  */
 
-import { createRoot, effect } from '@pithyjs/signals';
+import { createRoot } from '@pithyjs/signals';
 import {
   DEFAULT_LAZY_TIMEOUT,
   type DeferTrigger,
@@ -33,14 +33,14 @@ import {
 
 import { boundaryTaking, setBoundaryError } from './bindErrorBoundary';
 import {
+  deferCondition,
   loadWithTimeout,
+  nextDeferId,
   scheduleByPriority,
 } from '../../runtime/deferHelpers';
-import { setStyleProp } from './bindBoundAttributes';
+import { setHidden } from './bindBoundAttributes';
 import { nodeExpando } from '../nodeExpando';
-
-/** Unique ID counter for defer anchors */
-let deferIdCounter = 0;
+import { watchSignal } from '../watchSignal';
 
 /**
  * Bind @defer directives to enable lazy loading of components.
@@ -118,7 +118,7 @@ export function bindDeferDirectives(
 
     // Use existing data-defer-id or generate a unique one
     const existingId = element.getAttribute('data-defer-id');
-    const deferId = existingId || `defer-${++deferIdCounter}`;
+    const deferId = existingId || nextDeferId();
 
     // Set data attributes for SSR markers (preserve existing ID if present)
     if (!existingId) {
@@ -187,7 +187,7 @@ export function bindDeferDirectives(
       // Add data attribute for test accessibility
       errorEl.setAttribute('data-defer-error', deferId);
       // Keep error slot hidden until needed
-      setStyleProp(errorEl, 'display', 'none');
+      setHidden(errorEl, true);
     }
 
     // Insert anchor and placeholder
@@ -200,7 +200,7 @@ export function bindDeferDirectives(
       // For @defer="when", placeholder starts hidden (only shows during loading)
       // For @defer="visible", placeholder shows immediately (triggers on visibility)
       if (trigger === 'when' && placeholderEl instanceof HTMLElement) {
-        setStyleProp(placeholderEl, 'display', 'none');
+        setHidden(placeholderEl, true);
       }
       parent.insertBefore(placeholderEl, element);
     }
@@ -211,11 +211,13 @@ export function bindDeferDirectives(
     }
 
     // Hide the original element (it becomes the container after load)
-    setStyleProp(element, 'display', 'none');
+    setHidden(element, true);
 
     // Track mounted component for cleanup
     let mountedDestroy: (() => void) | null = null;
     let disposeMountedSetup: (() => void) | null = null;
+    const condition =
+      trigger === 'when' && whenExpr ? deferCondition(whenExpr, context) : null;
     let isMounted = false;
     let isMounting = false; // true while an async mount is in-flight
 
@@ -273,7 +275,7 @@ export function bindDeferDirectives(
 
       // Hide placeholder if it was shown during a cancelled in-flight mount
       if (placeholderEl && placeholderEl instanceof HTMLElement) {
-        setStyleProp(placeholderEl, 'display', 'none');
+        setHidden(placeholderEl, true);
       }
 
       // Reset state to pending (ready for re-mount on next trigger)
@@ -283,9 +285,11 @@ export function bindDeferDirectives(
     /**
      * Mount the lazy component with timeout support
      */
-    async function mountComponent(): Promise<void> {
+    async function mountComponent(again = false): Promise<void> {
       // If already mounted or a mount is in-flight, skip
       if (isMounted || isMounting) return;
+      // A retry must not mount it while `@when` is false.
+      if (condition && !condition.isOn()) return;
 
       isMounting = true;
 
@@ -296,13 +300,17 @@ export function bindDeferDirectives(
 
       // Show placeholder during loading (for @defer="when" it starts hidden)
       if (placeholderEl && placeholderEl instanceof HTMLElement) {
-        setStyleProp(placeholderEl, 'display', null);
+        setHidden(placeholderEl, false);
       }
 
       try {
         // Load the module with timeout (chunk is cached after first load)
         const effectiveTimeout = timeout ?? DEFAULT_LAZY_TIMEOUT;
-        const module = await loadWithTimeout(lazyHandle, effectiveTimeout);
+        const module = await loadWithTimeout(
+          lazyHandle,
+          effectiveTimeout,
+          again
+        );
 
         // Check if an unmount/cleanup happened during async load (generation changed)
         if (thisGeneration !== mountGeneration) {
@@ -407,7 +415,7 @@ export function bindDeferDirectives(
           setBoundaryError(boundary, error);
         } else if (errorEl) {
           // No error boundary - fall back to local error slot
-          setStyleProp(errorEl, 'display', null);
+          setHidden(errorEl, false);
         }
 
         // Dispatch error event (for programmatic handling)
@@ -418,9 +426,9 @@ export function bindDeferDirectives(
               retry: () => {
                 // Hide error, re-show placeholder if we had one
                 if (errorEl) {
-                  setStyleProp(errorEl, 'display', 'none');
+                  setHidden(errorEl, true);
                 }
-                lazyHandle.retry().then(mountComponent);
+                void mountComponent(true);
               },
             },
             bubbles: true,
@@ -511,8 +519,7 @@ export function bindDeferDirectives(
 
     // Subscribe to lazy handle state for external retry support
     // This allows calling lazyHandle.retry() from error slot buttons
-    const stopStateEffect = effect(() => {
-      const handleState = lazyHandle.state();
+    const stopStateEffect = watchSignal(lazyHandle.state, handleState => {
       const elementState = element.getAttribute('data-defer-state');
 
       // If handle loaded externally (via retry) and we're in error state, try to mount
@@ -524,7 +531,7 @@ export function bindDeferDirectives(
       ) {
         // Hide error slot
         if (errorEl) {
-          setStyleProp(errorEl, 'display', 'none');
+          setHidden(errorEl, true);
         }
         // Mount the component - it will handle state transitions
         mountComponent();
@@ -565,18 +572,10 @@ export function bindDeferDirectives(
         }
         cleanup();
       });
-    } else if (trigger === 'when' && whenExpr) {
+    } else if (condition) {
       // Boolean trigger using effect
-      const conditionGetter = compileExpression<boolean>(
-        whenExpr,
-        context,
-        false
-      );
-
-      const stopEffect = effect(() => {
-        const shouldShow = conditionGetter();
-
-        if (shouldShow) {
+      const stopEffect = condition.watch(enabled => {
+        if (enabled) {
           // Mount component (chunk is cached after first load, so remounting is fast)
           if (!isMounted && !isMounting && !mountScheduled) {
             triggerMount();
@@ -592,7 +591,7 @@ export function bindDeferDirectives(
           }
           // Hide error slot when condition becomes false (after a failed load)
           if (errorEl) {
-            setStyleProp(errorEl, 'display', 'none');
+            setHidden(errorEl, true);
           }
         }
       });

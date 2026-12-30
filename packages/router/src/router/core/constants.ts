@@ -110,6 +110,9 @@ export const LOADING_UI = {
 export const ROUTER_CONFIG = {
   /** Default navigation transaction ID for initial mount */
   INITIAL_NAV_ID: 0,
+
+  /** Times the first page is opened again after a navigation that replaced it showed none */
+  MAX_INITIAL_REOPENS: 3,
 } as const;
 
 /**

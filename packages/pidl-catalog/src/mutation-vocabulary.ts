@@ -33,7 +33,7 @@ NEVER reference a page you have not created (e.g. a \`block.add\` with \`"pageId
 A \`page.create\` on its own is never a complete answer. In the SAME \`mutations\` array, also:
 
 1. **Populate it** — one \`block.add\` per section, each using the pinned \`id\` as its \`pageId\`. A page with no blocks renders as a blank screen; creating one and stopping there gives the user nothing.
-2. **Link it** — put the new page's \`path\` into the site's navigation. \`hasNavigation\` tells you which case you are in — it reports a \`ui.navbar\`, not a footer. When it is \`false\`, \`block.add\` a \`ui.navbar\` with \`"index": 0\` onto a page visitors already reach, listing the new page and every existing one except the not-found page (\`/404\`); \`label\` is a REQUIRED prop and the whole response is discarded without it. A \`ui.footer-section\` link group added the same way works too. When it is \`true\` you cannot add to the existing navbar here — \`block.update\` replaces props wholesale and you are not given its current \`items\` — so say in your \`summary\` that the page still needs linking. Nothing links to a page you only created, so no visitor can ever reach it.
+2. **Link it** — give each page you create a \`ui.navbar\` with \`"index": 0\` whose \`items\` list the new page and every existing one except the not-found page (\`/404\`) and the pages you delete; \`label\` is a REQUIRED prop and the whole response is discarded without it. When \`hasNavigation\` is \`false\` (it reports a \`ui.navbar\`, not a footer), Studio copies that navbar to the top of every other page, so never add one to an existing page yourself. A \`ui.footer-section\` with page links goes only on the pages you create. When \`hasNavigation\` is \`true\` you cannot add to the existing navbar here — \`block.update\` replaces props wholesale and you are not given its current \`items\` — so say in your \`summary\` that the existing navbars still need the new page. Nothing links to a page you only created, so no visitor can ever reach it.
 
 ### Block Operations
 - \`block.add\` — Add a new block (component) to a page
@@ -70,12 +70,12 @@ Single-mutation \`mutations\` value (valid, parseable JSON):
 ]
 \`\`\`
 
-Multi-page \`mutations\` value — note the explicit \`page.create.id\` reused as \`block.add.pageId\`, and the third mutation adding a navbar that routes to the new path (valid, parseable JSON):
+Multi-page \`mutations\` value — note the explicit \`page.create.id\` reused as \`block.add.pageId\`, and the third mutation giving the new page a navbar at the top that routes to every page; on a site with no navbar, Studio copies it to the top of Home (valid, parseable JSON):
 \`\`\`json
 [
   { "op": "page.create", "id": "about", "title": "About", "path": "/about" },
   { "op": "block.add", "pageId": "about", "component": "ui.hero-section", "props": { "heading": "About Me" } },
-  { "op": "block.add", "pageId": "home", "index": 0, "component": "ui.navbar", "props": { "label": "Primary", "brand": "[your business name]", "items": [{ "label": "Home", "href": "/" }, { "label": "About", "href": "/about" }] } }
+  { "op": "block.add", "pageId": "about", "index": 0, "component": "ui.navbar", "props": { "label": "Primary", "brand": "[your business name]", "items": [{ "label": "Home", "href": "/" }, { "label": "About", "href": "/about" }] } }
 ]
 \`\`\`
 

@@ -143,6 +143,7 @@ const rows: [
     'warn',
     '[PithyJS] ⚠️ Duplicate @for key "a" on <li>',
     'i',
+    true,
   ],
 ];
 

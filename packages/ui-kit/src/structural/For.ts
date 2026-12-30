@@ -179,7 +179,7 @@ export function For<T>({
 
   const disposers: (() => void)[] = [];
 
-  const stopEffect = effect(() => {
+  const update = () => {
     let collection: T[];
 
     if (Array.isArray(list)) {
@@ -204,9 +204,15 @@ export function For<T>({
     }
 
     loopManager.update(collection);
-  });
+  };
 
-  disposers.push(stopEffect);
+  try {
+    disposers.push(effect(update));
+  } catch (err) {
+    // The caller gets no `destroy()` for the rows already built.
+    loopManager.destroyAll();
+    throw err;
+  }
 
   // 7. Return fragment and destroy
   const destroy = () => {

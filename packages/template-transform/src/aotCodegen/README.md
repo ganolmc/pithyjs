@@ -271,7 +271,7 @@ const __b_h1 = [
 
 ### Defer / Lazy Loading (`defer`)
 
-Deferred elements are serialized normally (they stay in the DOM). The `defer` descriptor tells the runtime binder to set up lazy loading via `IntersectionObserver` or a condition expression.
+Deferred elements are serialized normally (they stay in the DOM). The `defer` descriptor tells the runtime binder to set up lazy loading via `IntersectionObserver` or a condition expression. A branch or loop with a `slot`, directly in the element or in plain elements inside it, records it as `__pithyAnchorSlot` too, and keeps the attribute: the browser then renders it into an element that `@defer` can move without cutting it off from its anchor. When the branches of a chain name different slots, and for the cases of a `@switch`, it is a list with one entry per branch (`null` for none), and each branch renders into the element of its own slot.
 
 ```javascript
 // Input: <section @defer="visible" @load="lazyWidget()" @placeholder="Skeleton" @defer-priority="high">

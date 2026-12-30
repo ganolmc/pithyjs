@@ -69,6 +69,33 @@ function renderStyle(el: Element, owners: StyleOwners): void {
   for (const [prop, [value, priority]] of owners.props) {
     style?.setProperty(prop, value, priority);
   }
+  if (owners.hidden) style?.setProperty('display', 'none');
+}
+
+/**
+ * Hides `el` on top of its own style and every `[style]` binding: an update
+ * while it is hidden shows once every `by` has released it.
+ */
+/** @codexApi {"parent":"pithy.runtime.attributes","name":"setHidden","stability":"internal","signature":"(el: Element, hidden: boolean, by?: 'boundary' | 'defer') => void"} */
+export function setHidden(
+  el: Element,
+  hidden: boolean,
+  by: 'boundary' | 'defer' = 'defer'
+): void {
+  const owners = styleOwners(el);
+  const hiders = (owners.hiders ??= new Set());
+  if (hidden) hiders.add(by);
+  else hiders.delete(by);
+  const base = owners.hidden;
+  if (!!hiders.size === !!base) return;
+  owners.hidden = hiders.size ? baseStyleProp(el, 'display') : undefined;
+  const style = (el as Partial<ElementCSSInlineStyle>).style;
+  if (!base) style?.setProperty('display', 'none');
+  else if (owners.strings.length) renderStyle(el, owners);
+  else {
+    style?.removeProperty('display');
+    style?.setProperty('display', ...(owners.props.get('display') ?? base));
+  }
 }
 
 /** @codexApi {"parent":"pithy.runtime.attributes","name":"styleWriter","stability":"internal","signature":"(el: Element) => (text: string) => void"} */
@@ -76,6 +103,7 @@ export function styleWriter(el: Element): (text: string) => void {
   const owners = styleOwners(el);
   if (!owners.strings.length) {
     const style = (el as Partial<ElementCSSInlineStyle>).style;
+    if (owners.hidden) style?.setProperty('display', ...owners.hidden);
     for (const prop of owners.props.keys()) style?.removeProperty(prop);
     owners.strings.push(el.getAttribute('style') ?? '');
   }
@@ -96,6 +124,8 @@ export function baseStyleProp(
   prop: string
 ): readonly [string, string] {
   const owners = nodeExpando(el).__styleOwners;
+  if (prop === 'display' && owners?.hidden && !owners.strings.length)
+    return owners.hidden;
   const style = owners?.strings.length
     ? declarations(owners.strings[0])
     : (el as Partial<ElementCSSInlineStyle>).style;
@@ -119,6 +149,10 @@ export function setBaseStyleProp(
     else base.setProperty(prop, value, priority);
     owners.strings[0] = base.cssText;
     renderStyle(el, owners);
+    return;
+  }
+  if (prop === 'display' && owners?.hidden) {
+    owners.hidden = [value ?? '', priority];
     return;
   }
   const style = (el as Partial<ElementCSSInlineStyle>).style;
@@ -149,6 +183,10 @@ export function setStyleProp(
     style?.removeProperty(prop);
   } else {
     style?.setProperty(prop, value, priority);
+  }
+  if (owners.hidden) {
+    if (prop === 'display') owners.hidden = ['', ''];
+    style?.setProperty('display', 'none');
   }
 }
 

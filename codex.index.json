@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T20:44:42.890Z",
+  "updatedAt": "2026-12-30T04:12:20.474Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1807,7 +1807,7 @@
       "title": "<CommandPalette> Navigation Organism",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.340Z",
+      "updated": "2026-12-28T04:46:28.903Z",
       "related": [],
       "apis": [
         {
@@ -2487,7 +2487,7 @@
       "title": "<Modal> Dialog Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-11T04:06:47.550Z",
+      "updated": "2026-12-28T04:46:28.903Z",
       "related": [],
       "apis": [
         {
@@ -2702,7 +2702,7 @@
       "title": "<SegmentedControl> Action Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.349Z",
+      "updated": "2026-12-27T04:28:21.657Z",
       "related": [],
       "apis": [
         {
@@ -4915,7 +4915,7 @@
         "keyboard",
         "accessibility"
       ],
-      "updated": "2026-12-25T04:15:39.230Z",
+      "updated": "2026-12-28T04:46:28.898Z",
       "related": [],
       "apis": [
         {
@@ -4931,7 +4931,7 @@
         {
           "name": "deactivate",
           "stability": "stable",
-          "signature": "deactivate(options?: { holdScrollLock?: boolean }): void"
+          "signature": "deactivate(options?: { holdScrollLock?: boolean; passFocusTo?: FocusTrap }): void"
         },
         {
           "name": "destroy",
@@ -5738,7 +5738,7 @@
       "title": "Mutation Vocabulary",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-20T20:38:23.310Z",
+      "updated": "2026-12-27T19:00:13.418Z",
       "related": [],
       "apis": []
     },
@@ -6001,7 +6001,7 @@
       "title": "Public PIDL Documentation",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-25T04:15:39.235Z",
+      "updated": "2026-12-27T04:28:21.660Z",
       "related": [],
       "apis": []
     },
@@ -6010,7 +6010,7 @@
       "title": "Public PIDL Metadata",
       "category": "feature",
       "tags": [],
-      "updated": "2026-12-25T04:15:39.236Z",
+      "updated": "2026-12-28T08:13:18.533Z",
       "related": [],
       "apis": [
         {
@@ -6668,7 +6668,7 @@
       "title": "SSR Client Bootstrap (Hydration-Aware)",
       "category": "feature",
       "tags": [],
-      "updated": "2026-08-19T09:54:54.296Z",
+      "updated": "2026-12-28T04:46:28.902Z",
       "related": [],
       "apis": [
         {
@@ -7735,7 +7735,7 @@
         "ux",
         "router"
       ],
-      "updated": "2026-06-23T07:39:31.746Z",
+      "updated": "2026-12-27T21:45:18.442Z",
       "related": [],
       "apis": [
         {
@@ -9330,7 +9330,7 @@
         "router",
         "navigation"
       ],
-      "updated": "2026-03-21T19:47:32.538Z",
+      "updated": "2026-12-28T04:46:28.901Z",
       "related": [],
       "apis": [
         {
@@ -9366,7 +9366,7 @@
         {
           "name": "scrollToAnchor",
           "stability": "stable",
-          "signature": "(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior }) => Promise<void>"
+          "signature": "(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean }) => Promise<void>"
         },
         {
           "name": "scrollToTop",
@@ -9508,6 +9508,15 @@
           "signature": "async showLoadingUI(route: RouteNode | undefined, match: RouteMatch, navId: NavigationId, mountedElement: HTMLElement | null, loadingPolicy: string, routes: RouteNode[], isCurrent: () => boolean): Promise<void>"
         }
       ]
+    },
+    {
+      "id": "pithy.router.ux.fragment-focus",
+      "title": "Fragment Focus and Scroll for One Navigation",
+      "category": "runtime",
+      "tags": [],
+      "updated": "2026-12-27T21:45:18.443Z",
+      "related": [],
+      "apis": []
     },
     {
       "id": "pithy.config.system",
@@ -10125,7 +10134,7 @@
         "history",
         "routing"
       ],
-      "updated": "2026-11-14T21:10:38.486Z",
+      "updated": "2026-12-28T04:46:28.898Z",
       "related": [],
       "apis": [
         {
@@ -10137,6 +10146,11 @@
           "name": "createTransaction",
           "stability": "internal",
           "signature": "private createTransaction(id: NavigationId, path: string): NavigationTransaction"
+        },
+        {
+          "name": "dispose",
+          "stability": "internal",
+          "signature": "dispose(): void"
         },
         {
           "name": "execute",
@@ -10157,6 +10171,16 @@
           "name": "isIdle",
           "stability": "internal",
           "signature": "isIdle(): boolean"
+        },
+        {
+          "name": "isStale",
+          "stability": "internal",
+          "signature": "isStale(navId: NavigationId): boolean"
+        },
+        {
+          "name": "keepsAnchorFocus",
+          "stability": "internal",
+          "signature": "keepsAnchorFocus(navId: NavigationId): boolean"
         },
         {
           "name": "NavigationPipeline",
@@ -10248,7 +10272,7 @@
         "lazy-loading",
         "error-handling"
       ],
-      "updated": "2026-12-25T20:33:07.350Z",
+      "updated": "2026-12-28T04:46:28.901Z",
       "related": [
         "pithy.router.errors",
         "pithy.router.core"
@@ -10268,6 +10292,11 @@
           "name": "preloadSegments",
           "stability": "internal",
           "signature": "(segmentChain: RouteSegmentChain[], firstChangedIndex: number, navId: NavigationId, router: RouterInstance | null) => Promise<boolean>"
+        },
+        {
+          "name": "releaseIds",
+          "stability": "internal",
+          "signature": "(firstChangedIndex: number, segmentChain: RouteSegmentChain[], rootElement: HTMLElement, outletElements: Map<string, HTMLElement>) => () => void"
         },
         {
           "name": "replacedFromFor",
@@ -10968,7 +10997,7 @@
         "outlets",
         "loaders"
       ],
-      "updated": "2026-12-25T20:33:07.346Z",
+      "updated": "2026-12-28T04:46:28.899Z",
       "related": [],
       "apis": [
         {
@@ -11045,6 +11074,11 @@
           "name": "query",
           "stability": "stable",
           "signature": "() => () => QueryParams"
+        },
+        {
+          "name": "ready",
+          "stability": "experimental",
+          "signature": "() => Promise<boolean>"
         },
         {
           "name": "Router",
@@ -11170,7 +11204,7 @@
         "cleanup",
         "experimental"
       ],
-      "updated": "2026-12-25T20:33:07.349Z",
+      "updated": "2026-12-28T04:46:28.900Z",
       "related": [
         "pithy.router.core"
       ],
@@ -11448,7 +11482,7 @@
         "router",
         "scroll-manager"
       ],
-      "updated": "2026-06-23T07:39:31.747Z",
+      "updated": "2026-12-28T04:46:28.902Z",
       "related": [],
       "apis": [
         {
@@ -14092,7 +14126,7 @@
         "route-matching",
         "configuration"
       ],
-      "updated": "2026-12-25T20:33:07.347Z",
+      "updated": "2026-12-28T04:46:28.900Z",
       "related": [],
       "apis": []
     },
@@ -14549,7 +14583,7 @@
         "context",
         "router"
       ],
-      "updated": "2026-09-07T23:10:41.277Z",
+      "updated": "2026-12-28T04:46:28.903Z",
       "related": [
         "pithy.router.types"
       ],

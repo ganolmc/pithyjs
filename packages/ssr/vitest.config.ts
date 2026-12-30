@@ -8,6 +8,10 @@ export default defineConfig({
         __dirname,
         '../core/src/compile/parseHtml.ts'
       ),
+      '@pithyjs/core/runtime/applyBindings': path.resolve(
+        __dirname,
+        '../core/src/runtime/applyBindings.ts'
+      ),
       '@pithyjs/core': path.resolve(__dirname, '../core/src/index.ts'),
       '@pithyjs/compiler': path.resolve(__dirname, '../compiler/src/index.ts'),
       '@pithyjs/template-transform': path.resolve(

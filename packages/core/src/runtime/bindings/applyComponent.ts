@@ -30,6 +30,7 @@ import {
   dropRepeatFailure,
   reportComponentFailure,
   resolveBeforeFallback,
+  trackAbandonedCrashes,
 } from '../../compile/ssrCrashes';
 import { isolateDestroyCallbacks } from '../onDestroy';
 import { readPropNames } from '../../compile/binds/propNames';
@@ -291,6 +292,7 @@ export function applyComponent(
 
   let out: ComponentResult | undefined;
   let disposeSetup: (() => void) | undefined;
+  const dropAbandonedCrashes = trackAbandonedCrashes(el);
   try {
     out = runWithBoundary(
       boundary,
@@ -317,6 +319,7 @@ export function applyComponent(
       el
     );
   } catch (err) {
+    dropAbandonedCrashes();
     if (boundary) {
       const error = err instanceof Error ? err : new Error(String(err));
       // See `setBoundaryError`: an already-active boundary with no free ancestor
@@ -329,7 +332,7 @@ export function applyComponent(
     // No boundary reachable through the DOM. A branch, slot or component
     // built detached knows the one it will sit under (`deferCrash`).
     // Otherwise degrade in both modes — throwing would only be swallowed by
-    // the structural handler's own catch (`applyStructural.ts`).
+    // the structural handler's own catch on the client (`applyStructural.ts`).
     //
     // A static/server render records the crash instead: dropping the component
     // silently shipped HTML with <${d.tag}> left raw while `pithy-ssg` counted
@@ -354,6 +357,7 @@ export function applyComponent(
     // Same funnel as a throw — see `bindComponentTags`. Recording without
     // offering it to the boundary left an AOT component under `@error-boundary`
     // failing its route with the boundary signal unset.
+    dropAbandonedCrashes();
     reportComponentFailure(el, d.tag, invalidRenderError(d.tag), boundary);
     if (import.meta.env?.DEV) console.warn(invalidRenderMessage(d.tag));
     disposeSetup?.();
@@ -375,6 +379,11 @@ export function applyComponent(
       : null;
 
   const nodes = isFragment ? Array.from(renderedEl.childNodes) : [renderedEl];
+  const slot = el.getAttribute('slot') ?? '';
+  for (const node of nodes) {
+    const x = nodeExpando(node);
+    x.__pithyTagSlot = x.__pithySlotRole = slot;
+  }
   let replaced = true;
   const undoAdopt = adoptFallbackRoot(el, nodes);
   try {

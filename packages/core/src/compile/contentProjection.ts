@@ -15,7 +15,7 @@ import {
 } from '@pithyjs/compiler';
 import { pithyTreeToDom } from './pithyTreeToDom';
 import { bindStructuralDirectives } from './compileTemplate';
-import { nodeExpando } from './nodeExpando';
+import { isDeferSlot, nodeExpando } from './nodeExpando';
 import {
   bindErrorBoundary,
   insertBesideHidden,
@@ -460,6 +460,7 @@ function mountSlots(
     for (const node of nodesToInsert) {
       expando(node).__projectedContent = isProjectedContent;
       expando(node).__slotName = name;
+      if (isDeferSlot(name)) nodeExpando(node).__pithySlotRole = name;
     }
 
     // Find and remove any existing content for this slot

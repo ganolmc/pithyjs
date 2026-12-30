@@ -53,6 +53,7 @@ import {
   logFailure,
   reportComponentFailure,
   resolveBeforeFallback,
+  trackAbandonedCrashes,
 } from '../ssrCrashes';
 import { isRenderableComponentEl } from '../componentResult';
 import { readPropNames } from './propNames';
@@ -404,6 +405,7 @@ export function bindComponentTags(
     // Invoke component under boundary context; expect { el, destroy }
     let out: ComponentResult | undefined;
     let disposeSetup: (() => void) | undefined;
+    const dropAbandonedCrashes = trackAbandonedCrashes(el);
     try {
       out = runWithBoundary(
         boundary,
@@ -440,6 +442,7 @@ export function bindComponentTags(
         el
       );
     } catch (err) {
+      dropAbandonedCrashes();
       // Route sync render errors to the nearest boundary with escalation
       if (boundary) {
         const error = err instanceof Error ? err : new Error(String(err));
@@ -509,6 +512,7 @@ export function bindComponentTags(
       !isRenderableComponentEl(out.el, el)
     ) {
       const displayTag = pithyNode?.originalTagName || tag;
+      dropAbandonedCrashes();
       logFailure(el, () => console.warn(invalidRenderMessage(displayTag)));
       // Not a throw, but the same outcome as one: the raw <${tag}> is left in
       // the document and the subtree never renders. Under SSR that is content

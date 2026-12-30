@@ -113,7 +113,13 @@ export function applyProjection(
       if (result && typeof result.destroy === 'function') {
         disposers.push(result.destroy);
       }
-      return result?.el;
+      const el = result?.el;
+      // `nodeType`, not `instanceof`: an element can come from another realm.
+      if (el?.nodeType !== Node.ELEMENT_NODE) return el;
+      // Projection inserts the children of what it is given.
+      const fragment = document.createDocumentFragment();
+      fragment.append(el);
+      return fragment;
     };
   }
 
@@ -123,51 +129,32 @@ export function applyProjection(
     | undefined;
   if (d.dup && import.meta.env?.DEV)
     warnDuplicateSlot(slotMap, d.name, commentMap);
-  if (slotMap) {
-    const slotDefs = [
+  if (!slotMap && !fallback) return;
+  // A later slot of a name mounts only its fallback, still through the boundary.
+  const render = d.dup ? undefined : slotMap?.get(d.name);
+  const bound: SlotMap = new Map();
+  if (render)
+    bound.set(d.name, (slotDisposers, at) => {
+      const content = render(slotDisposers, at);
+      const pageCtx = nodeExpando(content).__pithyCtx;
+      // Runtime-built content: the page's own passes do not run on a remount.
+      if (pageCtx)
+        withSlotBoundary(at, ctx.__slotHost as Element | undefined, () =>
+          bindAfterProjection(content, pageCtx, slotDisposers ?? disposers)
+        );
+      return content;
+    });
+  mountProjection(
+    [
       {
         name: d.name,
         anchor,
         fallbackFactory: anchorExpando.__fallbackFactory,
       },
-    ];
-    // A later slot of a name mounts only its fallback, still through the boundary.
-    const render = d.dup ? undefined : slotMap.get(d.name);
-    const bound: SlotMap = new Map();
-    if (render)
-      bound.set(d.name, (slotDisposers, at) => {
-        const content = render(slotDisposers, at);
-        const pageCtx = nodeExpando(content).__pithyCtx;
-        // Runtime-built content: the page's own passes do not run on a remount.
-        if (pageCtx)
-          withSlotBoundary(at, ctx.__slotHost as Element | undefined, () =>
-            bindAfterProjection(content, pageCtx, slotDisposers ?? disposers)
-          );
-        return content;
-      });
-    mountProjection(slotDefs, bound, disposers);
-  } else if (fallback) {
-    // No projected content — mount fallback
-    const fallbackResult = fallback(ctx);
-    const parent = anchor.parentNode;
-    if (parent && fallbackResult?.el) {
-      // Capture nodes for cleanup (fragment empties itself on insert)
-      const nodes =
-        fallbackResult.el instanceof DocumentFragment
-          ? Array.from(fallbackResult.el.childNodes)
-          : [fallbackResult.el];
-      // Insert directly — fragment preserves child order; single node is trivial
-      parent.insertBefore(fallbackResult.el, anchor.nextSibling);
-      if (typeof fallbackResult.destroy === 'function') {
-        disposers.push(fallbackResult.destroy);
-      }
-      disposers.push(() => {
-        for (const node of nodes) {
-          if (node.parentNode) node.parentNode.removeChild(node);
-        }
-      });
-    }
-  }
+    ],
+    bound,
+    disposers
+  );
 }
 
 export function applyBind(

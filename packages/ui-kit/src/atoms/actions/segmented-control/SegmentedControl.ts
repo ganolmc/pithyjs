@@ -40,6 +40,14 @@ export interface SegmentedControlProps<T extends string = string> {
   ariaLabel: string;
   /** Control size (default: "md"). */
   size?: ControlSize;
+  /**
+   * Whether what the selected option stands for is still on its way: a bar
+   * runs along that option, which is `aria-busy`. The control stays usable, so
+   * another option can be picked meanwhile. Static or an accessor (default:
+   * `false`). Say what is loading in a live region of your own. Passing it,
+   * even as `false`, makes an `sm` control slightly taller, for the bar.
+   */
+  loading?: Reactive<boolean>;
 }
 
 /**
@@ -54,6 +62,7 @@ export interface SegmentedControlProps<T extends string = string> {
  *   value="activeFilter"
  *   onChange="setFilter"
  *   ariaLabel="'Component scope'"
+ *   loading="isLoading"
  * />
  * ```
  */
@@ -67,6 +76,7 @@ export function SegmentedControl<T extends string = string>(
     onChange,
     ariaLabel: rawAriaLabel,
     size: rawSize = 'md',
+    loading,
   } = props;
   const ariaLabel = rawAriaLabel?.trim();
 
@@ -100,6 +110,8 @@ export function SegmentedControl<T extends string = string>(
   root.setAttribute('role', 'radiogroup');
   if (ariaLabel) root.setAttribute('aria-label', ariaLabel);
   root.dataset.size = size;
+  // By presence, so that the height is the same before, during and after.
+  if (loading !== undefined) root.dataset.loadable = '';
 
   const disposers: Array<() => void> = [];
 
@@ -116,18 +128,29 @@ export function SegmentedControl<T extends string = string>(
 
   const readValue = () => readReactive(value);
 
+  let shownIndex: number | undefined;
+
   const apply = () => {
     const v = readValue();
+    const isLoading = readReactive(loading) === true;
     const activeIndex = items.findIndex(it => it.value === v);
-    buttons.forEach((btn, i) => {
-      const isActive = i === activeIndex;
-      btn.setAttribute('aria-checked', String(isActive));
-      btn.dataset.active = String(isActive);
-    });
-    applyRovingTabindex(buttons, activeIndex);
+    if (activeIndex !== shownIndex) {
+      shownIndex = activeIndex;
+      buttons.forEach((btn, i) => {
+        const isActive = i === activeIndex;
+        btn.setAttribute('aria-checked', String(isActive));
+        btn.dataset.active = String(isActive);
+        if (!isActive) btn.removeAttribute('aria-busy');
+      });
+      applyRovingTabindex(buttons, activeIndex);
+    }
+    // On the one option, not the group: assistive tech may skip what is
+    // inside a busy container, and the others can still be picked.
+    if (isLoading) buttons[activeIndex]?.setAttribute('aria-busy', 'true');
+    else buttons[activeIndex]?.removeAttribute('aria-busy');
   };
 
-  if (hasReactive(value)) {
+  if (hasReactive(value) || hasReactive(loading)) {
     disposers.push(effect(apply));
   } else {
     apply();

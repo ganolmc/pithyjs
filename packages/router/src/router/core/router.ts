@@ -77,6 +77,13 @@ export class Router {
   private previousSegmentChain: RouteSegmentChain[] = [];
   private mountedElement: HTMLElement | null = null;
   private isMounted = false;
+  private markReady!: (live: boolean) => void;
+  private readonly firstNavigation = new Promise<boolean>(
+    resolve => (this.markReady = resolve)
+  );
+  private isReady = false;
+  private reopens = 0;
+  private lastSource: NavigationOptions['source'];
 
   // Cleanup references for dispose()
   private popstateListener: ((event: PopStateEvent) => void) | null = null;
@@ -246,6 +253,7 @@ export class Router {
     options: NavigationOptions = {}
   ): Promise<boolean> {
     this.historyManager.unsettle();
+    this.lastSource = options.source;
     try {
       return await this.pipeline.execute(
         path,
@@ -253,8 +261,45 @@ export class Router {
         this.createNavigationContext()
       );
     } finally {
-      if (this.pipeline.isIdle()) this.historyManager.settle();
+      if (this.pipeline.isIdle()) {
+        this.historyManager.settle();
+        this.endFirstNavigation();
+      }
     }
+  }
+
+  private endFirstNavigation(): void {
+    if (this.isReady) return;
+    const shown = this.routerState().match !== null;
+    // A navigation that replaced the first one and showed nothing (denied, or
+    // no route) left no page. The cap is for a guard that keeps doing it.
+    if (
+      !shown &&
+      this.lastSource !== 'initial' &&
+      this.reopens < ROUTER_CONFIG.MAX_INITIAL_REOPENS
+    ) {
+      this.reopens++;
+      this.initializeFromCurrentLocation();
+      return;
+    }
+    this.isReady = true;
+    // A URL no route matches, such as a static 404, has no page to wait for.
+    const path = this.normalizePath(window.location.pathname);
+    this.markReady(
+      shown || !findBestMatch(path, this.routePatterns, this.config)
+    );
+  }
+
+  /** @codexApi {"parent":"pithy.router.core","name":"ready","stability":"experimental","signature":"() => Promise<boolean>","description":"Resolves when the first navigation has ended: false if its page never got to show"} */
+  /**
+   * Resolves when the first navigation has ended: the page is live, or no
+   * route matches its URL. One that replaces it before it ends is waited for too,
+   * and if that one shows no page, the first is opened again.
+   * `false` means it never got to show: the router was disposed, a guard
+   * denied it, or other navigations without a page kept replacing it.
+   */
+  public ready(): Promise<boolean> {
+    return this.firstNavigation;
   }
 
   /** @codexApi {"parent":"pithy.router.core","name":"back","stability":"stable","signature":"() => void","description":"Go back one entry in browser history"} */
@@ -602,7 +647,10 @@ export class Router {
     }
 
     // 4. Abort any active navigation
-    this.pipeline.cancelActiveNavigation();
+    this.pipeline.dispose();
+    scrollFocusManager.cancelRestore();
+    this.isReady = true;
+    this.markReady(false);
     this.features.getLoadingUI().forgetReplaced();
     this.features.clearLoadingUI();
 
@@ -680,7 +728,11 @@ export class Router {
 
     // Run initial navigation through the same guard system
     // Use replace: true to avoid adding to history
-    this.navigate(fullPath, { replace: true }).catch(error => {
+    this.navigate(fullPath, {
+      replace: true,
+      source: 'initial',
+      state: window.history?.state,
+    }).catch(error => {
       console.error('[Router] Initial navigation failed:', error);
 
       // Fallback to direct state update if navigation fails
@@ -883,7 +935,7 @@ export class Router {
       );
 
       if (success) {
-        this.handleMountSuccess();
+        this.handleMountSuccess(navId);
       } else {
         this.handleMountFailure(navId);
       }
@@ -940,12 +992,11 @@ export class Router {
     this.snapshotCommittedOutlet();
   }
 
-  private handleMountSuccess(): void {
+  private handleMountSuccess(navId: NavigationId): void {
     // Restore HMR scroll position if needed
     this.restoreHMRScrollIfNeeded();
 
-    // Manage focus after route mount completes
-    this.scheduleFocusManagement();
+    this.scheduleFocusManagement(navId);
   }
 
   /**
@@ -975,9 +1026,12 @@ export class Router {
   /**
    * Schedule focus management after route mount
    */
-  private scheduleFocusManagement(): void {
+  private scheduleFocusManagement(navId: NavigationId): void {
+    if (this.config.a11y === false) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        if (this.pipeline.isStale(navId)) return;
+        if (this.pipeline.keepsAnchorFocus(navId)) return;
         scrollFocusManager.manageFocus({ preventScroll: true });
       });
     });

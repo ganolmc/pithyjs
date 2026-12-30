@@ -37,6 +37,9 @@ export interface ModalProps {
   content?: () => { el: Node; destroy: () => void };
 }
 
+/** Open dialogs, the top one last. Only that one answers Escape. */
+const openTraps: FocusTrap[] = [];
+
 /** @codexApi {"parent":"pithy.ui-kit.modal","name":"Modal","stability":"stable","signature":"(props: ModalProps) => { el: HTMLElement; destroy: () => void }"} */
 export function Modal(props: ModalProps): {
   el: HTMLElement;
@@ -117,6 +120,7 @@ export function Modal(props: ModalProps): {
     // wins Escape over other document-capture handlers (e.g. the Doctor
     // panel) — stopPropagation alone wouldn't stop same-target listeners.
     onKey = (e: KeyboardEvent) => {
+      if (openTraps.at(-1) !== trap) return;
       // An open popup inside the dialog (a Select's listbox) closes first,
       // as does one opened by the pointer while focus sits elsewhere.
       const from = e.target instanceof Element ? e.target : null;
@@ -144,6 +148,7 @@ export function Modal(props: ModalProps): {
       clickOutsideDeactivates: false,
     });
     trap.activate();
+    openTraps.push(trap);
     mounted = true;
   };
 
@@ -160,6 +165,12 @@ export function Modal(props: ModalProps): {
     if (onBackdrop) {
       backdrop.removeEventListener('pointerdown', onBackdrop);
       onBackdrop = null;
+    }
+    const at = trap ? openTraps.indexOf(trap) : -1;
+    if (at >= 0) {
+      const above = openTraps[at + 1];
+      openTraps.splice(at, 1);
+      if (above) trap?.deactivate({ holdScrollLock: true, passFocusTo: above });
     }
     mounted = false;
     const token = ++exiting;

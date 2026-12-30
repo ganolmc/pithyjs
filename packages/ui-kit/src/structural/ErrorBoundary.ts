@@ -106,7 +106,7 @@ function mountFromFactory(
 ): { el: DocumentFragment; destroy: () => void } {
   const disposers: (() => void)[] = [];
 
-  const built = childFactory(boundaryCtx, nodes => {
+  const wrap = (nodes: DocumentFragment): DocumentFragment => {
     const root = document.createElement('div');
     root.setAttribute('data-error', '__errorSignal');
     const fallback = document.createElement('div');
@@ -132,15 +132,24 @@ function mountFromFactory(
 
     nodes.appendChild(root);
     return nodes;
-  });
-
-  return {
-    el: built.el,
-    destroy: () => {
-      built.destroy();
-      for (const dispose of disposers) dispose();
-    },
   };
+
+  const release = () => {
+    for (const dispose of disposers) dispose();
+  };
+  try {
+    const built = childFactory(boundaryCtx, wrap);
+    return {
+      el: built.el,
+      destroy: () => {
+        built.destroy();
+        release();
+      },
+    };
+  } catch (err) {
+    release();
+    throw err;
+  }
 }
 
 function boundaryAst(childAstNodes: PithyNode[]): PithyNode[] {

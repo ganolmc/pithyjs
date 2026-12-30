@@ -6,19 +6,23 @@ const {
   mockMount,
   mockHydrate,
   mockReadState,
-  mockIsHydrated,
+  mockHasStarted,
   mockInitDesignSystem,
   mockCreateRouter,
 } = vi.hoisted(() => {
   const mockMount = vi.fn();
-  const mockRouter = { mount: mockMount };
+  const mockRouter = {
+    mount: mockMount,
+    ready: () => Promise.resolve(true),
+    dispose: vi.fn(),
+  };
   return {
     mockCoreBootstrap: vi.fn(),
     mockMount,
     mockRouter,
     mockHydrate: vi.fn(),
     mockReadState: vi.fn(),
-    mockIsHydrated: vi.fn(() => false),
+    mockHasStarted: vi.fn(() => false),
     mockInitDesignSystem: vi.fn(),
     mockCreateRouter: vi.fn(() => mockRouter),
   };
@@ -39,7 +43,7 @@ vi.mock('@pithyjs/design-system', () => ({
 vi.mock('./hydrate.js', () => ({
   hydrate: mockHydrate,
   readState: mockReadState,
-  isHydrated: mockIsHydrated,
+  hasStarted: mockHasStarted,
 }));
 
 import { bootstrap } from './bootstrap';
@@ -183,6 +187,23 @@ describe('SSR client bootstrap()', () => {
       expect(mockCreateRouter).toHaveBeenCalledWith(routes, routerConfig);
     });
 
+    it.each([
+      ['.view', '.view'],
+      // As `Router.mount` reads them.
+      ['', '[data-router-outlet]'],
+      [undefined, '[data-router-outlet]'],
+    ])('names the outlet %j to hydrate as %j', async (given, passed) => {
+      await bootstrap({
+        App: createMockApp(),
+        routes: createMockRoutes(),
+        config: { router: { outletSelector: given } },
+      });
+      expect(mockHydrate).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.objectContaining({ outletSelector: passed })
+      );
+    });
+
     it('uses custom appId from config', async () => {
       appContainer.id = 'custom-root';
       await bootstrap({
@@ -221,7 +242,7 @@ describe('SSR client bootstrap()', () => {
     });
 
     it('short-circuits when already hydrated (no duplicate router)', async () => {
-      mockIsHydrated.mockReturnValueOnce(true);
+      mockHasStarted.mockReturnValueOnce(true);
       await bootstrap({
         App: createMockApp(),
         routes: createMockRoutes(),

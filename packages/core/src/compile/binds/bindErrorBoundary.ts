@@ -8,10 +8,12 @@
 
 import { pithyGlobals } from '../../types/globals';
 import { declaredValue } from './declaredDirective';
-import { effect, Signal, untrack } from '@pithyjs/signals';
+import { Signal, untrack } from '@pithyjs/signals';
+import { watchSignal } from '../watchSignal';
 import {
   baseStyleProp,
   setBaseStyleProp,
+  setHidden,
   setStyleProp,
 } from './bindBoundAttributes';
 import { nodeExpando } from '../nodeExpando';
@@ -34,21 +36,24 @@ export interface BoundaryInfo {
   isActive: boolean;
   /** The receiving boundary of the slot this one was rendered in, detached. */
   slotParent?: BoundaryInfo | null;
+  /** Where it sits, when it was built detached. */
+  position?: Position;
 }
 
 /**
- * Global registry of active error boundaries
+ * Registry of active error boundaries, shared by every copy of core: a
+ * component compiled against one copy can sit in a boundary of another.
  */
-const activeBoundaries: BoundaryInfo[] = [];
+const activeBoundaries = (pithyGlobals().__pithyBoundaries ??=
+  []) as BoundaryInfo[];
 
+// From the render a boundary was built in: its element cannot `closest()` the
+// one around it until it is inserted.
 interface Position {
   /** The boundary element it was built under, which may not be registered yet. */
   parentEl: Element;
   inFallback: boolean;
 }
-// Where a boundary built detached sits, from the render it was built in: its
-// element cannot `closest()` that boundary until it is inserted.
-const positions = new WeakMap<BoundaryInfo, Position>();
 
 type InlineDisplay = readonly [value: string, priority: string];
 const fallbackDisplays = new WeakMap<BoundaryInfo, InlineDisplay | null>();
@@ -148,7 +153,7 @@ function detachedEdge(
 }
 
 function recordedParent(boundary: BoundaryInfo): BoundaryInfo | null {
-  const position = positions.get(boundary);
+  const { position } = boundary;
   const parent = position
     ? activeBoundaries.find(b => b.element === position.parentEl)
     : boundary.slotParent;
@@ -195,7 +200,7 @@ function walkTo(boundary: BoundaryInfo, from: BoundaryInfo): boolean | null {
     if (!parent) return null;
     if (parent === boundary) {
       if (domParent) return inOwnFallback(boundary, at.element);
-      const position = edge && positions.get(edge.from);
+      const position = edge?.from.position;
       return position?.parentEl === parent.element ? position.inFallback : null;
     }
     at = parent;
@@ -253,7 +258,7 @@ export function withSlotBoundary<T>(
             isContent:
               !!hider ||
               !(
-                boundary?.fallbackElement?.contains(at) ||
+                (boundary && fallbackHas(boundary, at)) ||
                 (host && boundary && inOwnFallback(boundary, host))
               ),
           };
@@ -279,7 +284,7 @@ export function inOwnFallback(
   el: Element,
   owners = new Set<Element>()
 ): boolean {
-  if (boundary.fallbackElement?.contains(el)) return true;
+  if (fallbackHas(boundary, el)) return true;
   if (boundary.element.contains(el)) return false;
   const placed = positionAnswer(boundary, el);
   if (placed !== null) return placed;
@@ -306,7 +311,7 @@ function frameAnswer(boundary: BoundaryInfo, el: Element): boolean | null {
     if (!at) continue;
     if (at === boundary) return !frame.isContent;
     if (at.element === el || at.element.contains(el)) continue;
-    if (boundary.fallbackElement?.contains(at.element)) return true;
+    if (fallbackHas(boundary, at.element)) return true;
     if (boundary.element.contains(at.element)) return false;
   }
   return null;
@@ -475,6 +480,20 @@ function standInOf(node: Node): Comment | undefined {
   }
   return undefined;
 }
+
+const fallbackRoots = (el: Element | null): Element[] =>
+  el ? (nodeExpando(el).__pithyFallbackRoots ?? [el]) : [];
+
+/** Hides or shows the roots a `@defer` placeholder made the fallback, if any. */
+function hideRoots(el: Element, hidden: boolean): boolean {
+  const roots = nodeExpando(el).__pithyFallbackRoots;
+  roots?.forEach(root => setHidden(root, hidden, 'boundary'));
+  return !!roots;
+}
+
+/** @codexApi {"parent":"pithy.feature.error-boundary","name":"fallbackHas","stability":"internal","signature":"(boundary: BoundaryInfo, node: Node) => boolean"} */
+export const fallbackHas = (boundary: BoundaryInfo, node: Node): boolean =>
+  fallbackRoots(boundary.fallbackElement).some(root => root.contains(node));
 
 function rootOf(node: Node): Node {
   let top = node;
@@ -885,9 +904,10 @@ function getCurrentContentNodes(
   boundaryEl: Element,
   fallbackEl: Element | null
 ): Node[] {
+  const fallback: Node[] = fallbackRoots(fallbackEl);
   return Array.from(boundaryEl.childNodes).filter(n => {
     // Exclude the fallback element for this boundary
-    if (n === fallbackEl || replacing.has(n)) return false;
+    if (fallback.includes(n) || replacing.has(n)) return false;
 
     // Exclude placeholder comments from other boundaries
     if (
@@ -939,6 +959,7 @@ function hideContent(boundary: BoundaryInfo): void {
 function showFallback(boundary: BoundaryInfo): void {
   const el = boundary.fallbackElement;
   if (!el || !(el as Partial<ElementCSSInlineStyle>).style) return;
+  if (hideRoots(el, false)) return;
   setStyleProp(el, 'display', null);
   const authored = fallbackDisplays.get(boundary);
   const [base, basePriority] = baseStyleProp(el, 'display');
@@ -960,9 +981,7 @@ function restoreContent(boundary: BoundaryInfo): void {
     contentPlaceholders.delete(node);
   }
 
-  if (fallbackElement) {
-    setStyleProp(fallbackElement, 'display', 'none');
-  }
+  if (fallbackElement) hideFallback(fallbackElement);
 }
 
 function warnIfFallbackShown(boundary: BoundaryInfo): void {
@@ -982,7 +1001,7 @@ function warnIfFallbackShown(boundary: BoundaryInfo): void {
  * @param fallbackEl - The fallback element to hide
  */
 function hideFallback(fallbackEl: Element): void {
-  setStyleProp(fallbackEl, 'display', 'none');
+  if (!hideRoots(fallbackEl, true)) setStyleProp(fallbackEl, 'display', 'none');
 }
 
 /**
@@ -1010,7 +1029,7 @@ function createBoundary(
       ? (activeBoundaries.find(b => b.element === position.parentEl) ?? null)
       : null,
   };
-  if (position) positions.set(boundary, position);
+  if (position) boundary.position = position;
 
   fallbackDisplays.set(boundary, authoredDisplay(fallbackEl));
 
@@ -1024,8 +1043,7 @@ function createBoundary(
   }
 
   // Set up reactive effect to toggle content/fallback based on error state
-  const dispose = effect(() => {
-    const error = errorSignal();
+  const dispose = watchSignal(errorSignal, error => {
     const hasError = error !== null;
 
     if (hasError && !boundary.isActive) {

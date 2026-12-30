@@ -1,5 +1,18 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.26
+
+### Patch Changes
+
+- 07e4630: `CommandPalette` has a `statusMessage` prop for the state of its index, such as "Loading…". It is shown under the results and announced after their count, so a status no longer has to be a disabled option that the count includes.
+- bbb9748: **New Doctor rule `dead-end-page` (warning).** On a site with two or more pages, it flags each page, other than `/404`, whose navbar or footer has no link to another page of the site. A visitor who lands on that page has no way to the rest of the site. Only links the page renders on some viewport count, so a call-to-action button, a disabled item or a brand link with no brand do not, while a brand with no `brandHref` links Home, as the navbar renders it. An action in a navbar slot counts when it renders as a link. A link counts only when the exported file it points to exists. A page `orphan-page` already reports is left to that rule, so one unlinked page costs one warning. The rule emits one diagnostic for the whole site that lists the paths (BUG-184).
+
+  The generate prompt and the mutation vocabulary now ask for a `ui.navbar`, at index 0, on each page a reply creates, listing every page. Before, they asked for one navbar on one page. Studio completes that navbar with any page it misses and, when the site has no navbar yet, copies it to the top of every other page except `/404`, so the model emits one navbar however large the site is. Studio reads the site as the reply leaves it: it drops links to deleted pages, makes page links site-absolute, enables a disabled link to a page, points an in-page link at the page that owns its target, and copies the navbar with its slot content. It does not copy under a selection-confined request. A footer with page links goes only on the pages the reply creates. The generate prompt also states that the site's business, name and facts stay fixed unless the user asks to change them. A vague request with a block selected ("make it better") changes only that block, or returns no changes and asks what to change (BUG-182).
+
+  Studio: when the stranding repair moves a created page's blocks onto the current page, it drops the created page's navbar or footer if the reply also adds one to the current page, so the page does not get two. It keeps a copy that an in-page link names, never removes the navbar of a page the reply rebuilds at its existing path, and pins the navbar of the current page above its content.
+
+- 41889f4: `SegmentedControl` takes `loading`, static or an accessor: a bar runs along the selected option, which is `aria-busy`, while its data is on its way. The control stays usable, and nothing moves when loading starts or ends. An `sm` control that is given `loading` is slightly taller, so the bar clears the label.
+
 ## 0.1.0-beta.25
 
 ### Minor Changes

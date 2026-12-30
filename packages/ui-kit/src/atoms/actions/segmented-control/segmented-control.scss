@@ -7,6 +7,17 @@
 @use '@pithyjs/design-system/a11y/styles/mixins' as a11y;
 @use '../../../shared/tokens' as shared;
 
+// Loading bar: its share of the option's width, and how far (as a
+// `background-position`) either end of its run is from the middle, which puts
+// it just outside the option.
+$loading-bar-size: 40%;
+$loading-bar-run: calc(100% * 7 / 6);
+// Thin enough to stay clear of descenders and lower marks.
+$loading-bar-thickness: min(
+  var(--border-width-medium),
+  calc(var(--space-xs) / 2)
+);
+
 .ui-segmented-control {
   display: inline-grid;
   grid-auto-flow: column;
@@ -68,6 +79,59 @@
   }
 }
 
+.ui-segmented-control-option[aria-busy='true'] {
+  // `background-position` is physical, so RTL turns the run around.
+  --_segmented-loading-run: 1;
+
+  position: relative;
+  // Keeps the bar below the label but above the option's own background.
+  isolation: isolate;
+
+  &:dir(rtl) {
+    --_segmented-loading-run: -1;
+  }
+
+  // Fills the option so that the bar follows its rounded corners. The bar is
+  // full width unless the animation runs: motion can also be off in the app.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-below);
+    border-radius: inherit;
+    color: var(--color-primary);
+    background: linear-gradient(currentColor, currentColor) center bottom / 100%
+      #{$loading-bar-thickness} no-repeat;
+    pointer-events: none;
+
+    @include a11y.motion-safe {
+      animation: ui-segmented-control-loading
+        calc(var(--motion-duration-deliberate) * 2)
+        var(--motion-easing-standard) infinite;
+    }
+
+    @include a11y.forced-colors {
+      color: inherit;
+    }
+  }
+}
+
+@keyframes ui-segmented-control-loading {
+  from {
+    background-size: $loading-bar-size #{$loading-bar-thickness};
+    background-position-x: calc(
+      50% - var(--_segmented-loading-run) * #{$loading-bar-run}
+    );
+  }
+
+  to {
+    background-size: $loading-bar-size #{$loading-bar-thickness};
+    background-position-x: calc(
+      50% + var(--_segmented-loading-run) * #{$loading-bar-run}
+    );
+  }
+}
+
 @each $size in shared.$control-sizes {
   .ui-segmented-control[data-size='#{$size}'] .ui-segmented-control-option {
     font-size: map.get(shared.$control-font-sizes, $size);
@@ -77,6 +141,15 @@
 .ui-segmented-control[data-size='sm'] .ui-segmented-control-option {
   padding-block: var(--space-xs);
   padding-inline: var(--space-sm);
+}
+
+// The small padding is about as deep as descenders and lower marks reach, so a
+// control that can load gives them room for the bar, loading or not.
+.ui-segmented-control[data-size='sm'][data-loadable]
+  .ui-segmented-control-option {
+  line-height: var(--control-line-height);
+  // One line more, for forced colors: the bar and the label share a color there.
+  padding-block-end: calc(var(--space-xs) + var(--border-width-hairline));
 }
 
 .ui-segmented-control[data-size='md'] .ui-segmented-control-option {

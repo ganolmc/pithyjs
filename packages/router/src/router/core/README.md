@@ -36,6 +36,7 @@ The main router class manages navigation state machine and orchestrates all feat
 
 - `createRouter(routes, config)` - Factory function
 - `navigate(path, options)` - Programmatic navigation
+- `ready()` - Resolves when the first navigation has ended; `false` if its page never got to show
 - `back()`, `forward()` - History navigation
 - `getState()` - Get current router state (signal)
 - `getCurrentRoute()` - Get active route

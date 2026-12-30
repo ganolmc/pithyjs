@@ -1,6 +1,6 @@
 {
   "name": "@pithyjs/router",
-  "version": "0.2.0-beta.32",
+  "version": "0.2.0-beta.33",
   "description": "File-based client router for PithyJS framework",
   "repository": {
     "type": "git",

@@ -24,6 +24,7 @@ import type {
   GuardExecutionResult,
 } from './types';
 import { clearAllRouteErrors } from '../features/errors';
+import { FragmentFocus } from '../features/ux/fragment-focus';
 import { scrollFocusManager } from '../features/ux/scroll-focus';
 import { viewTransitionManager } from '../features/ux/transitions';
 import { findNavigableRoute } from './route-tree';
@@ -32,7 +33,12 @@ import { resolveUrl } from './resolve-url';
 /**
  * Navigation source type
  */
-export type NavSource = 'programmatic' | 'intercept' | 'pop' | 'hmr';
+export type NavSource =
+  | 'programmatic'
+  | 'intercept'
+  | 'pop'
+  | 'hmr'
+  | 'initial';
 
 /**
  * Navigation context
@@ -112,6 +118,9 @@ export interface CommittedEntry {
 export class NavigationPipeline {
   private nextNavId: NavigationId = 1;
   private activeNavId: NavigationId = 0;
+  private committedNavId: NavigationId = 0;
+  private committedFocus: FragmentFocus | null = null;
+  private disposed = false;
   private activeTransaction: NavigationTransaction | null = null;
 
   /**
@@ -124,6 +133,20 @@ export class NavigationPipeline {
     path: string,
     options: NavigationOptions,
     context: NavigationContext
+  ): Promise<boolean> {
+    const focus = new FragmentFocus();
+    try {
+      return await this.run(path, options, context, focus);
+    } finally {
+      if (this.committedFocus !== focus) focus.end();
+    }
+  }
+
+  private async run(
+    path: string,
+    options: NavigationOptions,
+    context: NavigationContext,
+    focus: FragmentFocus
   ): Promise<boolean> {
     const { replace = false, state = null, source = 'programmatic' } = options;
 
@@ -189,10 +212,11 @@ export class NavigationPipeline {
             redirectOpts.source = 'programmatic';
             redirectOpts.replace = true;
           }
-          return this.execute(
+          return this.run(
             guardRes.redirect.redirect,
             redirectOpts,
-            context
+            context,
+            focus
           );
         }
         // Announce guard denial for screen readers
@@ -239,7 +263,8 @@ export class NavigationPipeline {
         source,
         url.hash,
         entry,
-        context
+        context,
+        focus
       );
       if (this.activeTransaction === tx) {
         this.activeTransaction = null;
@@ -296,6 +321,13 @@ export class NavigationPipeline {
     }
   }
 
+  /** @codexApi {"parent":"pithy.router.core.pipeline","name":"dispose","stability":"internal","signature":"dispose(): void"} */
+  dispose(): void {
+    this.cancelActiveNavigation();
+    this.disposed = true;
+    this.committedFocus?.end();
+  }
+
   /**
    * Check if navigation is active
    *
@@ -321,6 +353,27 @@ export class NavigationPipeline {
    */
   getActiveNavId(): NavigationId {
     return this.activeNavId;
+  }
+
+  /**
+   * Whether a navigation may no longer move focus or scroll: a newer one's page
+   * is on screen, or the router is disposed. A newer attempt alone does not
+   * count, because a guard may still deny it.
+   *
+   * @codexApi {"parent":"pithy.router.core.pipeline","name":"isStale","stability":"internal","signature":"isStale(navId: NavigationId): boolean"}
+   */
+  isStale(navId: NavigationId): boolean {
+    return this.disposed || navId < this.committedNavId;
+  }
+
+  /**
+   * Whether the generic focus pass must leave focus alone, because this
+   * navigation focused its fragment target
+   *
+   * @codexApi {"parent":"pithy.router.core.pipeline","name":"keepsAnchorFocus","stability":"internal","signature":"keepsAnchorFocus(navId: NavigationId): boolean"}
+   */
+  keepsAnchorFocus(navId: NavigationId): boolean {
+    return navId === this.committedNavId && !!this.committedFocus?.settle();
   }
 
   /** @codexApi {"parent":"pithy.router.core.pipeline","name":"isIdle","stability":"internal","signature":"isIdle(): boolean"} */
@@ -350,7 +403,8 @@ export class NavigationPipeline {
     source: NavSource,
     hash: string,
     entry: CommittedEntry,
-    context: NavigationContext
+    context: NavigationContext,
+    focus: FragmentFocus
   ): Promise<boolean> {
     const policy =
       source === 'pop'
@@ -388,6 +442,8 @@ export class NavigationPipeline {
     const commit = async () => {
       // A View Transition runs this later; a newer navigation may own it now.
       if (!this.isActive(navId)) return;
+      // It belongs to the page this one replaces.
+      if (source !== 'hmr') scrollFocusManager.cancelRestore();
       // Only clear all errors if loaders succeeded
       if (loadersOk) {
         clearAllRouteErrors();
@@ -406,23 +462,39 @@ export class NavigationPipeline {
         },
         entry
       );
+      if (committed && navId > this.committedNavId) {
+        this.committedNavId = navId;
+        this.committedFocus?.end();
+        this.committedFocus = focus;
+      }
 
       if (this.isActive(navId)) {
         context.onHistoryCommit(entry);
       }
+
+      // Its page never reached the screen, so the one there keeps its focus.
+      if (!committed) return;
 
       // Scroll and focus management runs AFTER mount completes
       // This ensures anchor elements rendered by the new route exist
       // Skip for HMR (handled separately)
       if (source !== 'hmr') {
         // Handle scroll restoration based on navigation type
-        if (source === 'pop') {
-          scrollFocusManager.restoreFromHistory({ navId });
+        // A reloaded entry has its position too; a new one has none.
+        const saved = (entry.state as { __scroll?: unknown } | null)?.__scroll;
+        if (source === 'pop' || (source === 'initial' && saved)) {
+          scrollFocusManager.restoreFromHistory({
+            navId,
+            // A page being loaded has nothing to scroll away from.
+            ...(source === 'initial' && { behavior: 'instant' }),
+          });
         } else {
           // For push/replace navigation, handle normally
           if (hash) {
             // Await scroll to prevent unhandled rejections after test teardown
-            await scrollFocusManager.scrollToAnchor(hash);
+            await focus.start(hash, context.config.a11y !== false, () =>
+              this.isStale(navId)
+            );
           } else {
             scrollFocusManager.scrollToTop();
           }
@@ -431,9 +503,18 @@ export class NavigationPipeline {
         // Defer focus management to allow DOM to settle
         queueMicrotask(() => {
           requestAnimationFrame(() => {
-            scrollFocusManager.manageFocus({ preventScroll: true });
+            // The router's own pass may still run in the next frame.
+            requestAnimationFrame(() => focus.end());
+            if (context.config.a11y === false || this.isStale(navId)) return;
+            if (this.keepsAnchorFocus(navId)) {
+              scrollFocusManager.announceRouteChange();
+            } else {
+              scrollFocusManager.manageFocus({ preventScroll: true });
+            }
           });
         });
+      } else {
+        focus.end();
       }
     };
 

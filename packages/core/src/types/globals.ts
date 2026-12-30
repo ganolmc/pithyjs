@@ -22,6 +22,12 @@ export interface PithyGlobals {
   __pithyAttributedCrashes?: unknown[];
   /** Repeat failures settled when the outermost render ends, by whether their boundary hides them. */
   __pithyCoveredCrashes?: unknown[];
+  /** The last `data-defer-id` given out, by either binder; a server render starts at 0. */
+  __pithyDeferIds?: number;
+  /** Active error boundaries of every copy of core. */
+  __pithyBoundaries?: unknown[];
+  /** Elements that crashed inside a component that failed itself, by its tag. */
+  __pithyAbandonedCrashes?: WeakMap<Element, Element>;
   __pithyRenderDepth?: number;
   __pithyRenderId?: number;
   __pithyCrashedElements?: WeakSet<Element>;

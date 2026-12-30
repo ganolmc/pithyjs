@@ -675,25 +675,24 @@ describe('__applyBindings — @defer', () => {
 
   // ─── SSR mode ─────────────────────────────────────────────────────────
 
-  it('SSR mode: skips observers and DOM mutations', async () => {
+  it('SSR mode: renders the pending state without observers or a load', async () => {
     const lazyHandle = createRealLazyHandle();
-    const { fragment, desc, wrapper } = buildDeferSetup({ trigger: 'visible' });
-    const initialHTML = wrapper.innerHTML;
+    const { fragment, desc, wrapper, deferEl } = buildDeferSetup({
+      trigger: 'visible',
+      placeholder: "'wait'",
+    });
 
     const previousSSRFlag = (globalThis as any).__PITHY_SSR__;
     (globalThis as any).__PITHY_SSR__ = true;
 
     try {
-      expect(() => {
-        applyBindingsTracked(fragment, [desc], { lazyHandle });
-      }).not.toThrow();
+      applyBindingsTracked(fragment, [desc], { lazyHandle });
+      await flush();
 
-      await flush(1);
-
-      // In SSR mode, applyDefer should early-return without setting up observers
-      // or mutating the DOM for @defer blocks.
       expect(mockIOInstances.length).toBe(0);
-      expect(wrapper.innerHTML).toBe(initialHTML);
+      expect(lazyHandle.state()).toBe('idle');
+      expect(wrapper.textContent).toBe('wait');
+      expect(deferEl.style.display).toBe('none');
     } finally {
       (globalThis as any).__PITHY_SSR__ = previousSSRFlag;
     }

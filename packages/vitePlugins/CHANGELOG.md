@@ -1,5 +1,16 @@
 # @pithyjs/vite-plugin
 
+## 0.2.0-beta.36
+
+### Patch Changes
+
+- Updated dependencies [0084e82]
+- Updated dependencies [5f7100c]
+- Updated dependencies [07e4630]
+- Updated dependencies [07e4630]
+  - @pithyjs/template-transform@0.1.0-beta.3
+  - @pithyjs/router@0.2.0-beta.33
+
 ## 0.2.0-beta.35
 
 ### Patch Changes

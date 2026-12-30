@@ -33,7 +33,7 @@ import {
 } from '@pithyjs/core';
 import { createRouter } from '@pithyjs/router';
 import { initDesignSystem } from '@pithyjs/design-system';
-import { hydrate, readState, isHydrated } from './hydrate.js';
+import { hydrate, readState, hasStarted } from './hydrate.js';
 
 /**
  * SSR bootstrap options — core's options minus `createRouter`, which this
@@ -47,6 +47,17 @@ export type BootstrapOptions = Omit<CoreBootstrapOptions, 'createRouter'>;
 // =============================================================================
 // Implementation
 // =============================================================================
+
+/** The last app started here: a second caller waits for it, a restart replaces it. */
+let started:
+  | { router: ReturnType<typeof createRouter>; ready: Promise<boolean> }
+  | undefined;
+
+/** An app whose page never went live still has its router's listeners. */
+function disposeStarted(): void {
+  started?.router.dispose();
+  started = undefined;
+}
 
 /**
  * Bootstrap a PithyJS application with automatic hydration detection.
@@ -81,12 +92,13 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
     // ── Hydration path (SSR-specific) ────────────────────────────────────
     // Guard: if hydrate() already ran (e.g. duplicated script tag), bail
     // out before creating a second Router with its own history listeners.
-    if (isHydrated()) {
+    if (hasStarted()) {
       if (import.meta.env?.DEV) {
         console.warn(
           '[pithy] bootstrap() called but app is already hydrated — skipping.'
         );
       }
+      await started?.ready;
       return;
     }
 
@@ -117,9 +129,15 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
       document.documentElement.setAttribute('data-entrance', preset);
     }
 
+    disposeStarted();
+
     hydrate(App, {
       target,
       state,
+      // As `Router.mount` reads it, where '' means the default too.
+      outletSelector:
+        (config.router?.outletSelector as string | undefined) ||
+        '[data-router-outlet]',
       onHydrated: () => {
         // Fires on both successful hydration AND successful fallback remount.
         // Create router here — constructor installs global listeners, so we
@@ -128,10 +146,9 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
           routes,
           (config.router ?? {}) as Parameters<typeof createRouter>[1]
         );
+        started = { router, ready: router.ready() };
         router.mount(target);
-        if (import.meta.env?.DEV) {
-          console.log('[pithy] Hydrated and interactive');
-        }
+        return started.ready;
       },
       onError: err => {
         // Log only — hydrate() owns the fallback remount and calls
@@ -144,6 +161,10 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
         }
       },
     });
+    const live = await started?.ready;
+    if (import.meta.env?.DEV && live) {
+      console.log('[pithy] Hydrated and interactive');
+    }
   } else {
     // ── Fresh mount — delegate to core ─────────────────────────────────
     // Inject the router factory so SSR callers don't have to pass it.

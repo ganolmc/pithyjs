@@ -578,6 +578,69 @@ describe('<CommandPalette> keyboard navigation', () => {
     expect(chosen).toEqual(['b1']);
   });
 
+  describe('when more results arrive for the same query', () => {
+    const LATE = { id: 'late', label: 'Go late' };
+    const FOUND = [
+      { id: 'a', label: 'Go a' },
+      { id: 'b', label: 'Go b' },
+      { id: 'c', label: 'Go c' },
+    ];
+    const start = async () => {
+      const items = signal<CommandPaletteItem[]>(FOUND);
+      const chosen: string[] = [];
+      mount({ items: () => items(), onSelect: i => chosen.push(i.id) });
+      await settle();
+      type('go');
+      return { items, chosen };
+    };
+
+    it('Enter still fires the command the reader moved to', async () => {
+      const { items, chosen } = await start();
+      press('ArrowDown');
+      press('ArrowDown');
+      items.set([LATE, ...FOUND]);
+      press('Enter');
+      expect(chosen).toEqual(['c']);
+    });
+
+    it('Enter still fires the command the pointer is on', async () => {
+      const { items, chosen } = await start();
+      options()[1].dispatchEvent(
+        new MouseEvent('pointermove', { bubbles: true })
+      );
+      items.set([LATE, ...FOUND]);
+      press('Enter');
+      expect(chosen).toEqual(['b']);
+    });
+
+    it('falls back to the first command when that one is gone or disabled', async () => {
+      const { items, chosen } = await start();
+      press('End');
+      items.set([LATE, FOUND[0], { ...FOUND[2], disabled: true }]);
+      press('Enter');
+      press('End');
+      items.set([LATE, FOUND[1]]);
+      press('Enter');
+      expect(chosen).toEqual(['late', 'late']);
+    });
+
+    it('follows the best match while the reader has not chosen', async () => {
+      const { items, chosen } = await start();
+      items.set([LATE, ...FOUND]);
+      press('Enter');
+      expect(chosen).toEqual(['late']);
+    });
+
+    it('forgets the choice when the query changes', async () => {
+      const { items, chosen } = await start();
+      press('End');
+      type('go ');
+      items.set([LATE, ...FOUND]);
+      press('Enter');
+      expect(chosen).toEqual(['late']);
+    });
+  });
+
   it('scrolls the active option into view when supported', async () => {
     mount();
     await settle();
@@ -648,7 +711,7 @@ describe('<CommandPalette> selection', () => {
     mount();
     await settle();
     options()[2].dispatchEvent(
-      new MouseEvent('pointerover', { bubbles: true })
+      new MouseEvent('pointermove', { bubbles: true })
     );
     expect(activeOption()!.textContent).toContain('Toggle theme');
   });
@@ -1033,5 +1096,50 @@ describe('<CommandPalette> lifecycle', () => {
     expect(
       theme.querySelector('.ui-command-palette-option-description')!.textContent
     ).toBe('Switch between light and dark');
+  });
+});
+
+describe('CommandPalette — statusMessage', () => {
+  const live = () => dialog().querySelector('[role="status"]')?.textContent;
+  const note = () =>
+    dialog().querySelector<HTMLElement>('.ui-command-palette-note');
+  const type = (text: string) => {
+    field().value = text;
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('is shown and announced beside the count, and is not an option', async () => {
+    const message = signal<string | undefined>('Loading more…');
+    mount({ statusMessage: () => message() });
+    await settle();
+    // Quiet until the reader types, as the count is.
+    expect(note()?.hidden).toBe(true);
+    expect(live()).toBe('');
+
+    type('docs');
+    expect(options()).toHaveLength(1);
+    expect(note()?.textContent).toBe('Loading more…');
+    expect(note()?.hidden).toBe(false);
+    expect(live()).toBe('1 result. Loading more…');
+
+    message.set(undefined);
+    expect(note()?.hidden).toBe(true);
+    expect(live()).toBe('1 result');
+  });
+
+  it('stands in for the empty message, which could still turn out wrong', async () => {
+    const message = signal<string | undefined>('Loading…');
+    mount({ statusMessage: () => message() });
+    await settle();
+    type('zzz');
+    const empty = dialog().querySelector<HTMLElement>(
+      '.ui-command-palette-empty'
+    );
+    expect(empty?.hidden).toBe(true);
+    expect(live()).toBe('Loading…');
+
+    message.set(undefined);
+    expect(empty?.hidden).toBe(false);
+    expect(live()).toBe('No results found');
   });
 });

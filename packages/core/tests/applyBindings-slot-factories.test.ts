@@ -774,4 +774,44 @@ describe('renderChildren — a build-compiled default slot', () => {
     expect(payload!.factory).toBeUndefined();
     expect(payload!.projected).toBeUndefined();
   });
+
+  it.each([
+    ['img', false],
+    ['b', false],
+    ['img', true],
+    ['b', true],
+  ])(
+    'mounts and removes a fallback that is a single <%s> (another window: %s)',
+    (tag, foreign) => {
+      const main = document.createElement('main');
+      main.append(document.createComment('slot:example'));
+      const fragment = document.createDocumentFragment();
+      fragment.append(main);
+      // happy-dom shares element classes between windows, so swap this one's.
+      if (foreign) vi.stubGlobal('HTMLElement', class {});
+      const destroyed = vi.fn();
+      const { destroy } = __applyBindings(
+        fragment,
+        [
+          {
+            t: 'proj',
+            pid: 'p',
+            name: 'example',
+            fallback: () => {
+              const el = document.createElement(tag);
+              if (tag === 'b') el.textContent = 'text';
+              expect(el instanceof HTMLElement).toBe(!foreign);
+              return { el, destroy: destroyed };
+            },
+          },
+        ],
+        {}
+      );
+      expect(main.querySelectorAll(tag)).toHaveLength(1);
+      destroy();
+      expect(main.children).toHaveLength(0);
+      expect(destroyed).toHaveBeenCalledTimes(1);
+      vi.unstubAllGlobals();
+    }
+  );
 });

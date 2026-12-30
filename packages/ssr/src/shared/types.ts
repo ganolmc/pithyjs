@@ -274,10 +274,20 @@ export interface HydrateOptions {
   target: HTMLElement;
   /** Serialized state from server */
   state?: SerializedState;
-  /** Callback when hydration completes */
-  onHydrated?: () => void;
+  /**
+   * Called once the app is mounted. While the outlet still shows exported
+   * content, a returned promise puts off `pithy:hydrated` until it resolves.
+   * Resolving to `false` means the page never went live, and a rejection is
+   * logged: neither sends the event, and the app may be started again.
+   */
+  onHydrated?: () => unknown;
   /** Callback on hydration error */
   onError?: (error: Error) => void;
+  /**
+   * The outlet of a router that is about to mount. While it is empty, it keeps
+   * its exported content. `bootstrap()` sets this.
+   */
+  outletSelector?: string;
 }
 
 // =============================================================================
@@ -390,6 +400,11 @@ export const STATE_VAR_NAME = '__PITHY__';
  * Hydration complete flag name
  */
 export const HYDRATED_FLAG = '__PITHY_HYDRATED__';
+
+/**
+ * Set while the app is mounted but its outlet still shows exported content
+ */
+export const HYDRATION_PENDING_FLAG = '__PITHY_HYDRATION_PENDING__';
 
 /**
  * Default app container ID

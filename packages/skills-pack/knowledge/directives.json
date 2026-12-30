@@ -148,7 +148,7 @@
       "example": "import { html, lazy } from '@pithyjs/core';\n\nconst Chart = lazy(() => import('./Chart'));\n\nexport default function Report() {\n  return html`\n    <section @defer=\"visible\" @load=\"Chart\">\n      <p slot=\"placeholder\">Loading chart…</p>\n      <p slot=\"error\">The chart failed to load.</p>\n    </section>\n  `;\n}",
       "source": {
         "file": "packages/core/src/runtime/bindings/applyDefer.ts",
-        "anchor": "const slotPlaceholder = element.querySelector('[slot=\"placeholder\"]');"
+        "anchor": "export function applyDefer("
       }
     },
     {

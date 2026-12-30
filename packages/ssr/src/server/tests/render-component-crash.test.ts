@@ -18,6 +18,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { html, type Component } from '@pithyjs/core';
+import { signal } from '@pithyjs/signals';
+import { __applyBindings } from '@pithyjs/core/runtime/applyBindings';
 import { renderToString } from '../render.js';
 import { isEnvironmentSetup } from '../environment.js';
 
@@ -33,6 +35,35 @@ describe('renderToString — component render crash', () => {
         Boom,
         __importedIdentifiers: new Set(['Boom']),
       });
+
+    await expect(renderToString({ url: '/', App })).rejects.toThrow(
+      CRASH_MESSAGE
+    );
+  });
+
+  it('rejects when an expression throws in a branch of an AOT template (BUG-241)', async () => {
+    const App: Component = () => {
+      const fragment = document.createDocumentFragment();
+      fragment.append(document.createComment('if:r1'));
+      return __applyBindings(
+        fragment,
+        [
+          {
+            t: 'if',
+            pid: 'r1',
+            branches: [
+              {
+                expr: 'true',
+                factory: () => {
+                  throw new Error(CRASH_MESSAGE);
+                },
+              },
+            ],
+          },
+        ],
+        {}
+      );
+    };
 
     await expect(renderToString({ url: '/', App })).rejects.toThrow(
       CRASH_MESSAGE
@@ -88,4 +119,133 @@ describe('renderToString — component render crash', () => {
     // the SSG loop inherits a half-torn-down happy-dom global.
     expect(isEnvironmentSetup()).toBe(false);
   });
+
+  // The component moves its crashed child somewhere, then fails itself and is
+  // handled. Whether the child counts depends on where it is at the end.
+  describe.each(['jit', 'aot'] as const)('a crash moved elsewhere, %s', by => {
+    const render = async (
+      place: 'staged' | 'body' | 'detached',
+      end: 'published' | 'removed' | 'left'
+    ) => {
+      const Boom = () => {
+        throw new Error(CRASH_MESSAGE);
+      };
+      const App: Component = () => {
+        const err = signal<Error | null>(null);
+        const aside = document.createElement('aside');
+        err.subscribe(error => {
+          if (error && end === 'removed') aside.remove();
+        });
+        const Portal = () => {
+          const host = document.createElement('i');
+          const { el } = html('<section><Boom></Boom></section>', {
+            Boom,
+            __importedIdentifiers: new Set(['Boom']),
+          });
+          host.append(el);
+          aside.append(host);
+          if (place === 'body') document.body.append(aside);
+          if (place === 'staged') tag()?.append(aside);
+          throw new Error('portal');
+        };
+        const Persist = () => ({
+          el: end === 'published' ? aside : document.createElement('i'),
+          destroy() {},
+        });
+        const context = { err, Portal, Persist };
+        let root: ParentNode;
+        const tag = () => root?.querySelector('portal');
+        if (by === 'aot') {
+          const fragment = document.createDocumentFragment();
+          const main = document.createElement('main');
+          main.innerHTML =
+            '<div data-pid="1" data-error="err"><portal data-pid="2"></portal><p data-fallback="">caught</p></div><persist data-pid="3"></persist>';
+          fragment.append(main);
+          root = main;
+          return __applyBindings(
+            fragment,
+            [
+              { t: 'error', pid: '1', expr: 'err' },
+              { t: 'comp', pid: '2', tag: 'Portal', props: {} },
+              { t: 'comp', pid: '3', tag: 'Persist', props: {} },
+            ],
+            context
+          );
+        }
+        const found = signal<HTMLElement | null>(null);
+        root = { querySelector: () => found()?.firstElementChild } as never;
+        return html(
+          '<main><div @error="err"><div @ref="found"><Portal></Portal></div><p @fallback>caught</p></div><Persist></Persist></main>',
+          {
+            ...context,
+            found,
+            __importedIdentifiers: new Set(['Portal', 'Persist']),
+          }
+        );
+      };
+      return (await renderToString({ url: '/', App })).html;
+    };
+
+    it.each([
+      ['staged', 'published'],
+      ['detached', 'published'],
+      ['body', 'published'],
+      ['body', 'left'],
+    ] as const)('fails the render: %s, then %s', async (place, end) => {
+      await expect(render(place, end)).rejects.toThrow(CRASH_MESSAGE);
+    });
+
+    it.each([
+      ['staged', 'left'],
+      ['detached', 'left'],
+      ['body', 'removed'],
+    ] as const)('renders the fallback: %s, then %s', async (place, end) => {
+      const out = await render(place, end);
+      expect(out).toContain('caught');
+      expect(out).not.toContain('<boom');
+    });
+  });
+
+  // A `@defer` whose slot component renders nothing, or something.
+  it.each([
+    ['empty', false],
+    ['filled', true],
+  ])(
+    'runs a component @placeholder only for a slot that is %s',
+    async (_name, filled) => {
+      const Boom = () => {
+        throw new Error(CRASH_MESSAGE);
+      };
+      const Label = () => ({
+        el: filled
+          ? document.createTextNode('busy')
+          : document.createComment('empty'),
+        destroy() {},
+      });
+      const App: Component = () => {
+        const fragment = document.createDocumentFragment();
+        const main = document.createElement('main');
+        main.innerHTML =
+          '<div data-pid="1"><label-x data-pid="2" slot="placeholder"></label-x></div>';
+        fragment.append(main);
+        return __applyBindings(
+          fragment,
+          [
+            { t: 'comp', pid: '2', tag: 'Label', props: {} },
+            {
+              t: 'defer',
+              pid: '1',
+              trigger: 'visible',
+              load: 'C',
+              placeholder: 'Boom',
+            },
+          ],
+          { Boom, Label }
+        );
+      };
+      const result = renderToString({ url: '/', App });
+      if (filled) expect((await result).html).toContain('busy');
+      else await expect(result).rejects.toThrow(CRASH_MESSAGE);
+    }
+  );
 });

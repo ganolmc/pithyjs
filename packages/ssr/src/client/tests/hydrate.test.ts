@@ -24,6 +24,7 @@ import {
 
 // Import from the client entry (the module under test)
 import { hydrate, readState, isHydrating, isHydrated } from '../index.js';
+import { hasStarted } from '../hydrate.js';
 
 // =============================================================================
 // Helpers
@@ -68,6 +69,7 @@ beforeEach(() => {
   // Clean up globals before each test
   delete (window as any)[STATE_VAR_NAME];
   delete (window as any)[HYDRATED_FLAG];
+  delete (window as any).__PITHY_HYDRATION_PENDING__;
   delete (globalThis as any).__PITHY_HYDRATING__;
   // Clean up DOM
   document.body.innerHTML = '';
@@ -807,6 +809,174 @@ describe('hydrate', () => {
   // =============================================================================
   // hydrate() — Stale State
   // =============================================================================
+
+  describe('the exported route content', () => {
+    const App: Component = () =>
+      html(
+        '<div class="shell"><header>New</header><main data-router-outlet></main></div>'
+      );
+    const outletSelector = '[data-router-outlet]';
+    const exported =
+      '<div class="shell"><header>Old</header><main data-router-outlet><h1>Docs</h1></main></div>';
+
+    it('stays in the outlet, as the same nodes, until the router replaces it', () => {
+      const target = createTarget('app', exported);
+      const heading = target.querySelector('h1');
+      hydrate(App, { target, state: createState(), outletSelector });
+
+      expect(target.querySelectorAll('.shell')).toHaveLength(1);
+      expect(target.querySelector('header')?.textContent).toBe('New');
+      expect(target.querySelector('main h1')).toBe(heading);
+    });
+
+    it('stays in an outlet the app names itself', () => {
+      const custom = (text: string) =>
+        `<div><section class="view">${text}</section></div>`;
+      const target = createTarget('app', custom('Exported'));
+      hydrate(() => html(custom('')), {
+        target,
+        state: createState(),
+        outletSelector: '.view',
+      });
+      expect(target.querySelector('.view')?.textContent).toBe('Exported');
+    });
+
+    it('stays after a first render that threw', () => {
+      const target = createTarget('app', exported);
+      let calls = 0;
+      hydrate(
+        () => {
+          if (calls++ === 0) throw new Error('once');
+          return App();
+        },
+        { target, state: createState(), outletSelector, onError: () => {} }
+      );
+      expect(target.querySelector('header')?.textContent).toBe('New');
+      expect(target.querySelector('main h1')?.textContent).toBe('Docs');
+    });
+
+    const live: Component = () => {
+      const { el } = html('<div><main data-router-outlet></main></div>');
+      const button = document.createElement('button');
+      (el as HTMLElement).querySelector('main')?.append(button);
+      return { el };
+    };
+
+    it.each([
+      ['a first render', 0],
+      ['a retry', 1],
+    ])(
+      'does not replace what the app put in the outlet, on %s',
+      (_, throws) => {
+        const target = createTarget('app', exported);
+        let calls = 0;
+        const app: Component = () => {
+          if (calls++ < throws) throw new Error('once');
+          return live();
+        };
+        hydrate(app, {
+          target,
+          state: createState(),
+          outletSelector,
+          onError: () => {},
+        });
+        expect(target.querySelector('main button')).not.toBeNull();
+        expect(target.querySelector('main h1')).toBeNull();
+      }
+    );
+
+    describe('hydrated', () => {
+      const run = (onHydrated?: () => unknown) => {
+        const event = vi.fn();
+        window.addEventListener('pithy:hydrated', event, { once: true });
+        const target = createTarget('app', exported);
+        const options = { target, state: createState(), outletSelector };
+        hydrate(App, { ...options, onHydrated });
+        return { event, again: () => hydrate(App, { ...options, onHydrated }) };
+      };
+
+      it('is not claimed while the exported content still waits for its route', async () => {
+        let live = () => {};
+        const onHydrated = vi.fn(() => new Promise<void>(r => (live = r)));
+        const { event, again } = run(onHydrated);
+        expect(isHydrated()).toBe(false);
+        expect(isHydrating()).toBe(true);
+        expect(event).not.toHaveBeenCalled();
+
+        // A duplicated script must not start a second app meanwhile.
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        again();
+        expect(onHydrated).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+
+        live();
+        await vi.waitFor(() => expect(event).toHaveBeenCalledTimes(1));
+        expect(isHydrated()).toBe(true);
+      });
+
+      it('is claimed at once when there is nothing to wait for', () => {
+        expect(run().event).toHaveBeenCalledTimes(1);
+      });
+
+      it('is claimed at once when the callback returns something else', () => {
+        expect(run(() => 1).event).toHaveBeenCalledTimes(1);
+      });
+
+      it('is not claimed when the callback throws, and may be tried again', () => {
+        expect(() =>
+          run(() => {
+            throw new Error('callback');
+          })
+        ).toThrow('callback');
+        expect(hasStarted()).toBe(false);
+      });
+
+      it('is not claimed when the promise rejects, and the error is reported', async () => {
+        const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const failure = new Error('callback');
+        const { event } = run(() => Promise.reject(failure));
+        await vi.waitFor(() =>
+          expect(report).toHaveBeenCalledWith(expect.any(String), failure)
+        );
+        expect(event).not.toHaveBeenCalled();
+        expect(hasStarted()).toBe(false);
+        report.mockRestore();
+      });
+
+      it('reports a rejected promise when nothing was waited for', async () => {
+        const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const failure = new Error('callback');
+        hydrate(createSimpleApp(), {
+          target: createTarget(),
+          state: createState(),
+          onHydrated: () => Promise.reject(failure),
+        });
+        expect(isHydrated()).toBe(true);
+        await vi.waitFor(() =>
+          expect(report).toHaveBeenCalledWith(expect.any(String), failure)
+        );
+        report.mockRestore();
+      });
+    });
+
+    it('goes when no router is named to replace it', () => {
+      const target = createTarget('app', exported);
+      hydrate(App, { target, state: createState() });
+      expect(target.querySelector('main')?.childNodes).toHaveLength(0);
+    });
+  });
+
+  it('does not warn about state in a production build', () => {
+    vi.stubEnv('DEV', false);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    hydrate(createSimpleApp(), {
+      target: createTarget(),
+      state: createState({ timestamp: 1, version: '0.0.0' }),
+    });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
 
   describe('stale state handling', () => {
     it('should warn when state is very old', () => {

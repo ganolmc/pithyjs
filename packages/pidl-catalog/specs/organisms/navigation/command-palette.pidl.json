@@ -90,6 +90,13 @@
       "description": "Letter bound alongside the platform modifier (Meta or Control — both are accepted, so ⌘K and Ctrl+K each work). Modifiers must match exactly: Alt and Shift are excluded, so Cmd/Ctrl+Shift+K does not hijack the browser console shortcut. false binds nothing. The binding only exists when onRequestOpen is supplied."
     },
     {
+      "name": "statusMessage",
+      "label": "Status message",
+      "reactive": true,
+      "type": "string",
+      "description": "State of the index, such as a load in progress or a failed one. Shown under the results and announced after their count once the reader has typed. It replaces the empty message, because more results may still come."
+    },
+    {
       "name": "maxResults",
       "label": "Max results",
       "editor": { "tab": "settings" },

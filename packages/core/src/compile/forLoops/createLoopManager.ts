@@ -249,7 +249,10 @@ export function createLoopManager<T>({
     // Per-item batch() around signal updates is safe and sufficient.
 
     //  Key Diff
-    const newKeys = collection.map((it, idx) => trackByFn(it, idx));
+    // Copied by index: a hole gets the key `undefined`, so no later step skips
+    // it, and an array subclass cannot reorder the keys with its own iterator.
+    const mapped = collection.map((it, idx) => trackByFn(it, idx));
+    const newKeys = Array.from({ length: mapped.length }, (_, i) => mapped[i]);
     const newKeySet = new Set(newKeys);
 
     // Dev-time guard for duplicate keys (can corrupt the map & DOM)
@@ -276,9 +279,10 @@ export function createLoopManager<T>({
           items.delete(key);
         }
       }
-      collection.forEach((item, idx) => {
-        const existing = items.get(newKeys[idx]);
-        if (existing) syncSignals(existing, item, idx, collection.length);
+      newKeys.forEach((key, idx) => {
+        const existing = items.get(key);
+        if (existing)
+          syncSignals(existing, collection[idx], idx, collection.length);
       });
       order = order.filter(k => items.has(k));
       return;
@@ -387,6 +391,8 @@ export function createLoopManager<T>({
     for (let idx = collection.length - 1; idx >= 0; idx--) {
       const item = collection[idx];
       const key = newKeys[idx];
+      // The last item with a key wins, as in a rebuild.
+      if (newPos.get(key) !== idx) continue;
       const existing = items.get(key);
 
       if (existing) {
@@ -434,7 +440,7 @@ export function createLoopManager<T>({
   ): T {
     const prev = untrack(existing.signals.itemSig) as T;
     batch(() => {
-      if (prev !== item) existing.signals.itemSig.set(item);
+      if (prev !== item) existing.signals.itemSig.set(() => item); // the item can be a function
       updateLoopSignals(existing.signals, idx, total);
     });
     return prev;

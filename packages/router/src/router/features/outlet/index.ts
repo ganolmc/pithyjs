@@ -15,6 +15,7 @@ import type {
 import {
   buildSegmentsOffDOM,
   commitSegmentsToDOM,
+  releaseIds,
   isNavigationActive,
   preloadSegments,
   getSegmentKey,
@@ -110,6 +111,7 @@ export class OutletManager {
       forgetOutlets(outlets, from, this.mountedChains.get(outletKey) ?? []);
       this.mountedChains.set(outletKey, segmentChain.slice(0, from));
 
+      let restoreIds = () => {};
       let built = false;
       let view: {
         fragment: DocumentFragment;
@@ -118,6 +120,7 @@ export class OutletManager {
       };
       try {
         options.beforeBuild?.();
+        restoreIds = releaseIds(from, segmentChain, rootElement, outlets);
         // No router: the build must not abort when a newer navigation starts.
         const buildResult = await buildSegmentsOffDOM(
           segmentChain,
@@ -144,6 +147,7 @@ export class OutletManager {
       }
 
       if (this.disposals !== disposals) {
+        restoreIds();
         runAll([...view.disposers].reverse());
         return false;
       }
@@ -155,6 +159,7 @@ export class OutletManager {
         rootElement,
         outlets
       );
+      restoreIds();
       if (!commitResult.success) {
         runAll([...view.disposers].reverse());
         runAll([...mounted].reverse());

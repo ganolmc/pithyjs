@@ -198,7 +198,8 @@
 // Empty state
 // ============================================
 
-.ui-command-palette-empty {
+.ui-command-palette-empty,
+.ui-command-palette-note {
   margin: 0;
   padding-block: var(--space-lg);
   padding-inline: var(--space-md);

@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { lazy, isLazyHandle, preloadLazy } from '../src/runtime/lazy';
-import { clearModuleCache } from '../src/runtime/module-cache';
+import {
+  clearModuleCache,
+  getModuleRecord,
+  invalidateModule,
+  loadModule,
+} from '../src/runtime/module-cache';
 
 describe('Lazy Loading Runtime', () => {
   beforeEach(() => {
@@ -352,5 +357,318 @@ describe('Lazy Loading Runtime', () => {
 
       unsubscribe();
     });
+  });
+});
+
+describe('a request that retry() replaced', () => {
+  const requests = (key: string, options = {}) => {
+    const all: {
+      resolve: (value: string) => void;
+      reject: (error: Error) => void;
+    }[] = [];
+    const handle = lazy(
+      () =>
+        new Promise<string>((resolve, reject) => all.push({ resolve, reject })),
+      { key, timeoutMs: 0, ...options }
+    );
+    return { all, handle };
+  };
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  it('does not replace the newer result when it ends late', async () => {
+    const { all, handle } = requests('replaced-late');
+    const first = handle.load();
+    const second = handle.retry();
+    all[1].resolve('new');
+    expect(await second).toBe('new');
+    all[0].resolve('old');
+    expect(await first).toBe('new');
+    expect(handle.module).toBe('new');
+    expect(await handle.load()).toBe('new');
+    expect(all).toHaveLength(2);
+  });
+
+  it('does not end the newer request, whichever way it ends', async () => {
+    for (const fails of [false, true]) {
+      const onError = vi.fn();
+      const { all, handle } = requests(`replaced-early-${fails}`, { onError });
+      const first = handle.load();
+      const second = handle.retry();
+      if (fails) all[0].reject(new Error('old'));
+      else all[0].resolve('old');
+      await settle();
+      expect(handle.state()).toBe('loading');
+      expect(handle.module).toBeUndefined();
+      expect(handle.error).toBeUndefined();
+      expect(onError).not.toHaveBeenCalled();
+      all[1].resolve('new');
+      expect(await Promise.all([first, second])).toEqual(['new', 'new']);
+      expect(handle.state()).toBe('loaded');
+    }
+  });
+
+  it('gives its callers the outcome of the retry, not its own', async () => {
+    const { all, handle } = requests('retry-fails-first');
+    const first = handle.load();
+    const second = handle.retry();
+    const failed = Promise.all([
+      expect(first).rejects.toThrow('new failure'),
+      expect(second).rejects.toThrow('new failure'),
+    ]);
+    all[1].reject(new Error('new failure'));
+    await failed;
+    all[0].resolve('old');
+    await settle();
+    expect(handle.state()).toBe('error');
+    expect(handle.module).toBeUndefined();
+  });
+
+  it('gives them the outcome while it never ends, also after a cancel', async () => {
+    for (const cancels of [false, true]) {
+      const { all, handle } = requests(`replaced-stuck-${cancels}`);
+      const first = handle.load();
+      if (cancels) handle.cancel();
+      void handle.retry();
+      void handle.retry();
+      all[2].resolve('new');
+      expect(await first).toBe('new');
+    }
+  });
+
+  it('has one timeout for a request that is asked for twice', async () => {
+    const { all, handle } = requests('asked-twice', { timeoutMs: 30 });
+    const first = handle.load();
+    expect(handle.load()).toBe(first);
+    all[0].resolve('new');
+    await first;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(handle.state()).toBe('loaded');
+  });
+
+  it('does not answer a load that follows a cancel', async () => {
+    for (const fails of [false, true]) {
+      const { all, handle } = requests(`replaced-cancel-${fails}`);
+      const first = handle.load();
+      handle.cancel();
+      invalidateModule(handle.key);
+      const next = handle.load();
+      expect(all).toHaveLength(2);
+      if (fails) all[0].reject(new Error('old'));
+      else all[0].resolve('old');
+      await settle();
+      expect(handle.state()).toBe('loading');
+      all[1].resolve('fresh');
+      expect(await Promise.all([first, next])).toEqual(['fresh', 'fresh']);
+      expect(handle.module).toBe('fresh');
+    }
+  });
+
+  it('loads again after a loader that throws, and tells every caller', async () => {
+    let calls = 0;
+    const handle = lazy(
+      () => {
+        calls++;
+        if (calls === 1 || calls === 3) throw new Error(`setup ${calls}`);
+        return new Promise<string>(() => {});
+      },
+      { key: 'replaced-sync-throw', timeoutMs: 0 }
+    );
+    await expect(handle.load()).rejects.toThrow('setup 1');
+    expect(handle.state()).toBe('error');
+    const second = handle.load();
+    expect(calls).toBe(2);
+    const third = handle.retry();
+    await Promise.all([
+      expect(second).rejects.toThrow('setup 3'),
+      expect(third).rejects.toThrow('setup 3'),
+    ]);
+  });
+
+  it('rejects when a subscriber throws, also one that retried', async () => {
+    for (const on of ['error', 'loaded'] as const)
+      for (const retries of [false, true]) {
+        const { all, handle } = requests(`replaced-observer-${on}-${retries}`);
+        const first = handle.load();
+        let thrown = false;
+        handle.state.subscribe(state => {
+          if (state !== on || thrown) return;
+          thrown = true;
+          if (retries) void handle.retry();
+          throw new Error('observer');
+        });
+        if (on === 'error') all[0].reject(new Error('load'));
+        else all[0].resolve('one');
+        await expect(first).rejects.toThrow('observer');
+        if (!retries) continue;
+        expect(handle.state()).toBe('loading');
+        all[1].resolve('two');
+        expect(await handle.load()).toBe('two');
+      }
+  });
+
+  it.each(['load', 'retry'] as const)(
+    'recovers from a subscriber that throws on loading, %s',
+    async again => {
+      const { all, handle } = requests(`replaced-loading-${again}`);
+      const first = handle.load();
+      if (again === 'load') {
+        handle.cancel();
+        invalidateModule(handle.key);
+      }
+      let throws = false;
+      const off = handle.state.subscribe(state => {
+        if (throws && state === 'loading') throw new Error('observer');
+      });
+      throws = true;
+      const second = (async () => handle[again]())();
+      await Promise.all([
+        expect(first).rejects.toThrow('observer'),
+        expect(second).rejects.toThrow('observer'),
+      ]);
+      off();
+      all[0].resolve('old');
+      await settle();
+      const next = handle.load();
+      expect(all).toHaveLength(2);
+      all[1].resolve('fresh');
+      expect(await next).toBe('fresh');
+      expect(handle.module).toBe('fresh');
+    },
+    1000
+  );
+
+  it('does not reject with an old failure when a subscriber throws', async () => {
+    const { all, handle } = requests('stale-and-observer');
+    const first = handle.load();
+    const next = handle.retry();
+    handle.state.subscribe(state => {
+      if (state === 'loaded') throw new Error('observer');
+    });
+    all[0].reject(new Error('stale'));
+    all[1].resolve('fresh');
+    await Promise.all([
+      expect(first).rejects.toThrow('observer'),
+      expect(next).rejects.toThrow('observer'),
+    ]);
+  });
+
+  it('makes one request, with one timeout, when a subscriber asks too', async () => {
+    for (const again of ['load', 'retry'] as const) {
+      const { all, handle } = requests(`asked-inside-${again}`, {
+        timeoutMs: 30,
+      });
+      let inner: Promise<string> | undefined;
+      handle.state.subscribe(state => {
+        if (state === 'loading' && !inner) {
+          inner = Promise.resolve('');
+          inner = handle[again]();
+        }
+      });
+      const outer = handle.load();
+      expect(inner).toBe(outer);
+      expect(all).toHaveLength(1);
+      all[0].resolve('new');
+      expect(await outer).toBe('new');
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(handle.state()).toBe('loaded');
+    }
+  });
+
+  it('does not replace a module that another handle has loaded since', async () => {
+    for (const cancels of [true, false]) {
+      const key = `shared-key-${cancels}`;
+      const { all, handle } = requests(key, { timeoutMs: 30 });
+      const first = handle.load();
+      if (cancels) handle.cancel();
+      invalidateModule(handle.key);
+      const other = lazy(async () => 'fresh', { key });
+      await other.load();
+      expect(await handle.load()).toBe('fresh');
+      all[0].resolve('old');
+      expect(await first).toBe('fresh');
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(handle.module).toBe('fresh');
+      expect(handle.state()).toBe('loaded');
+
+      invalidateModule(handle.key);
+      const next = handle.load();
+      all[1].resolve('newer');
+      expect(await next).toBe('newer');
+    }
+  });
+
+  it('clears the last failure when a second load finds the module', async () => {
+    let calls = 0;
+    const handle = lazy(
+      () => {
+        if (++calls === 1) throw new Error('setup');
+        return Promise.resolve('fresh');
+      },
+      { key: 'recovering', timeoutMs: 0 }
+    );
+    await expect(handle.load()).rejects.toThrow('setup');
+    const recovering = handle.load();
+    await Promise.resolve();
+    const concurrent = handle.load();
+    expect(await Promise.all([recovering, concurrent])).toEqual([
+      'fresh',
+      'fresh',
+    ]);
+    expect(handle.state()).toBe('loaded');
+    expect(handle.error).toBeUndefined();
+    expect(calls).toBe(2);
+  });
+
+  it('clears it when another handle has loaded the module', async () => {
+    const { all, handle } = requests('recovered-elsewhere');
+    const failed = handle.load();
+    all[0].reject(new Error('first'));
+    await expect(failed).rejects.toThrow('first');
+    invalidateModule(handle.key);
+    await lazy(async () => 'fresh', { key: 'recovered-elsewhere' }).load();
+    const errors: unknown[] = [];
+    handle.state.subscribe(state => {
+      if (state === 'loaded') errors.push(handle.error);
+    });
+    expect(await handle.load()).toBe('fresh');
+    expect(errors).toEqual([undefined]);
+  });
+
+  it('starts over when onError retries', async () => {
+    let second: Promise<string> | undefined;
+    const { all, handle } = requests('retry-in-on-error', {
+      onError: () => (second ??= handle.retry()),
+    });
+    const first = handle.load();
+    all[0].reject(new Error('first'));
+    await expect(first).rejects.toThrow('first');
+    expect(handle.state()).toBe('loading');
+    expect(handle.load()).toBe(second);
+    all[1].resolve('new');
+    expect(await second).toBe('new');
+  });
+
+  it('does not time the newer request out', async () => {
+    const { all, handle } = requests('replaced-timer', { timeoutMs: 40 });
+    void handle.load();
+    await new Promise(resolve => setTimeout(resolve, 25));
+    const second = handle.retry();
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(handle.state()).toBe('loading');
+    all[1].resolve('new');
+    expect(await second).toBe('new');
+  });
+
+  it('leaves the record of a newer load of the same key alone', async () => {
+    let finish = (_value: string) => {};
+    const old = loadModule(
+      'replaced-key',
+      () => new Promise<string>(resolve => (finish = resolve))
+    );
+    invalidateModule('replaced-key');
+    await loadModule('replaced-key', () => Promise.resolve('new'));
+    finish('old');
+    await old;
+    expect(getModuleRecord('replaced-key')?.value).toBe('new');
   });
 });

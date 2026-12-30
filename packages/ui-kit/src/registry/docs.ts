@@ -134,6 +134,8 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
       "Each option role='radio' with aria-checked reflecting active state",
       "Roving tabindex: only the active option is in the Tab sequence (tabindex=0)",
       "Forced-colors: selected option uses Highlight + HighlightText system colors with forced-color-adjust:none",
+      "loading sets aria-busy on the selected option, not the group, so the other options stay reachable; it adds no live announcement of its own — say what is loading in a live region",
+      "Reduced motion: the loading bar rests along the whole edge instead of running",
     ],
     examples: [
       {
@@ -152,6 +154,14 @@ export const REGISTRY_DOCS: Record<string, PublicPidlDocs> = {
         pithy: "<SegmentedControl items=\"densityOptions\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'Density'\" size=\"'sm'\" />",
         assertions: [
           "data-size='sm'",
+        ],
+      },
+      {
+        id: "loading",
+        title: "Loading the selected option",
+        pithy: "<SegmentedControl items=\"ranges\" value=\"range\" onChange=\"setRange\" ariaLabel=\"'Time range'\" loading=\"isLoading\" />",
+        assertions: [
+          "aria-busy='true' on the checked role='radio' only",
         ],
       }
     ],

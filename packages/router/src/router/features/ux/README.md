@@ -52,6 +52,8 @@ class ScrollManager {
     delay?: number;
     retries?: number;
     behavior?: ScrollBehavior;
+    onTarget?: (target: Element) => void;
+    isCurrent?: () => boolean;
   }): Promise<void>
   restoreFromHistory(options?: {
     behavior?: ScrollBehavior;
@@ -64,7 +66,7 @@ class ScrollManager {
 **Features:**
 - **Automatic Saving** - Scroll position saved to `history.state`
 - **Popstate Restoration** - Scroll restored during back/forward navigation
-- **Hash Anchor Support** - Smooth scroll to `#id` anchors with retry logic
+- **Hash Anchor Support** - Smooth scroll to `#id` anchors with retry logic; an instant jump under `prefers-reduced-motion: reduce`, even with a CSS `scroll-behavior: smooth`
 - **Smooth Scrolling** - Configurable scroll behavior
 - **Manual Control** - Per-navigation scroll override
 
@@ -100,6 +102,9 @@ class FocusManager {
 
 **Features:**
 - **Intelligent Targeting** - Finds most semantically appropriate focus target
+- **Fragment Targets** - A push or replace to `/path#id` focuses `#id` instead, and takes focus from the link or button that navigated, but not from a field or a control the user moved to meanwhile
+- **Opt-Out** - `createRouter(routes, { a11y: false })` stops all focus moves and announcements; the scroll still runs
+- **Temporary `tabindex`** - The `tabindex="-1"` added to a focused element is removed when it loses focus
 - **Accessibility** - Ensures keyboard users can navigate
 - **Configurable** - Custom focus target selectors
 - **Prevent Scroll** - Option to focus without scrolling

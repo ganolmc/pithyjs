@@ -420,7 +420,7 @@ export interface NavigationOptions {
   /** State object to associate with history entry */
   state?: unknown;
   /** Navigation source (programmatic, intercept, pop, hmr) */
-  source?: 'programmatic' | 'intercept' | 'pop' | 'hmr' | undefined;
+  source?: 'programmatic' | 'intercept' | 'pop' | 'hmr' | 'initial' | undefined;
 }
 
 /**

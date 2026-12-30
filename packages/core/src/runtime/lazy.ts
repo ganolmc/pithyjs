@@ -19,8 +19,8 @@ import { signal, type Signal } from '@pithyjs/signals';
 import { DEFAULT_LAZY_TIMEOUT, type LoadingPriority } from '@pithyjs/compiler';
 import { loadModule, invalidateModule, getModuleRecord } from './module-cache';
 
-/** Symbol used to identify LazyHandle instances (internal) */
-const LAZY_HANDLE_SYMBOL = Symbol('pithy-lazy-handle');
+/** Identifies LazyHandle instances (internal), from any copy of core. */
+const LAZY_HANDLE_SYMBOL = Symbol.for('pithy-lazy-handle');
 
 /** @codexApi {"parent":"pithy.core.lazy","name":"LazyState","stability":"stable","signature":"type LazyState = 'idle' | 'loading' | 'loaded' | 'error'"} */
 /** Possible states for a lazy component */
@@ -118,8 +118,24 @@ interface LazyInternal<T> {
   handle: LazyHandle<T>;
   abortController: AbortController | null;
   timeoutId: ReturnType<typeof setTimeout> | null;
-  loadPromise: Promise<T> | null;
-  retryCount: number;
+  /** What callers of an unfinished load hold; a retry keeps it. */
+  waiting: Waiting<T> | null;
+  /** Which request may change the handle: the last one started. */
+  attempt: number;
+}
+
+interface Waiting<T> {
+  promise: Promise<T>;
+  resolve: (module: T) => void;
+  reject: (error: unknown) => void;
+}
+
+function createWaiting<T>(): Waiting<T> {
+  const waiting = {} as Waiting<T>;
+  waiting.promise = new Promise<T>((resolve, reject) =>
+    Object.assign(waiting, { resolve, reject })
+  );
+  return waiting;
 }
 
 /** Counter for generating unique keys when path isn't available */
@@ -180,9 +196,14 @@ export function lazy<T = unknown>(
     handle: null as unknown as LazyHandle<T>, // Set below
     abortController: null,
     timeoutId: null,
-    loadPromise: null,
-    retryCount: 0,
+    waiting: null,
+    attempt: 0,
   };
+
+  function clearLoadTimeout(): void {
+    if (internal.timeoutId) clearTimeout(internal.timeoutId);
+    internal.timeoutId = null;
+  }
 
   /**
    * Cancel in-flight load
@@ -193,17 +214,12 @@ export function lazy<T = unknown>(
       internal.abortController = null;
     }
 
-    if (internal.timeoutId) {
-      clearTimeout(internal.timeoutId);
-      internal.timeoutId = null;
-    }
+    clearLoadTimeout();
 
     // Only reset to idle if we were loading
     if (state() === 'loading') {
       state.set('idle');
     }
-
-    internal.loadPromise = null;
   }
 
   /**
@@ -213,14 +229,17 @@ export function lazy<T = unknown>(
     // If already loaded, return cached module
     const cached = getModuleRecord<T>(key);
     if (cached?.status === 'resolved' && cached.value !== undefined) {
+      // Callers that still wait must get it too, instead of an older request's.
+      if (internal.waiting) return start(() => cached.promise);
       internal.handle.module = cached.value;
+      internal.handle.error = undefined;
       state.set('loaded');
       return Promise.resolve(cached.value);
     }
 
     // If already loading, return existing promise
-    if (internal.loadPromise && state() === 'loading') {
-      return internal.loadPromise;
+    if (internal.waiting && state() === 'loading') {
+      return internal.waiting.promise;
     }
 
     // If there was an error, need to call retry() instead
@@ -228,47 +247,79 @@ export function lazy<T = unknown>(
       return retry();
     }
 
-    // Start new load
-    state.set('loading');
-    internal.abortController = new AbortController();
+    return start(() => loadModule<T>(key, loader));
+  }
 
-    // Set up timeout
-    if (timeoutMs > 0) {
-      internal.timeoutId = setTimeout(() => {
-        const error = new Error(
-          `Lazy load timeout: Component did not load within ${timeoutMs}ms`
-        );
-        handleError(error);
-      }, timeoutMs);
+  /** Starts a request; one that a newer request has replaced changes nothing. */
+  function start(
+    request: () => Promise<T>,
+    beforeLoaded?: (module: T) => void
+  ): Promise<T> {
+    const attempt = ++internal.attempt;
+    const isReplaced = () => attempt !== internal.attempt;
+    clearLoadTimeout();
+
+    // Shared with the requests this one replaces: their callers get its result.
+    const waiting = (internal.waiting ??= createWaiting<T>());
+    // Only the request that claims them may answer them.
+    let claimed = false;
+    const claim = () => {
+      claimed = true;
+      internal.waiting = null;
+    };
+
+    let pending: Promise<T>;
+    try {
+      state.set('loading');
+      // A subscriber may have started a newer request.
+      if (isReplaced()) return waiting.promise;
+      internal.abortController = new AbortController();
+      if (timeoutMs > 0) {
+        internal.timeoutId = setTimeout(() => {
+          const error = new Error(
+            `Lazy load timeout: Component did not load within ${timeoutMs}ms`
+          );
+          handleError(error);
+        }, timeoutMs);
+      }
+      pending = request();
+    } catch (err) {
+      pending = Promise.reject(err);
     }
-
-    // Create load promise
-    internal.loadPromise = loadModule<T>(key, loader)
+    pending
       .then(module => {
+        if (isReplaced()) return;
+
         // Clear timeout on success
-        if (internal.timeoutId) {
-          clearTimeout(internal.timeoutId);
-          internal.timeoutId = null;
-        }
+        clearLoadTimeout();
 
         // Check if cancelled
         if (internal.abortController?.signal.aborted) {
           throw new Error('Load cancelled');
         }
 
-        // Update handle
+        // Update handle BEFORE setting state (effects run synchronously)
         internal.handle.module = module;
         internal.handle.error = undefined;
+        beforeLoaded?.(module);
+        claim();
         state.set('loaded');
-
-        return module;
+        waiting.resolve(module);
       })
       .catch(err => {
-        handleError(err);
-        throw err;
+        let error = err;
+        if (!isReplaced()) {
+          claim();
+          try {
+            handleError(err);
+          } catch (observerError) {
+            error = observerError;
+          }
+        }
+        if (claimed) waiting.reject(error);
       });
 
-    return internal.loadPromise;
+    return waiting.promise;
   }
 
   /**
@@ -276,10 +327,7 @@ export function lazy<T = unknown>(
    */
   function handleError(err: unknown): void {
     // Clear timeout
-    if (internal.timeoutId) {
-      clearTimeout(internal.timeoutId);
-      internal.timeoutId = null;
-    }
+    clearLoadTimeout();
 
     // Don't update state if cancelled
     if (internal.abortController?.signal.aborted) {
@@ -301,8 +349,6 @@ export function lazy<T = unknown>(
         }
       }
     }
-
-    internal.loadPromise = null;
   }
 
   /**
@@ -335,12 +381,8 @@ export function lazy<T = unknown>(
     // Invalidate cached error in our module cache
     invalidateModule(key);
 
-    // Increment retry count
-    internal.retryCount++;
-
     // Reset state
     state.set('idle');
-    internal.loadPromise = null;
 
     // If we have a cache-bust URL, use it to bypass browser's import cache
     if (cacheBustUrl) {
@@ -355,55 +397,13 @@ export function lazy<T = unknown>(
    * Load with a cache-busted URL (for retry after failure)
    */
   function loadWithCacheBust(url: string): Promise<T> {
-    // Start new load
-    state.set('loading');
-    internal.abortController = new AbortController();
-
-    // Set up timeout
-    if (timeoutMs > 0) {
-      internal.timeoutId = setTimeout(() => {
-        const error = new Error(
-          `Lazy load timeout: Component did not load within ${timeoutMs}ms`
-        );
-        handleError(error);
-      }, timeoutMs);
-    }
-
-    // Use dynamic import with cache-busted URL
     // This bypasses both our cache and the browser's import cache
-    internal.loadPromise = import(/* @vite-ignore */ url)
-      .then(module => {
-        // Clear timeout on success
-        if (internal.timeoutId) {
-          clearTimeout(internal.timeoutId);
-          internal.timeoutId = null;
-        }
-
-        // Check if cancelled
-        if (internal.abortController?.signal.aborted) {
-          throw new Error('Load cancelled');
-        }
-
-        // Update handle BEFORE setting state (effects run synchronously)
-        internal.handle.module = module as T;
-        internal.handle.error = undefined;
-
-        // Update our module cache BEFORE setting state to 'loaded'
-        // This is critical because effects run synchronously and may call load()
-        // which needs to see the cached module
-        loadModule(key, () => Promise.resolve(module as T));
-
-        // Now set state to loaded (this triggers effects)
-        state.set('loaded');
-
-        return module as T;
-      })
-      .catch(err => {
-        handleError(err);
-        throw err;
-      });
-
-    return internal.loadPromise;
+    return start(
+      () => import(/* @vite-ignore */ url) as Promise<T>,
+      // Before the state is 'loaded': effects run synchronously and may call
+      // load(), which needs to see the cached module.
+      module => void loadModule(key, () => Promise.resolve(module))
+    );
   }
 
   // Create the handle with symbol brand

@@ -326,6 +326,8 @@ async function run(
   testCase: Case,
   render: (template: string, scope: Scope) => Rendered
 ): Promise<Run> {
+  // Each run is its own page: both compilers number `data-defer-id` in one sequence.
+  (globalThis as { __pithyDeferIds?: number }).__pithyDeferIds = 0;
   const logged: string[] = [];
   const muted = (['error', 'warn', 'log'] as const).map(level =>
     vi.spyOn(console, level).mockImplementation(() => {
@@ -560,7 +562,7 @@ const CASES: Case[] = [
     steps: [set('weight', '600')],
     shows: [
       'font-weight: 400; display: none',
-      'display: none; font-weight: 600',
+      'font-weight: 600; display: none',
     ],
   },
   {

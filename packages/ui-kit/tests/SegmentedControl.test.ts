@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   type SegmentedItem,
 } from '../src/atoms/actions/segmented-control/SegmentedControl';
+import { REGISTRY_META } from '../src/registry/registry-meta';
 
 type Filter = 'all' | 'section';
 
@@ -20,6 +21,7 @@ function render(props: {
   ariaLabel?: string;
   size?: 'sm' | 'md' | 'lg';
   items?: ReadonlyArray<SegmentedItem<Filter>>;
+  loading?: boolean | (() => boolean);
 }) {
   const result = SegmentedControl<Filter>({
     items: props.items ?? FILTER_ITEMS,
@@ -27,6 +29,7 @@ function render(props: {
     onChange: props.onChange ?? (() => {}),
     ariaLabel: props.ariaLabel ?? 'Component scope',
     size: props.size,
+    loading: props.loading,
   });
   const container = document.createElement('div');
   container.appendChild(result.el);
@@ -190,6 +193,99 @@ describe('<SegmentedControl> Action Component', () => {
       keydown(first, 'End');
       expect(document.activeElement).toBe(second);
       expect(onChange).toHaveBeenCalledWith('section');
+    });
+  });
+
+  // ================================================================
+  // Loading
+  // ================================================================
+  describe('Loading', () => {
+    const busy = (el: HTMLElement) =>
+      getButtons(el).map(b => b.getAttribute('aria-busy'));
+
+    it('is not busy by default', () => {
+      const { el } = render({ value: 'all' });
+      expect(busy(el)).toEqual([null, null]);
+    });
+
+    it('marks only the selected option busy, not the group', () => {
+      const { el } = render({ value: 'section', loading: true });
+      expect(busy(el)).toEqual([null, 'true']);
+      expect(el.hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('follows an accessor, with a static value too', () => {
+      const loading = signal(false);
+      const { el } = render({ value: 'all', loading: () => loading() });
+      expect(busy(el)).toEqual([null, null]);
+      loading.set(true);
+      expect(busy(el)).toEqual(['true', null]);
+      loading.set(false);
+      expect(busy(el)).toEqual([null, null]);
+    });
+
+    it('moves with the selection while loading', () => {
+      const v = signal<Filter>('all');
+      const { el } = render({ value: () => v(), loading: true });
+      v.set('section');
+      expect(busy(el)).toEqual([null, 'true']);
+    });
+
+    it('marks nothing when the value matches no option', () => {
+      const { el } = render({ value: 'ghost' as Filter, loading: true });
+      expect(busy(el)).toEqual([null, null]);
+    });
+
+    it('drops the busy mark when the selection stops matching', () => {
+      const v = signal<Filter>('all');
+      const { el } = render({ value: () => v(), loading: true });
+      v.set('ghost' as Filter);
+      expect(busy(el)).toEqual([null, null]);
+      v.set('all');
+      expect(busy(el)).toEqual(['true', null]);
+    });
+
+    it('writes nothing but aria-busy when only loading changes', () => {
+      const loading = signal(false);
+      const { el } = render({ value: 'all', loading: () => loading() });
+      const observer = new MutationObserver(() => {});
+      observer.observe(el, { attributes: true, subtree: true });
+      loading.set(true);
+      loading.set(false);
+      expect(observer.takeRecords().map(r => r.attributeName)).toEqual([
+        'aria-busy',
+        'aria-busy',
+      ]);
+      observer.disconnect();
+    });
+
+    it('is marked as able to load by the prop, not by its value', () => {
+      const loadable = (loading?: boolean | (() => boolean)) =>
+        render({ value: 'all', loading }).el.hasAttribute('data-loadable');
+      expect(loadable()).toBe(false);
+      expect(loadable(false)).toBe(true);
+      expect(loadable(() => false)).toBe(true);
+    });
+
+    it('stays usable by click and keyboard', () => {
+      const onChange = vi.fn();
+      const { el } = render({ value: 'all', onChange, loading: true });
+      const [first, second] = getButtons(el);
+      second.click();
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', bubbles: true })
+      );
+      expect(onChange.mock.calls).toEqual([['section'], ['section']]);
+    });
+
+    it('is declared reactive, so an editor updates it in place', () => {
+      const meta = REGISTRY_META['ui.segmented-control'];
+      expect(meta.props.find(p => p.name === 'loading')?.reactive).toBe(true);
+    });
+
+    it('passes axe', async () => {
+      const { container } = render({ value: 'all', loading: true });
+      expect((await axe(container)).violations).toEqual([]);
     });
   });
 

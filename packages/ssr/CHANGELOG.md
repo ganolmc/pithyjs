@@ -1,5 +1,23 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.36
+
+### Patch Changes
+
+- 07e4630: The client `bootstrap()` keeps the server-rendered content in the router's outlet until the router replaces it. Before, the page went blank and then came back. A route with a loader and the default `loadingPolicy: 'replace'` still shows its loading view while the loader runs. If you call `hydrate()` yourself and then mount a router, pass its outlet as `outletSelector` to get the same.
+
+  The stale-state and version-mismatch warnings appear in development only, so a static page no longer logs one to every visitor an hour after it was built.
+
+  `__PITHY_HYDRATED__` and `pithy:hydrated` now wait until that content has been replaced by the live page, so a click right after them is never lost. `await bootstrap()` waits for the same moment. `onHydrated` may return a promise to wait for; if it fails or resolves to `false`, the event is not sent and the app may be started again.
+
+- Updated dependencies [0084e82]
+- Updated dependencies [07e4630]
+- Updated dependencies [5f7100c]
+- Updated dependencies [07e4630]
+- Updated dependencies [07e4630]
+  - @pithyjs/core@0.1.0-beta.32
+  - @pithyjs/router@0.2.0-beta.33
+
 ## 0.2.0-beta.35
 
 ### Minor Changes

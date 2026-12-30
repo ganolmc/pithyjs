@@ -31,11 +31,32 @@ export interface ScrollConfig {
  */
 export type RequiredScrollConfig = Required<ScrollConfig>;
 
+export function findFragmentTarget(hash: string): Element | null {
+  let id = hash.replace(/^#/, '');
+  const target = document.getElementById(id);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Not percent-encoded.
+  }
+  return target ?? document.getElementById(id);
+}
+
+export function startsInViewport(el: Element): boolean {
+  const { top } = el.getBoundingClientRect();
+  return top >= 0 && top <= window.innerHeight;
+}
+
+function prefersReducedMotion(): boolean {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
  * Scroll manager for enhanced scroll restoration
  */
 export class ScrollManager {
   private config: RequiredScrollConfig;
+  private restoreId = 0;
 
   constructor(config: ScrollConfig = {}) {
     this.config = {
@@ -69,33 +90,45 @@ export class ScrollManager {
       delay?: number;
       retries?: number;
       behavior?: ScrollBehavior;
+      onTarget?: (target: Element) => void;
+      isCurrent?: () => boolean;
     }
   ): Promise<void> {
     const delay = options?.delay ?? this.config.anchorDelay;
     const retries = options?.retries ?? this.config.anchorRetries;
-    const behavior = options?.behavior ?? this.config.anchorBehavior ?? 'auto';
+    // Not 'auto', which follows a CSS `scroll-behavior: smooth`.
+    const behavior = prefersReducedMotion()
+      ? 'instant'
+      : (options?.behavior ?? this.config.anchorBehavior ?? 'auto');
+    const isStale = () => options?.isCurrent?.() === false;
 
     let target: Element | null = null;
 
     // Try to FIND the element across retries (handles late-mounting anchors)
     for (let attempt = 0; attempt <= retries; attempt++) {
-      target = document.querySelector(hash);
+      if (isStale()) return;
+      target = findFragmentTarget(hash);
       if (target) break;
       await new Promise(r => setTimeout(r, delay * (attempt + 1)));
     }
 
+    if (isStale()) return;
     if (!target) {
       console.warn('[Router] Anchor target not found:', hash);
       return;
     }
 
+    options?.onTarget?.(target);
+
     // Now that we have a target, also retry position (handles late CSS/layout)
     for (let attempt = 0; attempt <= retries; attempt++) {
-      target.scrollIntoView({ behavior, block: 'start' });
+      if (isStale()) return;
+      // A focus handler may have replaced it.
+      if (!target.isConnected) target = findFragmentTarget(hash) ?? target;
+      if (target.isConnected) {
+        target.scrollIntoView({ behavior, block: 'start' });
 
-      const rect = target.getBoundingClientRect();
-      if (rect.top >= 0 && rect.top <= window.innerHeight) {
-        return;
+        if (startsInViewport(target)) return;
       }
 
       if (attempt < retries) {
@@ -129,7 +162,9 @@ export class ScrollManager {
       let i = 0;
       const maxFrames = 60; // ~1 second at 60fps
 
+      const id = ++this.restoreId;
       const tick = () => {
+        if (id !== this.restoreId) return;
         const maxY = scroller.scrollHeight - window.innerHeight;
 
         if (desired.y <= maxY || i++ >= maxFrames) {
@@ -168,6 +203,11 @@ export class ScrollManager {
         }
       });
     }
+  }
+
+  /** Drop a restore that still waits for the page to grow tall enough. */
+  cancelRestore(): void {
+    this.restoreId++;
   }
 
   /**

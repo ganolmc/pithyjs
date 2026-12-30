@@ -152,14 +152,17 @@ export class FocusTrap {
     this.options.onActivate();
   }
 
-  /** @codexApi {"parent":"pithy.a11y.focus-trap","name":"deactivate","stability":"stable","signature":"deactivate(options?: { holdScrollLock?: boolean }): void"} */
+  /** @codexApi {"parent":"pithy.a11y.focus-trap","name":"deactivate","stability":"stable","signature":"deactivate(options?: { holdScrollLock?: boolean; passFocusTo?: FocusTrap }): void"} */
   /**
    * Deactivate the focus trap
    * Returns focus to the previously focused element. With `holdScrollLock`,
    * the page stays locked until `releaseScrollLock()`, e.g. while a dialog
-   * animates out after giving focus back.
+   * animates out after giving focus back. With `passFocusTo`, a trap opened
+   * over this one keeps focus, and later returns it where this one would have.
    */
-  deactivate(options: { holdScrollLock?: boolean } = {}): void {
+  deactivate(
+    options: { holdScrollLock?: boolean; passFocusTo?: FocusTrap } = {}
+  ): void {
     if (!this.isActive) return;
 
     // Remove event listeners
@@ -176,7 +179,12 @@ export class FocusTrap {
 
     // Return focus to previously focused element
     const returnTarget = this.getReturnFocusTarget();
-    if (returnTarget && returnTarget.focus) {
+    const heir = options.passFocusTo;
+    if (heir) {
+      if (this.element.contains(heir.previouslyFocusedElement)) {
+        heir.previouslyFocusedElement = returnTarget;
+      }
+    } else if (returnTarget && returnTarget.focus) {
       returnTarget.focus();
       this.focusOpenerOf(returnTarget);
     }

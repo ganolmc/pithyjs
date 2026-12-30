@@ -459,3 +459,84 @@ describe('<Modal> exit animation', () => {
     expect(document.body.style.overflow).toBe('');
   });
 });
+
+describe('<Modal> over another <Modal>', () => {
+  const escape = () =>
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+
+  it('gives Escape to the top one, and focus back to the one below', async () => {
+    const below = mount({ title: 'Below' });
+    below.open.set(true);
+    await flush();
+    const button = document.activeElement;
+    const top = mount({ title: 'Top' });
+    top.open.set(true);
+    await flush();
+
+    escape();
+    await flush();
+    expect(top.onClose).toHaveBeenCalledTimes(1);
+    expect(below.onClose).not.toHaveBeenCalled();
+    expect(dialog()?.getAttribute('aria-label')).toBe('Below');
+    expect(document.activeElement).toBe(button);
+
+    escape();
+    expect(below.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the one below open when the top one ignores Escape', async () => {
+    const below = mount();
+    below.open.set(true);
+    await flush();
+    const top = mount({ closeOnEscape: false });
+    top.open.set(true);
+    await flush();
+    escape();
+    expect(top.onClose).not.toHaveBeenCalled();
+    expect(below.onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(['close', 'destroy'] as const)(
+    'leaves focus in the top one on %s of the one below, then returns it to the page',
+    async how => {
+      const trigger = document.createElement('button');
+      document.body.append(trigger);
+      trigger.focus();
+      const below = mount();
+      below.open.set(true);
+      await flush();
+      const top = mount();
+      top.open.set(true);
+      await flush();
+      const inTop = document.activeElement;
+      const left = vi.fn();
+      inTop!.addEventListener('blur', left);
+
+      if (how === 'close') below.open.set(false);
+      else below.handle.destroy();
+      await flush();
+      expect(document.activeElement).toBe(inTop);
+      expect(left).not.toHaveBeenCalled();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      top.open.set(false);
+      await flush();
+      expect(document.activeElement).toBe(trigger);
+      expect(document.body.style.overflow).not.toBe('hidden');
+    }
+  );
+
+  it('hands Escape down when the top one is destroyed while open', async () => {
+    const below = mount();
+    below.open.set(true);
+    await flush();
+    const top = mount();
+    top.open.set(true);
+    await flush();
+    top.handle.destroy();
+    escape();
+    expect(below.onClose).toHaveBeenCalledTimes(1);
+  });
+});

@@ -165,7 +165,7 @@ Signal-based updates (no re-render):
 
 ```typescript
 // Item data changed
-existing.signals.itemSig.set(newItem);
+existing.signals.itemSig.set(() => newItem);
 
 // Position changed
 updateLoopSignals(existing.signals, newIdx, newTotal);
@@ -291,7 +291,7 @@ Before: [{ id: 1, name: 'Alice' }]
 After:  [{ id: 1, name: 'Alice Smith' }]
 
 Operations:
-1. existing.signals.itemSig.set(newItem)
+1. existing.signals.itemSig.set(() => newItem)
    → Only text node with {{ item().name }} updates
    → O(1) operation, no re-render
 ```

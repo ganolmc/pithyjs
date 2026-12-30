@@ -1,5 +1,30 @@
 # @pithyjs/router
 
+## 0.2.0-beta.33
+
+### Patch Changes
+
+- 5f7100c: Move keyboard focus to the target of a link with a fragment (BUG-234).
+
+  - After a navigation to `/docs#gaps`, focus goes to `#gaps`, so the next Tab continues from there. Before, it went to the page's heading or `<main>`, or stayed on the link when the link was outside the page, as in a footer. Focus in a field, on a control the user moved to since the navigation started, or on the link when the user left it and came back, is left alone. The first load of a URL with a fragment does the same.
+  - Under `prefers-reduced-motion: reduce` the scroll to a fragment is instant, whatever `anchorBehavior`, `behavior` or a CSS `scroll-behavior: smooth` asks for.
+  - The target is found by its id, not as a CSS selector, so `#1abc`, `#a:b` and percent-encoded ids work.
+  - **Check your config:** `a11y: false` now stops the router from moving focus on any navigation, as documented. Before, it only stopped the announcements.
+  - The `tabindex="-1"` the router adds to an element it focuses is removed when the element loses focus, unless the application has set its own value.
+  - A navigation no longer moves focus or scrolls to its fragment once a newer page is on screen, when its own page never mounted, or after `router.dispose()`.
+  - Focus in an open shadow root's field is left alone, whether or not its host has a `tabindex`. So is any element in the tab order without one, such as a `<summary>`.
+  - A target the page replaces right after the navigation gets focus and the scroll again, unless the user has clicked or pressed a key.
+  - `scrollToAnchor()` takes an `onTarget` callback, which runs with the element before the scroll, and an `isCurrent` callback, which stops it.
+
+- 07e4630: A page is now built as if the page it replaces had no ids. The old page stays on screen while the new one builds, so a lookup such as `getElementById` could find the old page's element, and a generated id could get a `-2` suffix that broke links to it.
+- 07e4630: Reloading a page keeps its scroll position and its `history.state`; it used to land at the top with the state cleared. `router.ready()` is new and resolves when the first navigation has ended, or to `false` if its page never got to show.
+
+  If a navigation replaces the first one before it ends and shows no page, because a guard denies it or no route matches, the first page is opened again. Before, no page was shown at all. A scroll position still waiting to be restored no longer moves the page opened after it.
+
+- Updated dependencies [0084e82]
+- Updated dependencies [07e4630]
+  - @pithyjs/core@0.1.0-beta.32
+
 ## 0.2.0-beta.32
 
 ### Minor Changes

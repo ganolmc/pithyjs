@@ -12,6 +12,7 @@ import { pithyGlobals } from '../types/globals';
 import { isSSRMode } from './ssrMode';
 import {
   boundaryContext,
+  fallbackHas,
   findParentBoundary,
   inOwnFallback,
   inBranch,
@@ -120,6 +121,7 @@ export function resetSSRRenderCrashes(): void {
   g.__pithyAttributedCrashes = [];
   g.__pithyCoveredCrashes = [];
   g.__pithyRenderDepth = 0;
+  g.__pithyDeferIds = 0;
 }
 
 /**
@@ -131,6 +133,63 @@ export function forgetCrash(el: Element): void {
   clearSSRRenderCrash(el);
   const crash = takeAttributedCrash(el);
   if (crash) logCrash(crash);
+}
+
+/**
+ * Call before the component at `host` renders. If it fails, the returned
+ * function marks the crashes raised during it.
+ * Its own failure covers them unless they are on the page, outside the tag, at
+ * the end (`dropLostCrashes`): a sibling may still move them there.
+ */
+/** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"trackAbandonedCrashes","stability":"internal","signature":"(host: Element) => () => void"} */
+export function trackAbandonedCrashes(host: Element): () => void {
+  if (!isSSRMode()) return () => {};
+  const all = () => [
+    ...crashRegistry().values(),
+    ...(heldCrashes() ?? []),
+    ...coveredCrashes(),
+  ];
+  const before = new Set<unknown>(all());
+  return () => {
+    // Even one on the page now: recovery can still remove it.
+    for (const crash of all())
+      if (!before.has(crash)) abandonedCrashes().set(crash.el, host);
+  };
+}
+
+/** Crashed elements by the failed component they were raised in. */
+function abandonedCrashes(): WeakMap<Element, Element> {
+  return (pithyGlobals().__pithyAbandonedCrashes ??= new WeakMap());
+}
+
+const inFailedHost = (el: Element): boolean =>
+  !!abandonedCrashes().get(el)?.contains(el);
+
+function coveredCrashes(): RepeatFailure[] {
+  return (pithyGlobals().__pithyCoveredCrashes ?? []) as RepeatFailure[];
+}
+
+/** Drops the crashes of failed components that never reached the page. */
+function dropLostCrashes(): void {
+  const abandoned = abandonedCrashes();
+  const lost = ({ el }: { el: Element }) => {
+    const host = abandoned.get(el);
+    // In a tag that is on the page, only a recorded failure of the tag covers it.
+    return (
+      !!host &&
+      (!el.isConnected || (host.contains(el) && crashRegistry().has(host)))
+    );
+  };
+  for (const crash of [...crashRegistry().values(), ...(heldCrashes() ?? [])])
+    if (lost(crash)) forgetCrash(crash.el);
+  const kept: RepeatFailure[] = [];
+  for (const crash of coveredCrashes()) {
+    // Too late for a boundary to show it: the HTML is already written.
+    if (!abandoned.has(crash.el)) kept.push(crash);
+    else if (!lost(crash) && !crash.ops.hidden(crash.el))
+      recordSSRRenderCrash(crash.el, crash.tag, crash.error);
+  }
+  pithyGlobals().__pithyCoveredCrashes = kept;
 }
 
 function takeAttributedCrash(el: Element): AttributedCrash | undefined {
@@ -163,6 +222,7 @@ function takeAttributedCrash(el: Element): AttributedCrash | undefined {
  */
 /** @codexApi {"parent":"pithy.runtime.ssr-crashes","name":"collectUnhandledSSRRenderCrashes","stability":"stable","signature":"() => SSRRenderCrash[]"} */
 export function collectUnhandledSSRRenderCrashes(): SSRRenderCrash[] {
+  dropLostCrashes();
   settleRepeatFailures();
   const g = pithyGlobals();
   for (const { el, tag, error, ops } of (g.__pithyCoveredCrashes ??
@@ -242,7 +302,6 @@ export function dropRepeatFailure(el: Element): void {
 // failure is told apart by its attribution, which a hold carries and each bind
 // creates.
 function settleRepeatFailures(scope?: ParentNode): void {
-  const g = pithyGlobals();
   const started = new Map<Attribution, Map<BoundaryInfo, BoundaryInfo[]>>();
   const due = (f: RepeatFailure) => {
     const chain = started.get(f.attribution)?.get(f.boundary);
@@ -250,10 +309,17 @@ function settleRepeatFailures(scope?: ParentNode): void {
     const now = parentsOf(f);
     return now.length !== chain.length || now.some((b, i) => b !== chain[i]);
   };
+  const unplaced = ({ el }: RepeatFailure) =>
+    inFailedHost(el) ||
+    (abandonedCrashes().has(el) && !el.isConnected && !scope?.contains(el));
   for (;;) {
-    const list = (g.__pithyCoveredCrashes ?? []) as RepeatFailure[];
+    const list = coveredCrashes();
     const at = list.findIndex(
-      f => due(f) && !blockedByCycle(f) && (!scope || builtIn(scope, f))
+      f =>
+        due(f) &&
+        !unplaced(f) &&
+        !blockedByCycle(f) &&
+        (!scope || builtIn(scope, f))
     );
     if (at < 0) return;
     const [failure] = list.splice(at, 1);
@@ -603,7 +669,10 @@ export function resolveAttributedCrashes(
         unhandled(crash);
         continue;
       }
-      if (midRender && !scope?.contains(crash.boundaryEl)) {
+      if (
+        inFailedHost(crash.el) ||
+        (midRender && !scope?.contains(crash.boundaryEl))
+      ) {
         list.push(crash);
         continue;
       }
@@ -677,11 +746,11 @@ function settleContent(boundary: BoundaryInfo, run: Run): void {
     if (
       inner !== boundary &&
       boundary.element.contains(inner.element) &&
-      !boundary.fallbackElement?.contains(inner.element)
+      !fallbackHas(boundary, inner.element)
     )
       resolveGroup(inner, group, run);
   for (const crash of run.groups.get(boundary) ?? []) {
-    if (boundary.fallbackElement?.contains(crash.el)) continue;
+    if (fallbackHas(boundary, crash.el)) continue;
     if (partOfShown(crash, boundary)) logCrash(crash);
     else deliver(crash, boundary, run);
   }
@@ -701,7 +770,7 @@ function resolveGroup(
   run.resolved.add(boundary);
   settleContent(boundary, run);
   for (const crash of group) {
-    if (!boundary.fallbackElement?.contains(crash.el)) continue;
+    if (!fallbackHas(boundary, crash.el)) continue;
     const outer = crash.ops.parent(boundary);
     if (!outer && !run.final && !boundary.element.isConnected) hold(crash);
     else if (partOfShown(crash, outsideOwnFallback(crash, outer)))

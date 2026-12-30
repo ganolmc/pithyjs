@@ -485,6 +485,27 @@ describe('FocusTrap', () => {
       trigger.remove();
     });
 
+    it('passes focus to a trap opened over it, and that one returns it', () => {
+      const trigger = document.createElement('button');
+      const other = document.createElement('div');
+      other.innerHTML = '<button>Other</button>';
+      document.body.append(trigger, other);
+      trigger.focus();
+      focusTrap = new FocusTrap(container);
+      focusTrap.activate();
+      const over = new FocusTrap(other, {
+        initialFocus: other.querySelector('button')!,
+      });
+      over.activate();
+
+      focusTrap.deactivate({ passFocusTo: over });
+      expect(document.activeElement).toBe(other.firstChild);
+      over.deactivate();
+      expect(document.activeElement).toBe(trigger);
+      trigger.remove();
+      other.remove();
+    });
+
     it('reuses a held lock when reactivated before releasing it', () => {
       focusTrap = new FocusTrap(container);
       focusTrap.activate();

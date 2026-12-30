@@ -16,7 +16,18 @@
  */
 
 import type { LoadingPriority } from '@pithyjs/compiler';
+import { untrack } from '@pithyjs/signals';
+import { compileExpression } from '../compile/compileExpression';
+import { watchFrom } from '../compile/watchSignal';
 import type { LazyHandle } from './lazy';
+import { pithyGlobals } from '../types/globals';
+
+/** One sequence for both binders and every copy of core, so ids stay unique in a page. */
+/** @codexApi {"parent":"pithy.runtime.defer-helpers","name":"nextDeferId","stability":"internal","signature":"() => string"} */
+export function nextDeferId(): string {
+  const g = pithyGlobals();
+  return `defer-${(g.__pithyDeferIds = (g.__pithyDeferIds ?? 0) + 1)}`;
+}
 
 /**
  * Load a lazy handle with timeout support.
@@ -24,12 +35,14 @@ import type { LazyHandle } from './lazy';
  *
  * @param handle - The lazy handle to load
  * @param timeoutMs - Maximum time in milliseconds before timeout
+ * @param again - Drop a request that is stuck or failed and make a new one
  * @returns Promise resolving to the loaded module
  */
-/** @codexApi {"parent":"pithy.runtime.defer-helpers","name":"loadWithTimeout","stability":"internal","signature":"<T>(handle: LazyHandle<T>, timeoutMs: number) => Promise<T>"} */
+/** @codexApi {"parent":"pithy.runtime.defer-helpers","name":"loadWithTimeout","stability":"internal","signature":"<T>(handle: LazyHandle<T>, timeoutMs: number, again?: boolean) => Promise<T>"} */
 export async function loadWithTimeout<T>(
   handle: LazyHandle<T>,
-  timeoutMs: number
+  timeoutMs: number,
+  again = false
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const timeoutId = setTimeout(() => {
@@ -37,8 +50,7 @@ export async function loadWithTimeout<T>(
       reject(new Error(`Lazy load timed out after ${timeoutMs}ms`));
     }, timeoutMs);
 
-    handle
-      .load()
+    (again && handle.state() !== 'loaded' ? handle.retry() : handle.load())
       .then(result => {
         clearTimeout(timeoutId);
         resolve(result);
@@ -48,6 +60,37 @@ export async function loadWithTimeout<T>(
         reject(err);
       });
   });
+}
+
+/**
+ * The condition of a `@defer="when"`. `isOn` evaluates it now; `watch` runs `fn`
+ * as it changes, also when it is one signal of another copy of core.
+ */
+/** @codexApi {"parent":"pithy.runtime.defer-helpers","name":"deferCondition","stability":"internal","signature":"(expr: string, ctx: Record<string, unknown>) => { isOn: () => boolean; watch: (fn: (on: boolean) => void) => () => void }"} */
+export function deferCondition(
+  expr: string,
+  ctx: Record<string, unknown>
+): {
+  isOn: () => boolean;
+  watch: (fn: (on: boolean) => void) => () => void;
+} {
+  const get = compileExpression<unknown>(expr, ctx, false);
+  const name = /^\s*([\w$.]+)\(\)\s*$/.exec(expr)?.[1];
+  return {
+    isOn: () => {
+      try {
+        return !!untrack(get);
+      } catch {
+        return false;
+      }
+    },
+    watch: fn =>
+      watchFrom(
+        name ? compileExpression(name, ctx) : () => undefined,
+        get,
+        on => fn(!!on)
+      ),
+  };
 }
 
 /**

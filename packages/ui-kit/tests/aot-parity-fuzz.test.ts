@@ -5,6 +5,10 @@ import { signal } from '@pithyjs/signals';
 import { html, onDestroy } from '@pithyjs/core';
 import { defaultConfig } from '../../core/src/config';
 import { drainDestroyCallbacks } from '../../core/src/runtime/onDestroy';
+import {
+  collectUnhandledSSRRenderCrashes,
+  resetSSRRenderCrashes,
+} from '../../core/src/compile/ssrCrashes';
 import { __resetComponentTagWarnings } from '../../core/src/compile/binds/bindComponentsTags';
 import { Show } from '../src/structural/Show';
 import {
@@ -550,9 +554,13 @@ interface Run {
   destroyed: string[][];
   /** `[checkpoint] level: message`, so a warning moved to another write still differs. */
   logged: string[];
+  /** Server renders only: what would fail the route. */
+  crashes?: string[];
 }
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+const onServer = globalThis as { __PITHY_SSR__?: boolean };
 
 async function play(
   p: Program,
@@ -569,6 +577,7 @@ async function play(
   try {
     // A callback a failed run left pending would land in the next run.
     drainDestroyCallbacks();
+    resetSSRRenderCrashes();
     // BUG-109's warning fires once per process; each run must start fresh.
     __resetComponentTagWarnings();
     destroyed = [];
@@ -582,6 +591,10 @@ async function play(
     }
     await settle();
     const snapshots = [normalize(host)];
+    // Before the unmount: a server render fails its route on any of these.
+    const crashes = onServer.__PITHY_SSR__
+      ? collectUnhandledSSRRenderCrashes().map(c => `${c.tag}: ${c.error}`)
+      : [];
     const destroyedAt = [[...destroyed]];
     for (const s of p.steps) {
       at++;
@@ -606,7 +619,7 @@ async function play(
       snapshots.push(thrown(err));
     }
     destroyedAt.push([...destroyed]);
-    return { snapshots, destroyed: destroyedAt, logged };
+    return { snapshots, destroyed: destroyedAt, logged, crashes };
   } finally {
     for (const spy of muted) spy.mockRestore();
   }
@@ -980,6 +993,36 @@ describe('JIT↔AOT differential fuzz', () => {
       ).toEqual([]);
     },
     // 1000 runs: 36s alone in CI, 42-60s+ beside a second worker.
+    10_000 + numRuns * 110
+  );
+
+  it(
+    'renders every generated template the same on the server',
+    async () => {
+      onServer.__PITHY_SSR__ = true;
+      try {
+        await fc.assert(
+          fc.asyncProperty(programs, async generated => {
+            const p = { ...generated, steps: [] };
+            const jit = await play(p, dev);
+            const built = await play(p, aot);
+            const crashes = [...(jit.crashes ?? []), ...(built.crashes ?? [])];
+            if (
+              threw(jit) ||
+              threw(built) ||
+              crashes.length ||
+              !same(p, jit, built)
+            )
+              throw new Error(
+                `${report(p, jit, built)}\ncrashes: ${crashes.join(', ')}`
+              );
+          }),
+          parameters
+        );
+      } finally {
+        delete onServer.__PITHY_SSR__;
+      }
+    },
     10_000 + numRuns * 110
   );
 });

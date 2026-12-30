@@ -818,3 +818,92 @@ describe('nested segments', () => {
     outlet.dispose();
   });
 });
+
+it('builds a page as if the one it replaces had no ids', async () => {
+  const seen: Array<string | undefined> = [];
+  const page = (name: string) => ({
+    id: `ids-${name}`,
+    pattern: `/ids-${name}`,
+    path: `/pages/ids-${name}`,
+    segments: [`ids-${name}`],
+    params: [],
+    children: [],
+    metadata: {
+      isStatic: true,
+      isDynamic: false,
+      isCatchAll: false,
+      isGroup: false,
+    },
+    imports: {
+      page: async () => ({
+        default: () => {
+          seen.push(document.getElementById('usage')?.textContent ?? undefined);
+          const el = document.createElement('h2');
+          el.id = 'usage';
+          el.textContent = name;
+          return { el, destroy: () => {} };
+        },
+      }),
+    },
+  });
+  const nodes = [page('a'), page('b')] as RouteNode[];
+  const outlet = document.createElement('main');
+  // What `hydrate()` leaves in the outlet of an exported page.
+  outlet.innerHTML = '<h2 id="usage">exported</h2>';
+  const exported = outlet.firstElementChild;
+  const outside = document.createElement('p');
+  outside.id = 'outside';
+  document.body.replaceChildren(outlet, outside);
+  const manager = new OutletManager();
+  for (const path of ['/ids-a', '/ids-b']) {
+    await manager.mountSegments(
+      buildSegmentChain(nodes, path, {}, [])!,
+      ROUTER_CONFIG.INITIAL_NAV_ID,
+      outlet
+    );
+  }
+  expect(seen).toEqual([undefined, undefined]);
+  expect(document.getElementById('usage')?.textContent).toBe('b');
+  // Off screen, so its owner may use it again.
+  expect(exported?.id).toBe('usage');
+  expect(document.getElementById('outside')).toBe(outside);
+});
+
+it('gives a reused form with a field named "id" its id back', async () => {
+  const form = document.createElement('form');
+  form.setAttribute('id', 'settings');
+  form.innerHTML = '<input type="hidden" name="id" value="42">';
+  // What a browser does, and happy-dom does not.
+  Object.defineProperty(form, 'id', { get: () => form.firstElementChild });
+  const node = (name: string, el: HTMLElement) => ({
+    id: `form-${name}`,
+    pattern: `/form-${name}`,
+    path: `/pages/form-${name}`,
+    segments: [`form-${name}`],
+    params: [],
+    children: [],
+    metadata: {
+      isStatic: true,
+      isDynamic: false,
+      isCatchAll: false,
+      isGroup: false,
+    },
+    imports: { page: async () => ({ default: () => ({ el }) }) },
+  });
+  const nodes = [
+    node('a', form),
+    node('b', document.createElement('p')),
+  ] as RouteNode[];
+  const outlet = document.createElement('main');
+  document.body.replaceChildren(outlet);
+  const manager = new OutletManager();
+  for (const path of ['/form-a', '/form-b', '/form-a']) {
+    await manager.mountSegments(
+      buildSegmentChain(nodes, path, {}, [])!,
+      ROUTER_CONFIG.INITIAL_NAV_ID,
+      outlet
+    );
+  }
+  expect(outlet.firstElementChild).toBe(form);
+  expect(form.getAttribute('id')).toBe('settings');
+});

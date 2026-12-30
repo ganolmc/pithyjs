@@ -100,6 +100,93 @@ describe('the shown entry records its scroll position (BUG-081)', () => {
     expect(savedY()).toBe(300);
   });
 
+  it('keeps the state and the position of the entry a reload starts on', async () => {
+    const jump = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    window.history.replaceState(
+      { mine: 1, __scroll: { window: { x: 0, y: 420 }, containers: [] } },
+      '',
+      '/a'
+    );
+    const { router } = setup();
+    await router.ready();
+    await vi.waitFor(() =>
+      expect(jump).toHaveBeenLastCalledWith(
+        expect.objectContaining({ top: 420 })
+      )
+    );
+    expect(window.history.state).toMatchObject({ mine: 1 });
+    jump.mockRestore();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('is ready once the first page is on screen, or a newer one is', async () => {
+    const { router } = setup();
+    let ready = false;
+    void router.ready().then(() => (ready = true));
+    const toSlow = router.navigate('/slow');
+    await vi.waitFor(() => expect(release).not.toBeNull());
+    expect(ready).toBe(false);
+    release!();
+    await toSlow;
+    await Promise.resolve();
+    expect(ready).toBe(true);
+  });
+
+  it('drops a restore still waiting for a tall page once another page is shown', async () => {
+    const jump = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    let frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(f =>
+      frames.push(f)
+    );
+    const frame = () => frames.splice(0).forEach(f => f(0));
+    const tall = (value: number) =>
+      Object.defineProperty(document.documentElement, 'scrollHeight', {
+        value,
+        configurable: true,
+      });
+    try {
+      tall(300);
+      window.history.replaceState(
+        { __scroll: { window: { x: 0, y: 900 }, containers: [] } },
+        '',
+        '/a'
+      );
+      const { router } = setup();
+      await router.ready();
+      frame();
+      expect(jump).not.toHaveBeenCalled();
+
+      await router.navigate('/b');
+      tall(5000);
+      for (let i = 0; i < 5; i++) frame();
+      expect(jump).toHaveBeenCalledTimes(1);
+      expect(jump).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'scrollHeight');
+      frames = [];
+      vi.restoreAllMocks();
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('stops reopening the first page for a guard that keeps leaving it', async () => {
+    window.history.replaceState(null, '', '/leaves');
+    const guard = vi.fn((): boolean => {
+      void router.navigate('/deny');
+      return true;
+    });
+    const { router, cleanup } = createTestRouter([
+      route('leaves', '/leaves', { config: async () => ({ guards: [guard] }) }),
+      route('deny', '/deny', {
+        config: async () => ({ guards: [() => false] }),
+      }),
+    ]);
+    live.push(cleanup);
+    expect(await router.ready()).toBe(false);
+    expect(guard.mock.calls.length).toBeLessThan(6);
+    window.history.replaceState(null, '', '/');
+  });
+
   it('does not record a scroll made while a navigation is pending', async () => {
     const { router } = setup();
     await router.navigate('/a');

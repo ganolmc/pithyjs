@@ -57,10 +57,12 @@ export class ScrollFocusManager {
     this.scrollMgr.scrollToTop(options);
   }
 
-  /** @codexApi {"parent":"pithy.router.scroll-focus","name":"scrollToAnchor","stability":"stable","signature":"(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior }) => Promise<void>"} */
+  /** @codexApi {"parent":"pithy.router.scroll-focus","name":"scrollToAnchor","stability":"stable","signature":"(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean }) => Promise<void>"} */
   /**
    * Scroll to anchor with retry logic for CSS loading delays
    * Intelligently scrolls to hash anchors with retries for elements that may not be rendered yet.
+   * Never animates under `prefers-reduced-motion: reduce`. `onTarget` runs once, before the scroll.
+   * Stops without scrolling once `isCurrent` returns `false`.
    */
   async scrollToAnchor(
     hash: string,
@@ -68,6 +70,8 @@ export class ScrollFocusManager {
       delay?: number;
       retries?: number;
       behavior?: ScrollBehavior;
+      onTarget?: (target: Element) => void;
+      isCurrent?: () => boolean;
     }
   ): Promise<void> {
     return this.scrollMgr.scrollToAnchor(hash, options);
@@ -84,6 +88,29 @@ export class ScrollFocusManager {
   }
 
   /**
+   * Focus a fragment target
+   * @internal Used internally by the router during fragment navigation
+   */
+  focusAnchor(target: Element, origin: Element | null): boolean {
+    return this.focusMgr.focusAnchor(target, origin);
+  }
+
+  /**
+   * @internal Used internally by the router during fragment navigation
+   */
+  focusedElement(): Element | null {
+    return this.focusMgr.focusedElement();
+  }
+
+  /**
+   * Announce the route change without moving focus
+   * @internal Used internally by the router during fragment navigation
+   */
+  announceRouteChange(): void {
+    this.liveRegionMgr.announceRouteChange();
+  }
+
+  /**
    * Restore scroll position from history.state
    * Used for popstate navigation to restore scroll from browser history state.
    * @internal Used internally by the router during back/forward navigation
@@ -93,6 +120,11 @@ export class ScrollFocusManager {
     navId?: number;
   }): void {
     this.scrollMgr.restoreFromHistory(options);
+  }
+
+  /** @internal Drop a restore that has not happened yet */
+  cancelRestore(): void {
+    this.scrollMgr.cancelRestore();
   }
 
   /**

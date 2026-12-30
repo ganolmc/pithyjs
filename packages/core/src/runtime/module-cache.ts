@@ -53,7 +53,7 @@ export function loadModule<T>(
   key: string,
   loader: () => Promise<T>
 ): Promise<T> {
-  let record = moduleCache.get(key) as ModuleRecord<T> | undefined;
+  const record = moduleCache.get(key) as ModuleRecord<T> | undefined;
 
   if (record) {
     // Return cached promise (handles pending, resolved, or rejected)
@@ -64,26 +64,21 @@ export function loadModule<T>(
   const promise = loader()
     .then(value => {
       // Update record on success
-      const rec = moduleCache.get(key) as ModuleRecord<T>;
-      if (rec) {
-        rec.status = 'resolved';
-        rec.value = value;
-        rec.loadedAt = Date.now();
-      }
+      created.status = 'resolved';
+      created.value = value;
+      created.loadedAt = Date.now();
       return value;
     })
     .catch(err => {
       // Update record on failure
-      const rec = moduleCache.get(key) as ModuleRecord<T>;
-      if (rec) {
-        rec.status = 'rejected';
-        rec.error = err;
-      }
+      created.status = 'rejected';
+      created.error = err;
       throw err;
     });
 
-  record = { status: 'pending', promise };
-  moduleCache.set(key, record);
+  // An invalidated load that ends late updates this record, not its successor.
+  const created: ModuleRecord<T> = { status: 'pending', promise };
+  moduleCache.set(key, created);
 
   return promise;
 }

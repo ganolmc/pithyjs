@@ -11,9 +11,11 @@
  * Priority: MEDIUM - User experience polish
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { createTestRouter, waitForNavigation } from './helpers';
 import { simpleRoutes } from './helpers/fixtures';
+import { scrollFocusManager } from '../src/router/features/ux/scroll-focus';
+import { clearAllModuleCache } from '../src/router/features/module-loader';
 import type { Router } from '../src/router/core/router';
 import type { RouteNode } from '../src/router/core/types';
 
@@ -392,6 +394,958 @@ describe('Router UX', () => {
       cleanup();
     });
 
+    describe('fragment navigation', () => {
+      const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+
+      const addFocused = (tag: string) => {
+        const el = document.createElement(tag);
+        if (el instanceof HTMLAnchorElement) el.href = '/about#section';
+        document.body.appendChild(el);
+        el.focus();
+        expect(document.activeElement).toBe(el);
+        return el;
+      };
+
+      it('focuses the target, not the generic focus target', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const main = document.createElement('main');
+        main.setAttribute('data-focus-target', '');
+        document.body.appendChild(main);
+        vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(0, 0, 100, 100)
+        );
+
+        await router.navigate('/about');
+        await settle();
+        expect(document.activeElement).toBe(main);
+
+        await router.navigate('/');
+        await router.navigate('/about#section');
+        await settle();
+
+        const section = document.querySelector('#section');
+        expect(document.activeElement).toBe(section);
+        expect(section?.getAttribute('tabindex')).toBe('-1');
+        cleanup();
+      });
+
+      it.each(['a', 'button'])(
+        'takes focus from a persistent <%s> that navigated',
+        async tag => {
+          const { router, cleanup } = createTestRouter(simpleRoutes);
+          addFocused(tag);
+
+          await router.navigate('/about#section');
+          await settle();
+
+          expect(document.activeElement?.id).toBe('section');
+          cleanup();
+        }
+      );
+
+      it('leaves focus in a text field', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const input = addFocused('input');
+
+        await router.navigate('/about#section');
+        await settle();
+
+        expect(document.activeElement).toBe(input);
+        cleanup();
+      });
+
+      it('leaves focus on the link when the target does not exist', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const link = addFocused('a');
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await router.navigate('/about#missing');
+        await settle();
+
+        expect(document.activeElement).toBe(link);
+        cleanup();
+      });
+
+      it.each([
+        ['1abc', '#1abc'],
+        ['a:b', '#a:b'],
+        ['día', '#d%C3%ADa'],
+      ])('finds the id %s from %s', async (id, hash) => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const target = document.createElement('section');
+        target.id = id;
+        document.body.appendChild(target);
+
+        await router.navigate(`/about${hash}`);
+        await settle();
+
+        expect(document.activeElement).toBe(target);
+        cleanup();
+      });
+
+      it('manages focus at once when the target is missing, then moves to it', async () => {
+        const { router, container, cleanup } = createTestRouter(simpleRoutes);
+        const manage = vi.spyOn(scrollFocusManager, 'manageFocus');
+        const late = document.createElement('section');
+        late.id = 'late';
+
+        const done = router.navigate('/about#late');
+        await vi.waitFor(() => expect(manage).toHaveBeenCalled(), {
+          timeout: 90,
+          interval: 5,
+        });
+        expect(document.activeElement).not.toBe(document.body);
+        container.appendChild(late);
+        await done;
+        await settle();
+
+        expect(document.activeElement).toBe(late);
+        manage.mockRestore();
+        cleanup();
+      });
+
+      it('does not take focus from a control the user moved to', async () => {
+        const { router, container, cleanup } = createTestRouter(simpleRoutes);
+        addFocused('a');
+
+        const done = router.navigate('/about#late');
+        await vi.waitFor(() =>
+          expect(container.querySelector('#about-page')).toBeTruthy()
+        );
+        await new Promise(resolve => setTimeout(resolve, 20));
+        const button = addFocused('button');
+        const late = document.createElement('section');
+        late.id = 'late';
+        container.appendChild(late);
+        await done;
+        await settle();
+
+        expect(document.activeElement).toBe(button);
+        cleanup();
+      });
+
+      beforeEach(() => clearAllModuleCache());
+
+      const page = (
+        id: string,
+        html: string,
+        imports: Record<string, unknown> = {}
+      ): RouteNode =>
+        ({
+          ...simpleRoutes[1],
+          id,
+          pattern: `/${id}`,
+          path: `/pages/${id}`,
+          segments: [id],
+          imports: {
+            page: async () => ({
+              default: () => {
+                const el = document.createElement('div');
+                el.id = `${id}-page`;
+                el.innerHTML = html;
+                return { el, destroy: undefined };
+              },
+            }),
+            ...imports,
+          },
+        }) as unknown as RouteNode;
+
+      const startAt = async (path: string, routes: RouteNode[]) => {
+        window.history.replaceState(null, '', path);
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(0, 0, 100, 20)
+        );
+        const context = createTestRouter(routes);
+        await waitForNavigation(context.router);
+        await settle();
+        return {
+          ...context,
+          cleanup: () => {
+            vi.restoreAllMocks();
+            context.cleanup();
+          },
+        };
+      };
+
+      it.each(['loader', 'config'])(
+        'leaves focus on a control the user moved to during a slow %s',
+        async kind => {
+          let release!: () => void;
+          const held = new Promise<void>(resolve => (release = resolve));
+          const slow = async () => {
+            await held;
+            return true;
+          };
+          const { router, cleanup } = createTestRouter([
+            ...simpleRoutes,
+            page('slow', '<h2 id="part">Part</h2>', {
+              [kind]: async () =>
+                kind === 'loader' ? { default: slow } : { guards: [slow] },
+            }),
+          ]);
+          await settle();
+          addFocused('a');
+
+          const done = router.navigate('/slow#part');
+          await settle();
+          const button = addFocused('button');
+          release();
+          expect(await done).toBe(true);
+          await settle();
+
+          expect(document.activeElement).toBe(button);
+          cleanup();
+        }
+      );
+
+      it('scrolls but does not move focus with a11y: false', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes, {
+          a11y: false,
+        });
+        await settle();
+        const link = addFocused('a');
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+        await router.navigate('/about#section');
+        await settle();
+
+        expect(scroll).toHaveBeenCalled();
+        expect(document.activeElement).toBe(link);
+        expect(
+          document.querySelector('#section')?.hasAttribute('tabindex')
+        ).toBe(false);
+        scroll.mockRestore();
+        cleanup();
+      });
+
+      it('leaves focus on a target of an earlier navigation the user went back to', async () => {
+        const { router, container, cleanup } = createTestRouter(simpleRoutes);
+        await settle();
+        const other = addFocused('button');
+        other.id = 'other';
+        await router.navigate('/contact#other');
+        await settle();
+        addFocused('a');
+
+        const done = router.navigate('/about#late');
+        await vi.waitFor(() =>
+          expect(container.querySelector('#about-page')).toBeTruthy()
+        );
+        other.focus();
+        const late = document.createElement('section');
+        late.id = 'late';
+        container.appendChild(late);
+        await done;
+        await settle();
+
+        expect(document.activeElement).toBe(other);
+        cleanup();
+      });
+
+      it('leaves focus on the generic target once the user went back to it', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<button data-focus-target>Go</button>'),
+        ]);
+
+        const done = router.navigate('/one#late');
+        await vi.waitFor(() =>
+          expect(document.activeElement?.tagName).toBe('BUTTON')
+        );
+        const generic = document.activeElement as HTMLElement;
+        addFocused('a');
+        generic.focus();
+        const late = document.createElement('section');
+        late.id = 'late';
+        document.body.appendChild(late);
+        await done;
+        await settle();
+
+        expect(document.activeElement).toBe(generic);
+        cleanup();
+      });
+
+      it('releases a persistent target before the next page is focused', async () => {
+        const { router, container, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<a id="in-page" href="/two">Two</a>'),
+          page('two', '<h1 id="title">Two</h1>'),
+        ]);
+        const banner = document.createElement('h2');
+        banner.id = 'banner';
+        container.before(banner);
+
+        await router.navigate('/one#banner');
+        await settle();
+        expect(document.activeElement).toBe(banner);
+        document.querySelector<HTMLElement>('#in-page')!.focus();
+        expect(banner.hasAttribute('tabindex')).toBe(false);
+
+        await router.navigate('/two');
+        await settle();
+        expect(document.activeElement?.id).toBe('title');
+        cleanup();
+      });
+
+      it("keeps the author's tabindex on a target", async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h2 id="own" tabindex="-1">Own</h2>'),
+        ]);
+        await router.navigate('/one#own');
+        await settle();
+        const own = document.activeElement;
+        expect(own?.id).toBe('own');
+        addFocused('a');
+        expect(own?.getAttribute('tabindex')).toBe('-1');
+        cleanup();
+      });
+
+      it.each(['/denied', '/no-match'])(
+        'focuses the page on screen when the next navigation to %s fails',
+        async next => {
+          const { router, cleanup } = await startAt('/start', [
+            page('start', '<a id="in-page" href="/one">One</a>'),
+            page('one', '<h1 id="title">One</h1>'),
+            page('denied', '', {
+              config: async () => ({ guards: [() => false] }),
+            }),
+          ]);
+          document.querySelector<HTMLElement>('#in-page')!.focus();
+
+          expect(await router.navigate('/one')).toBe(true);
+          expect(await router.navigate(next)).toBe(false);
+          await settle();
+
+          expect(document.activeElement?.id).toBe('title');
+          cleanup();
+        }
+      );
+
+      it('drops the focus passes of a page a newer one replaced', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1 id="one-title">One</h1>'),
+          page('two', '<h1 data-focus-target>Two</h1><h2 id="new">New</h2>'),
+        ]);
+
+        await router.navigate('/one');
+        await router.navigate('/two#new');
+        await settle();
+
+        expect(document.activeElement?.id).toBe('new');
+        cleanup();
+      });
+
+      it('focuses the replacement of a target the page swapped out', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><h2 id="part">Loading</h2>'),
+        ]);
+
+        await router.navigate('/one#part');
+        const resolved = document.createElement('h2');
+        resolved.id = 'part';
+        document.querySelector('#part')!.replaceWith(resolved);
+        await settle();
+
+        expect(document.activeElement).toBe(resolved);
+        cleanup();
+      });
+
+      it('does not scroll the page that replaced a pending lookup', async () => {
+        const { router, container, cleanup } = createTestRouter(simpleRoutes);
+        const stale = router.navigate('/about#late');
+        await vi.waitFor(() =>
+          expect(container.querySelector('#about-page')).toBeTruthy()
+        );
+        await router.navigate('/contact');
+        const late = document.createElement('section');
+        late.id = 'late';
+        const scroll = vi.spyOn(late, 'scrollIntoView');
+        document.body.appendChild(late);
+        await stale;
+
+        expect(scroll).not.toHaveBeenCalled();
+        cleanup();
+      });
+
+      it.each(['button', 'submit'])(
+        'takes focus from an <input type="%s">',
+        async type => {
+          const { router, cleanup } = createTestRouter(simpleRoutes);
+          (addFocused('input') as HTMLInputElement).type = type;
+
+          await router.navigate('/about#section');
+          await settle();
+
+          expect(document.activeElement?.id).toBe('section');
+          cleanup();
+        }
+      );
+
+      it('leaves focus in a field inside an open shadow root', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const host = document.createElement('div');
+        host.tabIndex = 0;
+        document.body.appendChild(host);
+        const input = document.createElement('input');
+        host.attachShadow({ mode: 'open' }).appendChild(input);
+        host.focus();
+        vi.spyOn(host.shadowRoot!, 'activeElement', 'get').mockReturnValue(
+          input
+        );
+
+        await router.navigate('/about#section');
+        await settle();
+
+        expect(document.activeElement).toBe(host);
+        cleanup();
+      });
+
+      it('still scrolls to a form whose field shadows its focus method', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const form = document.createElement('form');
+        form.id = 'form';
+        Object.defineProperty(form, 'focus', {
+          value: document.createElement('input'),
+        });
+        document.body.appendChild(form);
+        const scroll = vi.spyOn(form, 'scrollIntoView');
+
+        await router.navigate('/about#form');
+
+        expect(scroll).toHaveBeenCalled();
+        expect(form.hasAttribute('tabindex')).toBe(false);
+        cleanup();
+      });
+
+      it('sets the temporary tabindex once for an ordinary navigation', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1 id="title">One</h1>'),
+        ]);
+        const removed = vi.spyOn(Element.prototype, 'removeAttribute');
+
+        await router.navigate('/one');
+        await settle();
+
+        expect(document.activeElement?.id).toBe('title');
+        const onTitle = removed.mock.contexts.filter(
+          el => (el as Element).id === 'title'
+        );
+        expect(onTitle).toEqual([]);
+        cleanup();
+      });
+
+      it('leaves the page on screen alone when its own mount was canceled', async () => {
+        let release!: () => void;
+        const held = new Promise<void>(resolve => (release = resolve));
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '', {
+            page: async () => {
+              await held;
+              return { default: () => ({ el: document.createElement('div') }) };
+            },
+          }),
+          page('denied', '', {
+            config: async () => ({ guards: [() => false] }),
+          }),
+        ]);
+        const shared = document.createElement('h2');
+        shared.id = 'shared';
+        document.body.appendChild(shared);
+        const link = addFocused('a');
+        const scroll = vi.spyOn(shared, 'scrollIntoView');
+
+        const canceled = router.navigate('/one#shared');
+        await settle();
+        expect(await router.navigate('/denied')).toBe(false);
+        release();
+        expect(await canceled).toBe(false);
+        await settle();
+
+        expect(document.activeElement).toBe(link);
+        expect(scroll).not.toHaveBeenCalled();
+        cleanup();
+      });
+
+      it('does not focus a target again after the user left it', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><input id="field">'),
+        ]);
+        vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(
+          new DOMRect(0, 5000, 100, 20)
+        );
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const done = router.navigate('/one#field');
+        await vi.waitFor(() =>
+          expect(document.activeElement?.id).toBe('field')
+        );
+        (document.activeElement as HTMLElement).blur();
+        await done;
+        await settle();
+
+        expect(document.activeElement).toBe(document.body);
+        cleanup();
+      });
+
+      it.each(['during the lookup', 'before the frames'])(
+        'stops when the router is disposed %s',
+        async when => {
+          const { router, container, cleanup } = await startAt('/start', [
+            page('start', '<a id="in-page" href="/one">One</a>'),
+            page('one', '<h1>One</h1>'),
+          ]);
+          const late = document.createElement('section');
+          late.id = 'late';
+          const scroll = vi.spyOn(late, 'scrollIntoView');
+          const manage = vi.spyOn(scrollFocusManager, 'manageFocus');
+
+          if (when === 'during the lookup') {
+            const link = addFocused('a');
+            const done = router.navigate('/one#late');
+            await vi.waitFor(() =>
+              expect(container.querySelector('#one-page')).toBeTruthy()
+            );
+            router.dispose();
+            document.body.appendChild(late);
+            await done;
+            await settle();
+            expect(document.activeElement).toBe(link);
+            expect(scroll).not.toHaveBeenCalled();
+          } else {
+            await router.navigate('/one');
+            manage.mockClear();
+            router.dispose();
+            await settle();
+            expect(manage).not.toHaveBeenCalled();
+          }
+          cleanup();
+        }
+      );
+
+      it('leaves focus in a shadow root whose host has no tabindex', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><h2 id="part">Part</h2>'),
+        ]);
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const input = document.createElement('input');
+        const root = host.attachShadow({ mode: 'open' });
+        root.appendChild(input);
+        vi.spyOn(root, 'activeElement', 'get').mockReturnValue(input);
+        vi.spyOn(document, 'activeElement', 'get').mockReturnValue(host);
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+        await router.navigate('/one#part');
+        await settle();
+
+        expect(focus).not.toHaveBeenCalled();
+        cleanup();
+      });
+
+      it('keeps a tabindex the application sets on a focused target', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        await router.navigate('/about#section');
+        await settle();
+        const section = document.querySelector<HTMLElement>('#section')!;
+        section.tabIndex = 0;
+
+        addFocused('a');
+
+        expect(section.getAttribute('tabindex')).toBe('0');
+        expect(section.hasAttribute('data-router-tmp-tabindex')).toBe(false);
+        cleanup();
+      });
+
+      it('leaves no temporary tabindex on a target that cannot take focus', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        const hidden = document.createElement('section');
+        hidden.id = 'hidden';
+        hidden.focus = () => {};
+        document.body.appendChild(hidden);
+        addFocused('a');
+
+        await router.navigate('/about#hidden');
+        await settle();
+
+        expect(hidden.hasAttribute('tabindex')).toBe(false);
+        cleanup();
+      });
+
+      it.each([true, false])(
+        'recovers a target replaced on blur only without a user click (click: %s)',
+        async click => {
+          const { router, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1>One</h1><input id="field">'),
+          ]);
+          vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(
+            new DOMRect(0, 5000, 100, 20)
+          );
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+          const done = router.navigate('/one#field');
+          await vi.waitFor(() =>
+            expect(document.activeElement?.id).toBe('field')
+          );
+          const field = document.activeElement as HTMLElement;
+          const replacement = document.createElement('input');
+          replacement.id = 'field';
+          if (click) {
+            document.body.dispatchEvent(
+              new Event('pointerdown', { bubbles: true })
+            );
+          }
+          field.blur();
+          field.replaceWith(replacement);
+          await done;
+          await settle();
+
+          expect(document.activeElement).toBe(
+            click ? document.body : replacement
+          );
+          cleanup();
+        }
+      );
+
+      it('scrolls to a target replaced one microtask after it is focused', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><h2 id="part">Old</h2>'),
+        ]);
+        const replacement = document.createElement('h2');
+        replacement.id = 'part';
+        document.addEventListener(
+          'focusin',
+          event => {
+            const old = event.target as Element;
+            const parent = old.parentElement!;
+            old.remove();
+            queueMicrotask(() => parent.appendChild(replacement));
+          },
+          { once: true }
+        );
+        const scroll = vi.spyOn(replacement, 'scrollIntoView');
+
+        await router.navigate('/one#part');
+        await settle();
+
+        expect(scroll).toHaveBeenCalled();
+        expect(document.activeElement).toBe(replacement);
+        cleanup();
+      });
+
+      it('scrolls to a target replaced after the first scroll', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><h2 id="part">Old</h2>'),
+        ]);
+        const replacement = document.createElement('h2');
+        replacement.id = 'part';
+        replacement.getBoundingClientRect = vi
+          .fn()
+          .mockReturnValueOnce(new DOMRect(0, 5000, 100, 20))
+          .mockReturnValue(new DOMRect(0, 0, 100, 20));
+        const scroll = vi.spyOn(replacement, 'scrollIntoView');
+
+        await router.navigate('/one#part');
+        document.querySelector('#part')!.replaceWith(replacement);
+        await settle();
+
+        expect(scroll).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(replacement);
+        cleanup();
+      });
+
+      it.each(['/one#part', '/redirect'])(
+        'keeps focus on the link the user came back to while %s loads',
+        async path => {
+          let release!: () => void;
+          const held = new Promise<void>(resolve => (release = resolve));
+          const guards = (result: unknown) => ({
+            config: async () => ({
+              guards: [
+                async () => {
+                  await held;
+                  return result;
+                },
+              ],
+            }),
+          });
+          const { router, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1>One</h1><h2 id="part">Part</h2>', guards(true)),
+            page('redirect', '', guards('/one#part')),
+          ]);
+          const next = addFocused('button');
+          const link = addFocused('a');
+
+          const done = router.navigate(path);
+          next.focus();
+          link.focus();
+          release();
+          await done;
+          await settle();
+
+          expect(window.location.hash).toBe('#part');
+          expect(document.activeElement).toBe(link);
+          cleanup();
+        }
+      );
+
+      it.each(['/denied', '/nowhere'])(
+        'does not take focus back for a pending lookup when %s fails',
+        async path => {
+          const { router, container, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1>One</h1>'),
+            page('denied', '', {
+              config: async () => ({ guards: [() => false] }),
+            }),
+          ]);
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+          const other = addFocused('button');
+          const link = addFocused('a');
+
+          const done = router.navigate('/one#late');
+          await vi.waitFor(() =>
+            expect(container.querySelector('#one-page')).toBeTruthy()
+          );
+          other.focus();
+          link.focus();
+          expect(await router.navigate(path)).toBe(false);
+          const late = document.createElement('input');
+          late.id = 'late';
+          const scroll = vi.spyOn(late, 'scrollIntoView');
+          document.body.appendChild(late);
+          await done;
+          await settle();
+
+          expect(scroll).toHaveBeenCalled();
+          expect(document.activeElement).toBe(link);
+          cleanup();
+        }
+      );
+
+      const removeOnFocus = () => {
+        const replacement = document.createElement('h2');
+        replacement.id = 'part';
+        let insert!: () => void;
+        const removed = new Promise<void>(resolve =>
+          document.addEventListener(
+            'focusin',
+            event => {
+              const old = event.target as Element;
+              const parent = old.parentElement!;
+              insert = () => parent.appendChild(replacement);
+              old.remove();
+              resolve();
+            },
+            { once: true }
+          )
+        );
+        const scroll = vi.spyOn(replacement, 'scrollIntoView');
+        return { replacement, scroll, removed, insert: () => insert() };
+      };
+
+      it.each([true, false])(
+        'focuses a target that returns after the mount focus pass, unless the user moved on (moved: %s)',
+        async moved => {
+          const { router, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1 id="title">One</h1><h2 id="part">Old</h2>'),
+          ]);
+          const { replacement, scroll, removed, insert } = removeOnFocus();
+
+          const done = router.navigate('/one#part');
+          await removed;
+          await vi.waitFor(() =>
+            expect(document.activeElement?.id).toBe('title')
+          );
+          const button = moved ? addFocused('button') : null;
+          insert();
+          await done;
+          await settle();
+
+          expect(scroll).toHaveBeenCalledTimes(1);
+          expect(document.activeElement).toBe(button ?? replacement);
+          cleanup();
+        }
+      );
+
+      it.each([true, false])(
+        'scrolls to a replacement once, and not after a key press (key: %s)',
+        async key => {
+          const { router, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1>One</h1><h2 id="part">Old</h2>'),
+          ]);
+          const { replacement, scroll, removed, insert } = removeOnFocus();
+
+          const done = router.navigate('/one#part');
+          await removed;
+          insert();
+          await vi.waitFor(() =>
+            expect(document.activeElement).toBe(replacement)
+          );
+          if (key)
+            document.body.dispatchEvent(
+              new KeyboardEvent('keydown', { bubbles: true })
+            );
+          await done;
+          await new Promise(resolve => setTimeout(resolve, 400));
+
+          expect(scroll).toHaveBeenCalledTimes(key ? 0 : 1);
+          cleanup();
+        }
+      );
+
+      it.each(['when it settles', 'on dispose', 'when it is denied'])(
+        'removes its listeners %s',
+        async when => {
+          const { router, cleanup } = await startAt('/start', [
+            page('start', ''),
+            page('one', '<h1>One</h1><h2 id="part">Part</h2>'),
+            page('denied', '', {
+              config: async () => ({ guards: [() => false] }),
+            }),
+          ]);
+          const link = addFocused('a');
+          const live = new Set<unknown>();
+          for (const node of [window, link]) {
+            const { addEventListener, removeEventListener } = node;
+            vi.spyOn(node, 'addEventListener').mockImplementation(
+              (...args: unknown[]) => {
+                live.add(args[1]);
+                Reflect.apply(addEventListener, node, args);
+              }
+            );
+            vi.spyOn(node, 'removeEventListener').mockImplementation(
+              (...args: unknown[]) => {
+                live.delete(args[1]);
+                Reflect.apply(removeEventListener, node, args);
+              }
+            );
+          }
+
+          await router.navigate(
+            when === 'when it is denied' ? '/denied' : '/one#part'
+          );
+          if (when === 'on dispose') {
+            expect(live.size).toBeGreaterThan(0);
+            router.dispose();
+          } else if (when === 'when it settles') {
+            await settle();
+          }
+
+          expect(live.size).toBe(0);
+          cleanup();
+        }
+      );
+
+      it('leaves focus on an element that is tabbable without a tabindex', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1>'),
+        ]);
+        const summary = document.createElement('summary');
+        Object.defineProperty(summary, 'tabIndex', { value: 0 });
+        document.body.appendChild(summary);
+        summary.focus();
+        expect(document.activeElement).toBe(summary);
+
+        await router.navigate('/one');
+        await settle();
+
+        expect(document.activeElement).toBe(summary);
+        cleanup();
+      });
+
+      it('scrolls to and focuses a target replaced by its own focus handler', async () => {
+        const { router, cleanup } = await startAt('/start', [
+          page('start', ''),
+          page('one', '<h1>One</h1><h2 id="part">Old</h2>'),
+        ]);
+        const replacement = document.createElement('h2');
+        replacement.id = 'part';
+        document.addEventListener(
+          'focusin',
+          event => (event.target as Element).replaceWith(replacement),
+          { once: true }
+        );
+        const scroll = vi.spyOn(replacement, 'scrollIntoView');
+
+        await router.navigate('/one#part');
+        await settle();
+
+        expect(scroll).toHaveBeenCalled();
+        expect(document.activeElement).toBe(replacement);
+        cleanup();
+      });
+
+      it('manages focus after a hot update on a URL with a fragment', async () => {
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+        await router.navigate('/about#section');
+        await settle();
+        const manage = vi.spyOn(scrollFocusManager, 'manageFocus');
+
+        await router.navigate('/about#section', {
+          replace: true,
+          source: 'hmr',
+        });
+        await settle();
+
+        expect(manage).toHaveBeenCalled();
+        manage.mockRestore();
+        cleanup();
+      });
+
+      it('does not take focus for a superseded navigation', async () => {
+        const { router, container, cleanup } = createTestRouter(simpleRoutes);
+        const link = addFocused('a');
+
+        const stale = router.navigate('/about#late');
+        await vi.waitFor(() =>
+          expect(container.querySelector('#about-page')).toBeTruthy()
+        );
+        await router.navigate('/contact');
+        const late = document.createElement('section');
+        late.id = 'late';
+        document.body.appendChild(late);
+        await stale;
+        await settle();
+
+        expect(document.activeElement).toBe(link);
+        cleanup();
+      });
+
+      it.each([
+        [true, 'instant'],
+        [false, 'smooth'],
+      ])('with reduced motion %s scrolls with %s', async (reduce, behavior) => {
+        vi.spyOn(window, 'matchMedia').mockImplementation(
+          query =>
+            ({
+              matches: reduce && query === '(prefers-reduced-motion: reduce)',
+            }) as MediaQueryList
+        );
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+        const { router, cleanup } = createTestRouter(simpleRoutes);
+
+        await router.navigate('/about#section');
+
+        expect(scroll).toHaveBeenCalledWith({ behavior, block: 'start' });
+        vi.restoreAllMocks();
+        cleanup();
+      });
+    });
+
     it('should handle a11y focus management when enabled', async () => {
       const { router, cleanup } = createTestRouter(simpleRoutes, {
         a11y: true,
@@ -410,10 +1364,14 @@ describe('Router UX', () => {
         a11y: false,
       });
 
+      await waitForNavigation(router);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      (document.activeElement as HTMLElement | null)?.blur();
       const initialActiveElement = document.activeElement;
 
       await router.navigate('/about');
       await waitForNavigation(router);
+      await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(getState(router).path).toBe('/about');
 

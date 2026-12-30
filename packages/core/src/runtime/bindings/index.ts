@@ -43,4 +43,9 @@ export { applyComponent } from './applyComponent';
 
 export { applyIf, applyFor, applySwitch } from './applyStructural';
 
-export { applyDefer } from './applyDefer';
+export {
+  applyDefer,
+  applyServerPlaceholder,
+  hasServerPlaceholder,
+  wrapLiveSlots,
+} from './applyDefer';

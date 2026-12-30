@@ -9,6 +9,7 @@ import type { Component } from '@pithyjs/core';
 import {
   STATE_VAR_NAME,
   HYDRATED_FLAG,
+  HYDRATION_PENDING_FLAG,
   SSR_VERSION,
   type HydrateOptions,
   type SerializedState,
@@ -23,7 +24,8 @@ const STALE_THRESHOLD_MS = 60 * 60 * 1000;
  *
  * Uses a replay approach: re-runs the App component and replaces the SSR
  * content with the hydrated component tree, attaching event listeners and
- * signal reactivity.
+ * signal reactivity. With `outletSelector`, an empty router outlet keeps its
+ * exported content until the router mounts the route.
  *
  * @param App - The root component to hydrate with
  * @param options - Hydration options including target element
@@ -42,19 +44,20 @@ const STALE_THRESHOLD_MS = 60 * 60 * 1000;
  * ```
  */
 export function hydrate(App: Component, options: HydrateOptions): void {
-  const { target, onHydrated, onError } = options;
+  const { target, onHydrated, onError, outletSelector } = options;
 
   // Resolve state: explicit > window > empty
   const state: SerializedState | undefined = options.state ?? readState();
 
   // ── Guard: already hydrated ──────────────────────────────────────────
-  if (Reflect.get(window, HYDRATED_FLAG) === true) {
+  if (hasStarted()) {
     console.warn('[PithyJS SSR] App already hydrated — skipping.');
     return;
   }
 
   // ── Warnings ─────────────────────────────────────────────────────────
-  if (state) {
+  // Dev only: a static export's state is always older than its visitors.
+  if (import.meta.env?.DEV && state) {
     // Version mismatch
     if (state.version !== SSR_VERSION) {
       console.warn(
@@ -80,6 +83,25 @@ export function hydrate(App: Component, options: HydrateOptions): void {
   // ── Save SSR content for rollback on error ───────────────────────────
   const ssrSnapshot = target.innerHTML;
 
+  // The router fills the outlet only once the route's code has loaded, so the
+  // exported content stays in it until then instead of going blank. An outlet
+  // the app has already filled is live and stays as it is.
+  let keptExported = false;
+  let shell: ReturnType<Component> | undefined;
+  const mount = (app: ReturnType<Component>): void => {
+    shell = app;
+    const outlet = () =>
+      outletSelector ? target.querySelector(outletSelector) : null;
+    const kept = Array.from(outlet()?.childNodes ?? []);
+    destroyAbandoned();
+    target.replaceChildren(app.el);
+    const next = outlet();
+    if (next && next.childElementCount === 0 && !next.textContent?.trim()) {
+      next.replaceChildren(...kept);
+      keptExported = kept.length > 0;
+    }
+  };
+
   // ── Set hydrating flag ───────────────────────────────────────────────
   (globalThis as Record<string, unknown>).__PITHY_HYDRATING__ = true;
 
@@ -90,8 +112,7 @@ export function hydrate(App: Component, options: HydrateOptions): void {
     const componentResult = App();
 
     // 2. Clear existing SSR content and mount hydrated tree
-    target.innerHTML = '';
-    target.appendChild(componentResult.el);
+    mount(componentResult);
 
     hydrationSucceeded = true;
   } catch (err: unknown) {
@@ -118,8 +139,7 @@ export function hydrate(App: Component, options: HydrateOptions): void {
       // Attempt full client remount as recovery
       try {
         const fallbackResult = App();
-        target.innerHTML = '';
-        target.appendChild(fallbackResult.el);
+        mount(fallbackResult);
 
         hydrationSucceeded = true;
       } catch {
@@ -138,16 +158,81 @@ export function hydrate(App: Component, options: HydrateOptions): void {
   }
 
   // ── Post-hydration work ────────────────────────────────────────────
-  // Isolated from the hydration try/catch so a throwing onHydrated or
-  // dispatchEvent won't trigger SSR rollback. At this point the DOM is
-  // already live and interactive.
-  if (hydrationSucceeded) {
+  // Outside the hydration try/catch, so a throwing onHydrated or listener
+  // does not roll the live DOM back.
+  if (!hydrationSucceeded) return;
+
+  const signalHydrated = (): void => {
     Reflect.set(window, HYDRATED_FLAG, true);
     window.dispatchEvent(new CustomEvent('pithy:hydrated'));
-    if (onHydrated) {
-      onHydrated();
-    }
+  };
+  const reportFailure = (err: unknown): void =>
+    console.error('[PithyJS SSR] onHydrated failed:', err);
+
+  if (!keptExported) {
+    signalHydrated();
+    const result = onHydrated?.();
+    if (isThenable(result)) result.then(undefined, reportFailure);
+    return;
   }
+
+  // The exported content has no listeners, so a click on it would be lost.
+  // A callback that fails leaves it so: nothing is signalled, and the app may
+  // be started again.
+  const release = (): void => {
+    Reflect.deleteProperty(window, HYDRATION_PENDING_FLAG);
+  };
+  const abandon = (): void => {
+    release();
+    abandoned = shell;
+  };
+  Reflect.set(window, HYDRATION_PENDING_FLAG, true);
+  let result: unknown;
+  try {
+    result = onHydrated?.();
+  } catch (err) {
+    abandon();
+    throw err;
+  }
+  if (!isThenable(result)) {
+    release();
+    signalHydrated();
+    return;
+  }
+  result.then(
+    live => {
+      if (live === false) return abandon();
+      release();
+      signalHydrated();
+    },
+    err => {
+      abandon();
+      reportFailure(err);
+    }
+  );
+}
+
+/** An app whose page never went live. It stays until another replaces it. */
+let abandoned: ReturnType<Component> | undefined;
+
+function destroyAbandoned(): void {
+  const app = abandoned;
+  abandoned = undefined;
+  try {
+    app?.destroy?.();
+  } catch (err) {
+    console.error('[PithyJS SSR] Destroying the previous app failed:', err);
+  }
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as PromiseLike<unknown> | null)?.then === 'function';
+}
+
+/** The app is hydrated, or is mounted and waiting for its route. */
+/** @codexApi {"parent":"pithy.ssr.client","name":"hasStarted","stability":"internal","signature":"() => boolean"} */
+export function hasStarted(): boolean {
+  return isHydrated() || Reflect.get(window, HYDRATION_PENDING_FLAG) === true;
 }
 
 /**

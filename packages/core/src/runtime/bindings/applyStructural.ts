@@ -7,11 +7,15 @@ import { compileTrackBy } from '../../compile/forLoops/loopHelpers';
 import { anchorDisposer, blockDisposer } from '../../compile/disposeOrder';
 import { withBranchBoundary } from '../../compile/binds/bindErrorBoundary';
 import { withinRender } from '../../compile/ssrCrashes';
-import { switchEvalMessage } from '../../compile/evalDiagnostics';
+import {
+  duplicateKeyMessage,
+  switchEvalMessage,
+} from '../../compile/evalDiagnostics';
 import {
   createLoopContext,
   createLoopSignals,
 } from '../../compile/forLoops/loopSignals';
+import { nodeExpando } from '../../compile/nodeExpando';
 import type { IfDesc, ForDesc, SwitchDesc, BindingContext } from './types';
 
 // ─── Structural directive handlers ────────────────────────────────────────────
@@ -22,6 +26,11 @@ function flashBranch(nodes: Node[]): void {
       if (node.nodeType === Node.ELEMENT_NODE) flashUpdate(node as Element);
   });
 }
+
+const branchTarget = (at: Node, index: number): Node => {
+  const x = nodeExpando(at);
+  return x.__pithyBranchTargets?.[index] ?? x.__pithyDeferInner ?? at;
+};
 
 export function applyIf(
   d: IfDesc,
@@ -65,27 +74,24 @@ export function applyIf(
         break;
       }
     }
+    // Not caught: an error that escapes the branch must fail the render or reach
+    // a boundary around the component, or the page ships without it (BUG-241).
     if (matchIndex >= 0)
       withinRender(() => {
-        try {
-          const { factory } = d.branches[matchIndex];
-          const result = withBranchBoundary(anchor, () => factory(ctx));
-          if (result?.el) {
-            const nodes =
-              result.el instanceof DocumentFragment
-                ? Array.from(result.el.childNodes)
-                : [result.el];
-            const parent = anchor.parentNode;
-            if (parent) {
-              const insertRef = anchor.nextSibling;
-              for (const node of nodes) parent.insertBefore(node, insertRef);
-            }
-            if (typeof result.destroy === 'function')
-              disposers.push(anchorDisposer(result.destroy, anchor));
+        const { factory } = d.branches[matchIndex];
+        const result = withBranchBoundary(anchor, () => factory(ctx));
+        if (result?.el) {
+          const nodes =
+            result.el instanceof DocumentFragment
+              ? Array.from(result.el.childNodes)
+              : [result.el];
+          const parent = anchor.parentNode;
+          if (parent) {
+            const insertRef = anchor.nextSibling;
+            for (const node of nodes) parent.insertBefore(node, insertRef);
           }
-        } catch (err) {
-          if (import.meta.env?.DEV)
-            console.error(`[AOT @if] Factory error:`, err);
+          if (typeof result.destroy === 'function')
+            disposers.push(anchorDisposer(result.destroy, anchor));
         }
       });
     return;
@@ -120,18 +126,19 @@ export function applyIf(
       withinRender(() => {
         try {
           const { factory } = d.branches[matchIndex];
+          const at = branchTarget(anchor, matchIndex);
           const result = createRoot(disposeRoot => {
             currentDisposers.push(disposeRoot);
-            return withBranchBoundary(anchor, () => factory(ctx));
+            return withBranchBoundary(at, () => factory(ctx));
           });
           if (result?.el) {
             const nodes =
               result.el instanceof DocumentFragment
                 ? Array.from(result.el.childNodes)
                 : [result.el];
-            const parent = anchor.parentNode;
+            const parent = at.parentNode;
             if (parent) {
-              const insertRef = anchor.nextSibling;
+              const insertRef = at.nextSibling;
               for (const node of nodes) parent.insertBefore(node, insertRef);
             }
             currentNodes = nodes;
@@ -162,39 +169,47 @@ export function applyFor(
   const anchor = commentMap.get(`for:${d.pid}`);
   if (!anchor) return;
 
+  const collFn = compileExpression<unknown[]>(d.expr, ctx, []);
+  const trackByFn = compileTrackBy(d.trackBy, d.item, d.index, ctx);
+
   if (isSSRMode()) {
-    const collFn = compileExpression<unknown[]>(d.expr, ctx, []);
-    const collection = collFn() ?? [];
     const parent = anchor.parentNode;
     if (!parent) return;
 
+    let items: unknown[];
+    let rows: number[];
+    try {
+      const collection = asArray(collFn());
+      rows = rowsByKey(collection, trackByFn, d.tag);
+      // As the client does, and a read that throws must not escape the guard.
+      items = Array.from(
+        { length: collection.length },
+        (_, i) => collection[i]
+      );
+    } catch (err) {
+      // In production too: an export would otherwise lose the list silently.
+      console.error('[AOT @for] update failed:', err);
+      return;
+    }
+
     const insertBefore: Node | null = anchor.nextSibling;
+    // A row's error is not caught, as for an @if branch (BUG-241).
     withinRender(() =>
       withBranchBoundary(anchor, () => {
-        for (let i = 0; i < collection.length; i++) {
-          const itemCtx = buildItemContext(
-            ctx,
-            d,
-            collection[i],
-            i,
-            collection.length
+        for (const i of rows) {
+          const result = d.factory(
+            buildItemContext(ctx, d, items[i], i, items.length)
           );
-          try {
-            const result = d.factory(itemCtx);
-            if (result?.el) {
-              const nodes =
-                result.el instanceof DocumentFragment
-                  ? Array.from(result.el.childNodes)
-                  : [result.el];
-              for (const node of nodes) parent.insertBefore(node, insertBefore);
-              if (typeof result.destroy === 'function')
-                disposers.push(
-                  anchorDisposer(result.destroy, nodes[0] ?? anchor)
-                );
-            }
-          } catch (err) {
-            if (import.meta.env?.DEV)
-              console.error(`[AOT @for] Factory error at index ${i}:`, err);
+          if (result?.el) {
+            const nodes =
+              result.el instanceof DocumentFragment
+                ? Array.from(result.el.childNodes)
+                : [result.el];
+            for (const node of nodes) parent.insertBefore(node, insertBefore);
+            if (typeof result.destroy === 'function')
+              disposers.push(
+                anchorDisposer(result.destroy, nodes[0] ?? anchor)
+              );
           }
         }
       })
@@ -202,10 +217,9 @@ export function applyFor(
     return;
   }
 
-  const collFn = compileExpression<unknown[]>(d.expr, ctx, []);
   const loopManager = createLoopManager({
     anchor,
-    trackByFn: compileTrackBy(d.trackBy, d.item, d.index, ctx),
+    trackByFn,
     parentCtx: ctx,
     itemVar: d.item,
     indexVar: d.index,
@@ -220,10 +234,7 @@ export function applyFor(
 
   const stopEffect = effect(() => {
     try {
-      const collection = collFn();
-      if (!Array.isArray(collection) && import.meta.env?.DEV)
-        console.warn('[AOT @for] collection is not an array:', collection);
-      loopManager.update(Array.isArray(collection) ? collection : []);
+      loopManager.update(asArray(collFn()));
     } catch (err) {
       if (import.meta.env?.DEV) console.error('[AOT @for] update failed:', err);
       loopManager.update([]);
@@ -233,6 +244,32 @@ export function applyFor(
   disposers.push(
     blockDisposer(stopEffect, () => loopManager.destroyAll(), anchor)
   );
+}
+
+function asArray(collection: unknown): unknown[] {
+  if (Array.isArray(collection)) return collection;
+  if (import.meta.env?.DEV)
+    console.warn('[AOT @for] collection is not an array:', collection);
+  return [];
+}
+
+/**
+ * The indexes to render, one per key. As in the loop manager, the last item
+ * with a key wins and places the row, and a hole in the array has no key.
+ */
+function rowsByKey(
+  collection: unknown[],
+  trackByFn: (item: unknown, idx: number) => string,
+  tag: string | undefined
+): number[] {
+  const keys = collection.map(trackByFn);
+  const rows = new Map<string, number>();
+  for (let i = 0; i < keys.length; i++) {
+    if (rows.delete(keys[i]) && import.meta.env?.DEV)
+      console.warn(duplicateKeyMessage(keys[i], tag), { collection });
+    rows.set(keys[i], i);
+  }
+  return [...rows.values()];
 }
 
 function buildItemContext(
@@ -298,27 +335,23 @@ export function applySwitch(
       }
     }
     if (matchIndex === -1) matchIndex = defaultIndex;
+    // Not caught, as for an @if branch (BUG-241).
     if (matchIndex >= 0)
       withinRender(() => {
-        try {
-          const { factory } = d.cases[matchIndex];
-          const result = withBranchBoundary(
-            containerEl,
-            () => factory(ctx),
-            true
-          );
-          if (result?.el) {
-            const nodes =
-              result.el instanceof DocumentFragment
-                ? Array.from(result.el.childNodes)
-                : [result.el];
-            for (const node of nodes) containerEl.appendChild(node);
-            if (typeof result.destroy === 'function')
-              disposers.push(anchorDisposer(result.destroy, containerEl));
-          }
-        } catch (err) {
-          if (import.meta.env?.DEV)
-            console.error(`[AOT @switch] Factory error:`, err);
+        const { factory } = d.cases[matchIndex];
+        const result = withBranchBoundary(
+          containerEl,
+          () => factory(ctx),
+          true
+        );
+        if (result?.el) {
+          const nodes =
+            result.el instanceof DocumentFragment
+              ? Array.from(result.el.childNodes)
+              : [result.el];
+          for (const node of nodes) containerEl.appendChild(node);
+          if (typeof result.destroy === 'function')
+            disposers.push(anchorDisposer(result.destroy, containerEl));
         }
       });
     return;
@@ -358,16 +391,17 @@ export function applySwitch(
       withinRender(() => {
         try {
           const { factory } = d.cases[matchIndex];
+          const into = branchTarget(containerEl, matchIndex);
           const result = createRoot(disposeRoot => {
             currentDisposers.push(disposeRoot);
-            return withBranchBoundary(containerEl, () => factory(ctx), true);
+            return withBranchBoundary(into, () => factory(ctx), true);
           });
           if (result?.el) {
             const nodes =
               result.el instanceof DocumentFragment
                 ? Array.from(result.el.childNodes)
                 : [result.el];
-            for (const node of nodes) containerEl.appendChild(node);
+            for (const node of nodes) into.appendChild(node);
             currentNodes = nodes;
             if (import.meta.env?.DEV) flashBranch(nodes);
             if (typeof result.destroy === 'function')

@@ -519,6 +519,7 @@ dispose() {
 5. **Keep Layouts Minimal** - Only common UI in layouts, specifics in pages
 6. **Test Error States** - Ensure components handle missing loader data
 7. **Avoid Side Effects in Factories** - Component factories should be pure
+8. **Do Not Look Up Reused Elements by Id While Building** - The outgoing page has no ids while the next one is built, so that the new page can use the same ones. They are put back after the swap. A factory that returns the elements it built before must keep references to them, not call `cached.querySelector('#name')`
 
 ## Integration Points
 

@@ -345,13 +345,20 @@ clearModuleCache();
 
 ### SSR Considerations
 
-Lazy loading is designed with SSR compatibility in mind:
+A template compiled ahead of time never starts a load on the server. It renders the pending state:
 
-1. **Data attributes** - `data-defer-id` and `data-defer-state` enable hydration matching
-2. **Placeholder extraction** - Placeholders can be pre-rendered server-side
-3. **State tracking** - `pending` → `loading` → `loaded` | `error`
+| Trigger | Server output |
+| --- | --- |
+| `@defer="visible"` | the placeholder |
+| `@defer="when"` | nothing; the client shows the placeholder when it starts loading |
 
-The SSR implementation is planned for a future release.
+A component `@placeholder` renders like any other component: if it crashes, the nearest `@error` boundary handles it, or the render fails. So does an error in the expression itself, such as `@placeholder="user.Skeleton"` when `user` is null; an expression with no component renders nothing. With `when` it does not run. A template compiled at runtime can still start a load on the server, with `@defer="when"`, a true condition and high priority.
+
+A slot written as an `@if`, `@for` or `@switch` keeps updating while the component loads, and `@placeholder` shows while that slot is empty. Put `slot` on the branch, loop or case itself, or on an element around it; one nested in another branch or loop is taken as it first renders.
+
+In a table, the server puts a text or component placeholder in the row and cell it needs, so the parsed page keeps it there. A `<p @fallback>` cannot hold a placeholder with a block element such as `<section>`: parsing ends the paragraph there, and the placeholder shows outside the hidden fallback. Use a `<div @fallback>`; dev warns.
+
+The error slot is hidden in both. `data-defer-id` and `data-defer-state` are written as on the client. A static page without `--hydrate` keeps the placeholder, because nothing loads the component.
 
 ## Async State (`createResource` / `createAction`)
 
@@ -662,6 +669,7 @@ Returns `{ el, destroy }` matching the `compileTemplate()` contract. `destroy()`
 
    - **Structural (shape-changing):** `switch` → `if` → `for`
    - **Non-structural:** `ref` → `error` → `proj` → `comp` → `bind` → `interp` → `event` → `class` → `classes` → `style` → `bound` → custom directives → `defer`
+   - **On the server**, a component `@placeholder` renders after what its `@defer` holds, and what an `@error` fallback holds, `@if`, `@for`, `@switch` and `<slot>` included, renders after the content of its boundary, so it sees the error.
    - **Custom directives** (`registerDirectiveBinder`, e.g. the router's `@routerLink`) have no descriptor — codegen only emits their `data-*` marker — so they run on every fragment, including one with no descriptors.
 
 5. **Cleanup** — All effects, listeners, and DOM insertions register disposers. The returned `destroy()` runs them all.

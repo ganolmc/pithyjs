@@ -58,6 +58,15 @@
       "enum": ["sm", "md", "lg"],
       "default": "md",
       "description": "Control size — drives font-size and padding."
+    },
+    {
+      "name": "loading",
+      "label": "Loading",
+      "editor": { "tab": "settings" },
+      "type": "boolean | () => boolean",
+      "reactive": true,
+      "default": false,
+      "description": "Whether what the selected option stands for is still loading — runs a bar along that option and sets aria-busy on it. The control stays usable. Static or a signal accessor. Passing it, even as false, makes an sm control slightly taller, so the bar clears the label."
     }
   ],
 
@@ -71,13 +80,13 @@
   "slots": [],
 
   "tokens": {
-    "color": "--color-surface-variant (track), --color-surface (selected), --color-text, --color-text-muted",
+    "color": "--color-surface-variant (track), --color-surface (selected), --color-text, --color-text-muted, --color-primary (loading bar)",
     "spacing": "--space-xs/sm/md/lg (size-driven padding)",
     "radius": "--radius-sm",
     "shadow": "--shadow-xs (selected lift)",
-    "border": "--border-width-thin (track inset)",
+    "border": "--border-width-thin (track inset), --border-width-medium (loading bar, at most half of --space-xs)",
     "size": "--font-size-{xs|sm|body} (size-driven font-size)",
-    "motion": "--motion-transition-background, --motion-transition-color, --motion-duration-normal, --motion-easing-standard"
+    "motion": "--motion-transition-background, --motion-transition-color, --motion-duration-normal, --motion-duration-deliberate (loading bar), --motion-easing-standard"
   },
 
   "spacing": {
@@ -88,14 +97,17 @@
     "ariaLabel is required — DEV warning when missing",
     "items length should be ≥ 2 — DEV warning otherwise (single-option radiogroup is a button)",
     "value must match one of items[].value to render with a checked option — otherwise the first option becomes tabbable but no option is checked",
-    "Keyboard: Left/Up = prev (wrap), Right/Down = next (wrap), Home = first, End = last — focus + activate per radiogroup spec"
+    "Keyboard: Left/Up = prev (wrap), Right/Down = next (wrap), Home = first, End = last — focus + activate per radiogroup spec",
+    "loading does not block selection — another option can be picked while one loads"
   ],
 
   "a11y": [
     "Container role='radiogroup' with required aria-label",
     "Each option role='radio' with aria-checked reflecting active state",
     "Roving tabindex: only the active option is in the Tab sequence (tabindex=0)",
-    "Forced-colors: selected option uses Highlight + HighlightText system colors with forced-color-adjust:none"
+    "Forced-colors: selected option uses Highlight + HighlightText system colors with forced-color-adjust:none",
+    "loading sets aria-busy on the selected option, not the group, so the other options stay reachable; it adds no live announcement of its own — say what is loading in a live region",
+    "Reduced motion: the loading bar rests along the whole edge instead of running"
   ],
 
   "ai": {
@@ -115,7 +127,8 @@
     "patterns": [
       "Filter scope: <SegmentedControl items=\"options\" value=\"current\" onChange=\"set\" ariaLabel=\"'Filter scope'\" />",
       "Sort order: <SegmentedControl items=\"sortOptions\" value=\"sort\" onChange=\"setSort\" ariaLabel=\"'Sort order'\" />",
-      "View density: <SegmentedControl items=\"densities\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'View density'\" size=\"'sm'\" />"
+      "View density: <SegmentedControl items=\"densities\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'View density'\" size=\"'sm'\" />",
+      "Time range whose data loads on change: <SegmentedControl items=\"ranges\" value=\"range\" onChange=\"setRange\" ariaLabel=\"'Time range'\" loading=\"isLoading\" />"
     ]
   },
 
@@ -143,6 +156,12 @@
       "title": "Compact density toggle",
       "pithy": "<SegmentedControl items=\"densityOptions\" value=\"density\" onChange=\"setDensity\" ariaLabel=\"'Density'\" size=\"'sm'\" />",
       "assertions": ["data-size='sm'"]
+    },
+    {
+      "id": "loading",
+      "title": "Loading the selected option",
+      "pithy": "<SegmentedControl items=\"ranges\" value=\"range\" onChange=\"setRange\" ariaLabel=\"'Time range'\" loading=\"isLoading\" />",
+      "assertions": ["aria-busy='true' on the checked role='radio' only"]
     }
   ]
 }
