@@ -1,5 +1,18 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.37
+
+### Patch Changes
+
+- 8c17cab: Fixes a page that never started in 0.2.0-beta.36. There, the client `bootstrap()` returned a promise that waited for the live page, so an entry file with `await bootstrap()` at the top level could wait forever in a production build: the page's own chunk imports the entry file and waits for it. The exported page looked right, but nothing on it worked. `await bootstrap()` no longer waits for the page.
+
+  To know when the page is live, use the `pithy:hydrated` event or `__PITHY_HYDRATED__`. Both still wait until the router has shown the live page, now also when the server left the outlet empty.
+
+  If you call `hydrate()` yourself, it waits for a promise returned by `onHydrated` only when you pass `outletSelector`.
+
+- Updated dependencies [8c17cab]
+  - @pithyjs/router@0.2.0-beta.34
+
 ## 0.2.0-beta.36
 
 ### Patch Changes

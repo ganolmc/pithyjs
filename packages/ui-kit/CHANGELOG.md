@@ -1,5 +1,14 @@
 # @pithyjs/ui-kit
 
+## 1.0.0-beta.50
+
+### Patch Changes
+
+- 8c17cab: `Image` sets `loading` before `src`. Before, an image on a routed page was downloaded as soon as the page opened, although it was marked lazy: the router copies the page, and the copy started its download before it was lazy.
+- Updated dependencies [8c17cab]
+  - @pithyjs/router@0.2.0-beta.34
+  - @pithyjs/vite-plugin@0.2.0-beta.37
+
 ## 1.0.0-beta.49
 
 ### Patch Changes

@@ -178,6 +178,23 @@ describe('<Image> Content Component', () => {
       expect(img.loading).toBe('lazy');
     });
 
+    // cloneNode() copies attributes in order, and a `src` that comes before
+    // `loading` starts the clone's download at once.
+    it('sets src after the attributes that decide how it loads', () => {
+      const { container } = renderImage({
+        fetchPriority: 'low',
+        sizes: '100vw',
+        srcset: '/test.jpg 1x',
+      });
+      const names = getImg(container).getAttributeNames();
+      const src = names.indexOf('src');
+      for (const name of ['loading', 'fetchpriority', 'sizes', 'srcset']) {
+        expect(names, name).toContain(name);
+        expect(names.indexOf(name), name).toBeLessThan(src);
+      }
+      expect(names.indexOf('loading')).toBeLessThan(names.indexOf('srcset'));
+    });
+
     it("sets loading='eager' when specified", () => {
       const { container } = renderImage({ loading: 'eager' });
       const img = getImg(container);

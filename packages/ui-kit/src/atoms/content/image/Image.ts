@@ -315,7 +315,8 @@ export function Image(props: ImageProps): {
   ): { root: HTMLElement; img: HTMLImageElement } => {
     const newImg = document.createElement('img');
     newImg.classList.add('ui-image-img');
-    newImg.src = src;
+    // Before `src`: a clone gets its attributes in this order, and would start
+    // the download before it is lazy.
     newImg.loading = loading;
     newImg.decoding = decoding;
 
@@ -334,6 +335,7 @@ export function Image(props: ImageProps): {
       const trimmedSrcset = srcset.trim();
       if (trimmedSrcset.length > 0) newImg.srcset = trimmedSrcset;
     }
+    newImg.src = src;
 
     const pictureSources = usePicture ? sources : [];
     if (pictureSources.length === 0) return { root: newImg, img: newImg };

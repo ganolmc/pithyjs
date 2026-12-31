@@ -16,7 +16,9 @@ describe('bootstrap() over an exported page', () => {
   const destroyed = vi.fn();
   const listeners: Array<() => void> = [];
   const App = () => {
-    const { el } = html('<div><main data-router-outlet></main></div>');
+    const { el } = html(
+      '<div><a data-router-link href="/second">Next</a><main data-router-outlet></main></div>'
+    );
     const listener = () => key();
     document.addEventListener('keydown', listener);
     listeners.push(listener);
@@ -85,8 +87,25 @@ describe('bootstrap() over an exported page', () => {
       config: {},
     } as unknown as Parameters<typeof bootstrap>[0]);
   const router = () => getGlobalRouter()!;
+  /** Starts the app and waits for the first navigation to end. */
+  const open = async () => {
+    await start();
+    await router().ready();
+  };
   const click = () =>
     document.querySelector<HTMLElement>('main button')!.click();
+  /** The shell's own link must move the router that is on screen. */
+  const followShellLink = async () => {
+    const link = document.querySelector<HTMLElement>('#app a')!;
+    link.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('main button')?.id).toBe('second')
+    );
+    expect(router().path()()).toBe('/second');
+    expect(window.location.pathname).toBe('/second');
+    // Without its own binding, the document-wide interceptor still navigates.
+    expect(link.getAttribute('aria-current')).toBe('page');
+  };
 
   beforeEach(() => {
     release = [];
@@ -125,21 +144,63 @@ describe('bootstrap() over an exported page', () => {
     vi.restoreAllMocks();
   });
 
-  it('resolves only once the page works', async () => {
-    const done = vi.fn();
-    const booted = start().then(done);
+  // An app starts with a top-level `await bootstrap()`, and a page's chunk may
+  // import the entry. Waiting for the page there would wait for ever.
+  it('resolves without waiting for the page', async () => {
+    await start();
     await vi.waitFor(() => expect(release).toHaveLength(1));
-    expect(done).not.toHaveBeenCalled();
+    expect(isHydrated()).toBe(false);
+    expect(hydrated).not.toHaveBeenCalled();
+  });
+
+  describe('when the server left the outlet empty', () => {
+    beforeEach(() => {
+      document.querySelector('main')!.replaceChildren();
+    });
+
+    it('is hydrated only once the page works', async () => {
+      hydrated.mockImplementationOnce(click);
+      await start();
+      await vi.waitFor(() => expect(release).toHaveLength(1));
+      expect(isHydrated()).toBe(false);
+      expect(hydrated).not.toHaveBeenCalled();
+
+      release[0]!();
+      await router().ready();
+      expect(isHydrated()).toBe(true);
+      expect(hydrated).toHaveBeenCalledTimes(1);
+      expect(clicked).toHaveBeenCalledTimes(1);
+    });
+
+    it('may be tried again after a guard denies the first page', async () => {
+      window.history.replaceState(null, '', '/denied');
+      await open();
+      expect(hydrated).not.toHaveBeenCalled();
+      expect(hasStarted()).toBe(false);
+
+      allowed = true;
+      await open();
+      expect(hydrated).toHaveBeenCalledTimes(1);
+      click();
+      expect(clicked).toHaveBeenCalledWith('denied');
+      await followShellLink();
+    });
+  });
+
+  it('is hydrated only once the page works', async () => {
+    const opened = open();
+    await vi.waitFor(() => expect(release).toHaveLength(1));
+    expect(isHydrated()).toBe(false);
 
     release[0]!();
-    await booted;
+    await opened;
     expect(isHydrated()).toBe(true);
     click();
     expect(clicked).toHaveBeenCalledWith('first');
   });
 
   it('opens the first page after a denied navigation replaced it', async () => {
-    const booted = start();
+    const booted = open();
     await vi.waitFor(() => expect(release).toHaveLength(1));
     expect(await router().navigate('/denied')).toBe(false);
     release[0]!();
@@ -155,7 +216,7 @@ describe('bootstrap() over an exported page', () => {
   });
 
   it('lets another bootstrap start after the router is disposed early', async () => {
-    const booted = start();
+    const booted = open();
     await vi.waitFor(() => expect(release).toHaveLength(1));
     router().dispose();
     await booted;
@@ -163,7 +224,7 @@ describe('bootstrap() over an exported page', () => {
     expect(hydrated).not.toHaveBeenCalled();
     expect(hasStarted()).toBe(false);
 
-    const again = start();
+    const again = open();
     await vi.waitFor(() => expect(release).toHaveLength(2));
     release[1]!();
     await again;
@@ -178,7 +239,7 @@ describe('bootstrap() over an exported page', () => {
 
   it('is not claimed when the first page never gets to show', async () => {
     window.history.replaceState(null, '', '/leaves');
-    await start();
+    await open();
     expect(document.querySelector('main')?.textContent).toBe('Exported');
     expect(hydrated).not.toHaveBeenCalled();
     expect(hasStarted()).toBe(false);
@@ -186,7 +247,7 @@ describe('bootstrap() over an exported page', () => {
     // The router still runs, so a restart must replace it, not add a second.
     const abandoned = vi.spyOn(router(), 'dispose');
     window.history.replaceState(null, '', '/first');
-    const again = start();
+    const again = open();
     await vi.waitFor(() => expect(release).toHaveLength(1));
     release[0]!();
     await again;
@@ -196,7 +257,7 @@ describe('bootstrap() over an exported page', () => {
 
   it('still opens the next page after the first never got to show', async () => {
     window.history.replaceState(null, '', '/leaves');
-    await start();
+    await open();
     expect(await router().navigate('/second')).toBe(true);
     click();
     expect(clicked).toHaveBeenCalledWith('second');
@@ -206,16 +267,17 @@ describe('bootstrap() over an exported page', () => {
     'is not claimed when a guard denies the first page, and may be tried again: %s',
     async path => {
       window.history.replaceState(null, '', path);
-      await start();
+      await open();
       expect(document.querySelector('main')?.textContent).toBe('Exported');
       expect(hydrated).not.toHaveBeenCalled();
       expect(hasStarted()).toBe(false);
 
       allowed = true;
-      await start();
+      await open();
       expect(hydrated).toHaveBeenCalledTimes(1);
       click();
       expect(clicked).toHaveBeenCalledWith('denied');
+      await followShellLink();
     }
   );
 
@@ -224,7 +286,7 @@ describe('bootstrap() over an exported page', () => {
     async path => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       window.history.replaceState(null, '', path);
-      await start();
+      await open();
       expect(document.querySelector('main')?.textContent).toContain(
         'Could not load'
       );
@@ -233,20 +295,19 @@ describe('bootstrap() over an exported page', () => {
 
   it('is claimed over a static page no route matches', async () => {
     window.history.replaceState(null, '', '/nothing-here');
-    await start();
+    await open();
     expect(document.querySelector('main')?.textContent).toBe('Exported');
     expect(hydrated).toHaveBeenCalledTimes(1);
   });
 
-  it('makes a second caller wait for the first', async () => {
-    const done = vi.fn();
-    const both = [start(), start()].map(p => p.then(done));
+  it('starts one app for several callers, and keeps none of them waiting', async () => {
+    await Promise.all([start(), start()]);
     await vi.waitFor(() => expect(release).toHaveLength(1));
-    await new Promise(r => setTimeout(r, 20));
-    expect(done).not.toHaveBeenCalled();
+    await start();
+    expect(isHydrated()).toBe(false);
 
     release[0]!();
-    await Promise.all(both);
+    await router().ready();
     expect(release).toHaveLength(1);
     expect(hydrated).toHaveBeenCalledTimes(1);
     click();

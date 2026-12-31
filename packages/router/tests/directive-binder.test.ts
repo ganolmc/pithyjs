@@ -62,6 +62,16 @@ describe('Directive Binder', () => {
   });
 
   describe('setGlobalRouter and getGlobalRouter', () => {
+    it('leaves links unbound when the global router is cleared', () => {
+      const link = document.createElement('a');
+      link.setAttribute('data-router-link', '');
+      link.href = '/';
+      container.append(link);
+
+      expect(() => setGlobalRouter(null as any)).not.toThrow();
+      expect(link.hasAttribute('data-router-bound')).toBe(false);
+    });
+
     // @codex:example pithy.router.directive-binding
     it('should return null before router is mounted', () => {
       expect(getGlobalRouter()).toBeNull();

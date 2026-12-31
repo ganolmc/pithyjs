@@ -13,6 +13,42 @@ import {
   type PrefetchStrategy,
 } from '../features/prefetch';
 import { isNavigationClick, shouldInterceptLink } from '../core/utils';
+import { ROUTER_LINK_ATTRS } from '../core/constants';
+
+type BoundLink = HTMLAnchorElement & { __routerLinkCleanup?: () => void };
+
+/** The links each router has bound, so that it can let go of them. */
+const boundLinks = new WeakMap<Router, Set<HTMLAnchorElement>>();
+
+/** The element each running router was mounted on. */
+const mountRoots = new WeakMap<Router, HTMLElement>();
+
+/** Stands for a root without holding it: a link may outlive the root. */
+const rootIds = new WeakMap<Element, object>();
+
+/** For an unbound link, the root id of the router it was bound to last. */
+const formerRoots = new WeakMap<HTMLAnchorElement, object>();
+
+/** @internal */
+export function setMountRoot(router: Router, root: HTMLElement): void {
+  mountRoots.set(router, root);
+  if (!rootIds.has(root)) rootIds.set(root, {});
+}
+
+/**
+ * Whether `link` was left behind in the root of another app. That root is
+ * often removed next, and a router that took the link would keep it in memory.
+ * A router mounted on the same root, or inside it, replaces that app.
+ * @internal
+ */
+export function isLeftBehind(link: HTMLAnchorElement, router: Router): boolean {
+  const id = formerRoots.get(link);
+  const root = mountRoots.get(router);
+  if (!id || !root) return false;
+  let former: Element | null = link;
+  while (former && rootIds.get(former) !== id) former = former.parentElement;
+  return !!former && !(former.contains(root) && root.contains(link));
+}
 
 /** @codexApi {"parent":"pithy.router.directives","name":"routerOutlet","stability":"experimental","signature":"(element: HTMLElement, router: Router) => void"} */
 /**
@@ -37,6 +73,10 @@ export function routerOutlet(element: HTMLElement, _router: Router): void {
 /**
  * Router link directive - enhances anchor tags with client-side navigation
  * Fixed to prevent URL changes when guards deny navigation
+ *
+ * The options last as long as `router`. A router that replaces it binds only
+ * links with `data-router-link`, with the options in their attributes; for any
+ * other link or option, call `routerLink()` again.
  */
 export function routerLink(
   element: HTMLAnchorElement,
@@ -73,7 +113,14 @@ export function routerLink(
     });
   };
 
+  // A link follows one router: a second binding replaces the first.
+  const target = element as BoundLink;
+  target.__routerLinkCleanup?.();
+  formerRoots.delete(element);
+  element.setAttribute(ROUTER_LINK_ATTRS.bound, 'true');
   element.addEventListener('click', onClick);
+  const links = boundLinks.get(router) ?? new Set();
+  boundLinks.set(router, links.add(element));
 
   // Subscribe to router state for active class management
   const unsubscribe = router.state().subscribe((state: RouterState) => {
@@ -108,11 +155,17 @@ export function routerLink(
   }
 
   // Store cleanup functions for later use
-  (
-    element as HTMLAnchorElement & { __routerLinkCleanup?: () => void }
-  ).__routerLinkCleanup = () => {
+  target.__routerLinkCleanup = () => {
+    delete target.__routerLinkCleanup;
+    element.removeAttribute(ROUTER_LINK_ATTRS.bound);
     element.removeEventListener('click', onClick);
+    links.delete(element);
     unsubscribe();
+    element.classList.remove(activeClass);
+    element.removeAttribute('aria-current');
+    const root = mountRoots.get(router);
+    const id = root && rootIds.get(root);
+    if (id) formerRoots.set(element, id);
 
     // Clean up prefetch registration
     if (prefetch !== 'none') {
@@ -135,6 +188,17 @@ export interface RouterLinkOptions {
   replace?: boolean;
 }
 
+/**
+ * Unbinds every link of a disposed router, and returns them.
+ * @internal
+ */
+export function releaseRouterLinks(router: Router): HTMLAnchorElement[] {
+  const links = [...(boundLinks.get(router) ?? [])];
+  for (const link of links) (link as BoundLink).__routerLinkCleanup?.();
+  mountRoots.delete(router);
+  return links;
+}
+
 /** @codexApi {"parent":"pithy.router.directives","name":"cleanupRouterDirectives","stability":"experimental","signature":"(element: HTMLElement) => void"} */
 /**
  * Cleanup router directive subscriptions
@@ -153,11 +217,7 @@ export function cleanupRouterDirectives(element: HTMLElement): void {
   }
 
   // Clean up router links
-  const linkCleanup = target.__routerLinkCleanup;
-  if (linkCleanup) {
-    linkCleanup();
-    delete target.__routerLinkCleanup;
-  }
+  target.__routerLinkCleanup?.();
 
   // Recursively clean up child elements
   const children = element.querySelectorAll('[data-router-outlet], a[href]');

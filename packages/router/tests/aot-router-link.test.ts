@@ -118,6 +118,8 @@ describe('@routerLink in AOT fragments', () => {
     // A second binding would overwrite the first one's cleanup and leak its
     // subscription, which would still clear aria-current here.
     inner.destroy();
+    expect(a.hasAttribute('aria-current')).toBe(false);
+    a.setAttribute('aria-current', 'page');
     await ctx.router.navigate('/');
     await waitForNavigation(ctx.router);
     expect(a.getAttribute('aria-current')).toBe('page');

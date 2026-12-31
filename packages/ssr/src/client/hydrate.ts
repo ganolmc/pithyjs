@@ -86,7 +86,6 @@ export function hydrate(App: Component, options: HydrateOptions): void {
   // The router fills the outlet only once the route's code has loaded, so the
   // exported content stays in it until then instead of going blank. An outlet
   // the app has already filled is live and stays as it is.
-  let keptExported = false;
   let shell: ReturnType<Component> | undefined;
   const mount = (app: ReturnType<Component>): void => {
     shell = app;
@@ -98,7 +97,6 @@ export function hydrate(App: Component, options: HydrateOptions): void {
     const next = outlet();
     if (next && next.childElementCount === 0 && !next.textContent?.trim()) {
       next.replaceChildren(...kept);
-      keptExported = kept.length > 0;
     }
   };
 
@@ -169,14 +167,14 @@ export function hydrate(App: Component, options: HydrateOptions): void {
   const reportFailure = (err: unknown): void =>
     console.error('[PithyJS SSR] onHydrated failed:', err);
 
-  if (!keptExported) {
+  if (!outletSelector) {
     signalHydrated();
     const result = onHydrated?.();
     if (isThenable(result)) result.then(undefined, reportFailure);
     return;
   }
 
-  // The exported content has no listeners, so a click on it would be lost.
+  // Until the router fills the outlet there is nothing live in it to click.
   // A callback that fails leaves it so: nothing is signalled, and the app may
   // be started again.
   const release = (): void => {

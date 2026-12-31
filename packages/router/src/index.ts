@@ -38,7 +38,12 @@ export {
 export * from './router/core/history';
 
 // Export router directives
-export * from './router/integration/directives';
+export {
+  routerOutlet,
+  routerLink,
+  cleanupRouterDirectives,
+  type RouterLinkOptions,
+} from './router/integration/directives';
 
 // Export directive binder for core integration
 export {

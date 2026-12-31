@@ -16,7 +16,13 @@
  */
 
 import { registerDirectiveBinder, type DirectiveBinder } from '@pithyjs/core';
-import { routerLink, routerOutlet, type RouterLinkOptions } from './directives';
+import {
+  isLeftBehind,
+  releaseRouterLinks,
+  routerLink,
+  routerOutlet,
+  type RouterLinkOptions,
+} from './directives';
 import {
   PREFETCH_STRATEGIES,
   type PrefetchStrategy,
@@ -47,10 +53,8 @@ const routerListeners = new Set<(router: Router) => void>();
 
 const UNBOUND_LINKS = `a[${ROUTER_LINK_ATTRS.link}]:not([${ROUTER_LINK_ATTRS.bound}])`;
 
-/** Binds one `@routerLink` anchor; the `data-router-bound` mark prevents double binding. */
+/** Binds one `@routerLink` anchor; the `data-router-bound` mark it gets prevents double binding. */
 function bindLink(element: HTMLAnchorElement, router: Router): void {
-  element.setAttribute(ROUTER_LINK_ATTRS.bound, 'true');
-
   const options: RouterLinkOptions = {
     activeClass:
       element.getAttribute(ROUTER_LINK_ATTRS.activeClass) ||
@@ -70,9 +74,9 @@ function bindLink(element: HTMLAnchorElement, router: Router): void {
  * (rendered before the router existed, so no binder pass saw them).
  */
 function bindExistingRouterLinks(router: Router): void {
-  document
-    .querySelectorAll<HTMLAnchorElement>(UNBOUND_LINKS)
-    .forEach(el => bindLink(el, router));
+  document.querySelectorAll<HTMLAnchorElement>(UNBOUND_LINKS).forEach(el => {
+    if (!isLeftBehind(el, router)) bindLink(el, router);
+  });
 }
 
 /**
@@ -116,7 +120,6 @@ const bindRouterDirectives: DirectiveBinder = (
             __routerLinkCleanup?: () => void;
           };
           target.__routerLinkCleanup?.();
-          delete target.__routerLinkCleanup;
         });
       }
     });
@@ -132,12 +135,12 @@ export function setGlobalRouter(router: Router): void {
 
   // Register our directive binder with core (idempotent - won't double-register)
   registerDirectiveBinder(bindRouterDirectives);
+  if (!router) return;
 
   // Scan the DOM for any unbound router links and bind them
   // This handles the case where links were rendered before the router was mounted
   bindExistingRouterLinks(router);
 
-  if (!router) return;
   for (const listener of [...routerListeners]) {
     // A listener called before this one may have stopped it.
     if (!routerListeners.has(listener)) continue;
@@ -146,6 +149,24 @@ export function setGlobalRouter(router: Router): void {
     } catch (error) {
       // We are inside `Router.mount`, which has yet to render the first route.
       console.error('[Router] A global router listener failed:', error);
+    }
+  }
+}
+
+/**
+ * Hands the links of a disposed router to the global one, or leaves them for
+ * the next. Only those: another live router keeps its own.
+ */
+export function releaseRouter(router: Router): void {
+  if (globalRouter === router) globalRouter = null;
+  for (const link of releaseRouterLinks(router)) {
+    if (
+      globalRouter &&
+      link.isConnected &&
+      link.matches(UNBOUND_LINKS) &&
+      !isLeftBehind(link, globalRouter)
+    ) {
+      bindLink(link, globalRouter);
     }
   }
 }

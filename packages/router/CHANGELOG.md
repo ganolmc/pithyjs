@@ -1,5 +1,15 @@
 # @pithyjs/router
 
+## 0.2.0-beta.34
+
+### Patch Changes
+
+- 8c17cab: `router.dispose()` clears the global router if it is still that one, so `getGlobalRouter()` returns `null` until another router mounts, and hands its `data-router-link` links to the router that replaces it, whether that one mounts before or after. A link inside the disposed router's root moves only to a router mounted on that root or inside it. Before, those links stayed with the disposed router: a click changed the URL and the page on screen stayed.
+
+  Disposing a router no longer silences route announcements for screen readers while another router is running.
+
+  A link follows one router at a time: calling `routerLink()` on a bound link replaces its binding, and `cleanupRouterDirectives()` lets another router bind it. Both clear its active class and `aria-current`. A replacing router reads a link's options from its attributes, so call `routerLink()` again for a link without `data-router-link`, or for options you passed in code.
+
 ## 0.2.0-beta.33
 
 ### Patch Changes

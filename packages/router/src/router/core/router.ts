@@ -48,7 +48,14 @@ import { viewTransitionManager } from '../features/ux/transitions';
 import { hmrManager } from '../integration/hmr';
 import { LinkInterceptor } from '../integration/link-interceptor';
 import { BrowserHistoryAdapter } from '../integration/history-adapter';
-import { setGlobalRouter } from '../integration/directive-binder';
+import {
+  releaseRouter,
+  setGlobalRouter,
+} from '../integration/directive-binder';
+import { setMountRoot } from '../integration/directives';
+
+/** Every router not yet disposed, oldest first. */
+const liveRouters: Router[] = [];
 
 /** @codexApi {"parent":"pithy.router.core","name":"Router","stability":"stable","signature":"class Router","description":"Core router class with navigation transaction state machine"} */
 /**
@@ -171,13 +178,6 @@ export class Router {
       });
     }
 
-    // Configure scroll/focus manager with a11y settings
-    scrollFocusManager.updateConfig({
-      liveRegion: {
-        enabled: this.config.a11y ?? true,
-      },
-    });
-
     this.routePatterns = navigablePatterns(routes);
 
     // Install global link interception once (if enabled)
@@ -199,6 +199,11 @@ export class Router {
       const key = this.config.windowKey || 'router';
       Reflect.set(window, key, this);
     }
+
+    // Last: a router that fails to start is never disposed, so it would stay
+    // in the list for ever.
+    Router.configureLiveRegion(this);
+    liveRouters.push(this);
   }
 
   /** @codexApi {"parent":"pithy.router.core","name":"state","stability":"stable","signature":"() => Signal<RouterState>","description":"Get current router state as a reactive signal"} */
@@ -346,6 +351,7 @@ export class Router {
     // Set the outlet as mounted element
     this.mountedElement = outlet;
     this.isMounted = true;
+    setMountRoot(this, rootElement);
 
     // Set mounted element on LoadingUIManager
     this.features.getLoadingUI().setMountedElement(outlet);
@@ -630,8 +636,10 @@ export class Router {
    * - Server-side rendering cleanup
    */
   public dispose(): void {
-    // 1. Clean up outlet manager (mounted components and disposers)
+    // 1. Clean up outlet manager (mounted components and disposers), and
+    // then the links that are left outside it
     this.outletManager.dispose();
+    releaseRouter(this);
 
     // 2. Remove popstate listener
     if (this.popstateListener) {
@@ -658,9 +666,9 @@ export class Router {
     this.linkInterceptor.uninstall();
 
     // 6. Clean up scroll/focus manager (including live region announcer)
-    scrollFocusManager.updateConfig({
-      liveRegion: { enabled: false },
-    });
+    const index = liveRouters.indexOf(this);
+    if (index !== -1) liveRouters.splice(index, 1);
+    Router.configureLiveRegion();
 
     // 7. Clean up view transition manager (remove injected styles)
     viewTransitionManager.cleanup();
@@ -681,6 +689,13 @@ export class Router {
     this._loaderData = null;
     runAll(this.accessorDisposers);
     this.accessorDisposers = [];
+  }
+
+  /** One live region serves every router: the newest one left decides. */
+  private static configureLiveRegion(newest = liveRouters.at(-1)): void {
+    scrollFocusManager.updateConfig({
+      liveRegion: { enabled: !!newest && (newest.config.a11y ?? true) },
+    });
   }
 
   // Memoized for every caller, so no caller's scope may own it: the first

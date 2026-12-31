@@ -48,14 +48,12 @@ export type BootstrapOptions = Omit<CoreBootstrapOptions, 'createRouter'>;
 // Implementation
 // =============================================================================
 
-/** The last app started here: a second caller waits for it, a restart replaces it. */
-let started:
-  | { router: ReturnType<typeof createRouter>; ready: Promise<boolean> }
-  | undefined;
+/** The router of the last app started here: a restart replaces it. */
+let started: ReturnType<typeof createRouter> | undefined;
 
 /** An app whose page never went live still has its router's listeners. */
 function disposeStarted(): void {
-  started?.router.dispose();
+  started?.dispose();
   started = undefined;
 }
 
@@ -98,7 +96,6 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
           '[pithy] bootstrap() called but app is already hydrated — skipping.'
         );
       }
-      await started?.ready;
       return;
     }
 
@@ -146,9 +143,9 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
           routes,
           (config.router ?? {}) as Parameters<typeof createRouter>[1]
         );
-        started = { router, ready: router.ready() };
+        started = router;
         router.mount(target);
-        return started.ready;
+        return router.ready();
       },
       onError: err => {
         // Log only — hydrate() owns the fallback remount and calls
@@ -161,9 +158,12 @@ export async function bootstrap(options: BootstrapOptions): Promise<void> {
         }
       },
     });
-    const live = await started?.ready;
-    if (import.meta.env?.DEV && live) {
-      console.log('[pithy] Hydrated and interactive');
+    // Not awaited: entries `await bootstrap()` at the top level, and a page's
+    // chunk may import the entry, so each would wait for the other for ever.
+    if (import.meta.env?.DEV) {
+      void started?.ready().then(live => {
+        if (live) console.log('[pithy] Hydrated and interactive');
+      });
     }
   } else {
     // ── Fresh mount — delegate to core ─────────────────────────────────
