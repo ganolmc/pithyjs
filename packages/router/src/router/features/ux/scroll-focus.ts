@@ -57,12 +57,13 @@ export class ScrollFocusManager {
     this.scrollMgr.scrollToTop(options);
   }
 
-  /** @codexApi {"parent":"pithy.router.scroll-focus","name":"scrollToAnchor","stability":"stable","signature":"(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean }) => Promise<void>"} */
+  /** @codexApi {"parent":"pithy.router.scroll-focus","name":"scrollToAnchor","stability":"stable","signature":"(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean; onScroll?: (target: Element) => void }) => Promise<void>"} */
   /**
    * Scroll to anchor with retry logic for CSS loading delays
    * Intelligently scrolls to hash anchors with retries for elements that may not be rendered yet.
    * Never animates under `prefers-reduced-motion: reduce`. `onTarget` runs once, before the scroll.
    * Stops without scrolling once `isCurrent` returns `false`.
+   * `onScroll` runs after each attempt, with the element it scrolled to.
    */
   async scrollToAnchor(
     hash: string,
@@ -72,6 +73,7 @@ export class ScrollFocusManager {
       behavior?: ScrollBehavior;
       onTarget?: (target: Element) => void;
       isCurrent?: () => boolean;
+      onScroll?: (target: Element) => void;
     }
   ): Promise<void> {
     return this.scrollMgr.scrollToAnchor(hash, options);
@@ -93,6 +95,13 @@ export class ScrollFocusManager {
    */
   focusAnchor(target: Element, origin: Element | null): boolean {
     return this.focusMgr.focusAnchor(target, origin);
+  }
+
+  /**
+   * @internal Used internally by the router during fragment navigation
+   */
+  isAutoFocusEnabled(): boolean {
+    return this.focusMgr.isAutoFocusEnabled();
   }
 
   /**

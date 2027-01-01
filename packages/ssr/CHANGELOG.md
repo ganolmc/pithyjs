@@ -1,5 +1,12 @@
 # @pithyjs/ssr
 
+## 0.2.0-beta.38
+
+### Patch Changes
+
+- Updated dependencies [200666a]
+  - @pithyjs/router@0.2.0-beta.35
+
 ## 0.2.0-beta.37
 
 ### Patch Changes

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T01:54:11.486Z",
+  "updatedAt": "2026-12-31T09:14:23.792Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -7735,7 +7735,7 @@
         "ux",
         "router"
       ],
-      "updated": "2026-12-27T21:45:18.442Z",
+      "updated": "2026-12-31T08:58:07.592Z",
       "related": [],
       "apis": [
         {
@@ -9330,7 +9330,7 @@
         "router",
         "navigation"
       ],
-      "updated": "2026-12-28T04:46:28.901Z",
+      "updated": "2026-12-31T08:58:07.593Z",
       "related": [],
       "apis": [
         {
@@ -9366,7 +9366,7 @@
         {
           "name": "scrollToAnchor",
           "stability": "stable",
-          "signature": "(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean }) => Promise<void>"
+          "signature": "(hash: string, options?: { delay?: number; retries?: number; behavior?: ScrollBehavior; onTarget?: (target: Element) => void; isCurrent?: () => boolean; onScroll?: (target: Element) => void }) => Promise<void>"
         },
         {
           "name": "scrollToTop",
@@ -9514,7 +9514,7 @@
       "title": "Fragment Focus and Scroll for One Navigation",
       "category": "runtime",
       "tags": [],
-      "updated": "2026-12-27T21:45:18.443Z",
+      "updated": "2026-12-31T08:58:07.593Z",
       "related": [],
       "apis": []
     },
@@ -10134,7 +10134,7 @@
         "history",
         "routing"
       ],
-      "updated": "2026-12-28T04:46:28.898Z",
+      "updated": "2026-12-31T08:58:07.588Z",
       "related": [],
       "apis": [
         {
@@ -10997,7 +10997,7 @@
         "outlets",
         "loaders"
       ],
-      "updated": "2026-12-31T01:54:10.955Z",
+      "updated": "2026-12-31T08:58:07.591Z",
       "related": [],
       "apis": [
         {
@@ -11204,7 +11204,7 @@
         "cleanup",
         "experimental"
       ],
-      "updated": "2026-12-28T04:46:28.900Z",
+      "updated": "2026-12-31T08:58:07.592Z",
       "related": [
         "pithy.router.core"
       ],
@@ -11222,7 +11222,7 @@
         {
           "name": "mountSegments",
           "stability": "experimental",
-          "signature": "(segmentChain: RouteSegmentChain[], navId: NavigationId, rootElement: HTMLElement, options?: { loaderData?: ResourceState | null; beforeBuild?: () => void; onCommit?: () => void; onUnchanged?: () => void }) => Promise<boolean>"
+          "signature": "(segmentChain: RouteSegmentChain[], navId: NavigationId, rootElement: HTMLElement, options?: { loaderData?: ResourceState | null; onQueued?: () => void; beforeBuild?: () => void; onCommit?: () => void; onUnchanged?: () => void }) => Promise<boolean>"
         },
         {
           "name": "outletFor",
@@ -11482,7 +11482,7 @@
         "router",
         "scroll-manager"
       ],
-      "updated": "2026-12-28T04:46:28.902Z",
+      "updated": "2026-12-31T08:58:07.594Z",
       "related": [],
       "apis": [
         {

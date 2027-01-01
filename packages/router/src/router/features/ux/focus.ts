@@ -103,6 +103,10 @@ export class FocusManager {
     return this.focusElement(target, { preventScroll: true });
   }
 
+  isAutoFocusEnabled(): boolean {
+    return this.config.autoFocus;
+  }
+
   /**
    * The focused element, inside open shadow roots too; `null` when it is `body`
    */

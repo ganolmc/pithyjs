@@ -1,5 +1,17 @@
 # @pithyjs/router
 
+## 0.2.0-beta.35
+
+### Patch Changes
+
+- 200666a: Tidy up after a fragment link whose target the page replaces (BUG-261).
+
+  - A click or key press also stops the second scroll, the one to a target that was replaced after the first scroll.
+  - A replacement hidden inside a scrollable panel is scrolled into view, vertically or sideways, also when it moves after the first scroll.
+  - The router lets go of the page's elements and its listeners when a navigation settles or is canceled, and on `router.dispose()`.
+  - With `a11y: false` or `autoFocus: false`, a replaced target is scrolled to again too, without focus.
+  - `scrollToAnchor()` takes an `onScroll` callback, which runs with the element after each scroll.
+
 ## 0.2.0-beta.34
 
 ### Patch Changes

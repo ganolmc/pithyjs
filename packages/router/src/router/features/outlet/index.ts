@@ -44,11 +44,13 @@ export class OutletManager {
   private disposals = 0;
   private forgets = 0;
 
-  /** @codexApi {"parent":"pithy.router.outlet","name":"mountSegments","stability":"experimental","signature":"(segmentChain: RouteSegmentChain[], navId: NavigationId, rootElement: HTMLElement, options?: { loaderData?: ResourceState | null; beforeBuild?: () => void; onCommit?: () => void; onUnchanged?: () => void }) => Promise<boolean>"} */
+  /** @codexApi {"parent":"pithy.router.outlet","name":"mountSegments","stability":"experimental","signature":"(segmentChain: RouteSegmentChain[], navId: NavigationId, rootElement: HTMLElement, options?: { loaderData?: ResourceState | null; onQueued?: () => void; beforeBuild?: () => void; onCommit?: () => void; onUnchanged?: () => void }) => Promise<boolean>"} */
   /**
    * Mount a route's segments: preload them (abortable, nothing on screen is
    * touched), then tear down what changed, build and commit as one turn that
    * a newer navigation cannot interrupt; that navigation replaces it next.
+   * `onQueued` runs before it waits for that turn: from then on it may commit
+   * even if a newer navigation starts.
    * `onCommit` runs when this mount's DOM is on screen, even if a newer
    * navigation is already pending. Returns whether this navigation is still
    * the active one.
@@ -59,6 +61,7 @@ export class OutletManager {
     rootElement: HTMLElement,
     options: {
       loaderData?: ResourceState | null;
+      onQueued?: () => void;
       beforeBuild?: () => void;
       onCommit?: () => void;
       onUnchanged?: () => void;
@@ -81,6 +84,7 @@ export class OutletManager {
       return false;
     }
 
+    options.onQueued?.();
     const release = await this.takeCommitTurn();
     const disposals = this.disposals;
     const forgets = this.forgets;

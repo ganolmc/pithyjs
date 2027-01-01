@@ -54,6 +54,7 @@ class ScrollManager {
     behavior?: ScrollBehavior;
     onTarget?: (target: Element) => void;
     isCurrent?: () => boolean;
+    onScroll?: (target: Element) => void;
   }): Promise<void>
   restoreFromHistory(options?: {
     behavior?: ScrollBehavior;

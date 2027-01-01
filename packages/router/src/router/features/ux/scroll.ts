@@ -42,11 +42,6 @@ export function findFragmentTarget(hash: string): Element | null {
   return target ?? document.getElementById(id);
 }
 
-export function startsInViewport(el: Element): boolean {
-  const { top } = el.getBoundingClientRect();
-  return top >= 0 && top <= window.innerHeight;
-}
-
 function prefersReducedMotion(): boolean {
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
@@ -92,6 +87,7 @@ export class ScrollManager {
       behavior?: ScrollBehavior;
       onTarget?: (target: Element) => void;
       isCurrent?: () => boolean;
+      onScroll?: (target: Element) => void;
     }
   ): Promise<void> {
     const delay = options?.delay ?? this.config.anchorDelay;
@@ -127,8 +123,10 @@ export class ScrollManager {
       if (!target.isConnected) target = findFragmentTarget(hash) ?? target;
       if (target.isConnected) {
         target.scrollIntoView({ behavior, block: 'start' });
+        options?.onScroll?.(target);
 
-        if (startsInViewport(target)) return;
+        const { top } = target.getBoundingClientRect();
+        if (top >= 0 && top <= window.innerHeight) return;
       }
 
       if (attempt < retries) {

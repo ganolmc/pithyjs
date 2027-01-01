@@ -833,9 +833,11 @@ export class Router {
 
   private async updateRouterState(
     updates: Partial<RouterState>,
-    entry?: CommittedEntry
+    entry?: CommittedEntry,
+    onQueued?: () => void
   ): Promise<boolean> {
     if (!this.mountedElement || updates.match === undefined) {
+      onQueued?.();
       this.routerState.set({ ...this.routerState(), ...updates });
       return true;
     }
@@ -864,7 +866,8 @@ export class Router {
         : this.routerState().loaderData,
       write,
       entry,
-      route
+      route,
+      onQueued
     );
     const settledStatus = ownStatus();
     if (!written && Object.keys(settledStatus).length > 0) {
@@ -909,7 +912,8 @@ export class Router {
     loaderData: ResourceState | null = this.routerState().loaderData,
     onLand?: () => void,
     entry?: CommittedEntry,
-    target: Partial<RouterState> = this.routerState()
+    target: Partial<RouterState> = this.routerState(),
+    onQueued?: () => void
   ): Promise<boolean> {
     if (!this.mountedElement || !target.match) {
       return false;
@@ -930,6 +934,7 @@ export class Router {
         this.mountedElement,
         {
           loaderData,
+          ...(onQueued && { onQueued }),
           beforeBuild: () => {
             if (entry) {
               this.historyManager.commitUrl(entry.href, entry.state, entry.seq);
@@ -1042,11 +1047,11 @@ export class Router {
    * Schedule focus management after route mount
    */
   private scheduleFocusManagement(navId: NavigationId): void {
-    if (this.config.a11y === false) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         if (this.pipeline.isStale(navId)) return;
         if (this.pipeline.keepsAnchorFocus(navId)) return;
+        if (this.config.a11y === false) return;
         scrollFocusManager.manageFocus({ preventScroll: true });
       });
     });
@@ -1078,8 +1083,9 @@ export class Router {
       // State mutation
       updateState: async (
         updates: Partial<RouterState>,
-        entry?: CommittedEntry
-      ) => await this.updateRouterState(updates, entry),
+        entry?: CommittedEntry,
+        onQueued?: () => void
+      ) => await this.updateRouterState(updates, entry, onQueued),
 
       // Router configuration
       config: this.config,

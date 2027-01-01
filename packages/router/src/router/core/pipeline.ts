@@ -52,7 +52,9 @@ export interface NavigationContext {
   // State mutation
   updateState: (
     updates: Partial<RouterState>,
-    entry?: CommittedEntry
+    entry?: CommittedEntry,
+    /** Runs before the mount waits for its turn to commit */
+    onQueued?: () => void
   ) => Promise<boolean>;
 
   // Router configuration
@@ -120,6 +122,10 @@ export class NavigationPipeline {
   private activeNavId: NavigationId = 0;
   private committedNavId: NavigationId = 0;
   private committedFocus: FragmentFocus | null = null;
+  /** The active navigation's, until its mount waits to commit */
+  private pendingFocus: FragmentFocus | null = null;
+  /** From then until each mount settles: a newer navigation may not stop it */
+  private readonly mountingFocuses = new Set<FragmentFocus>();
   private disposed = false;
   private activeTransaction: NavigationTransaction | null = null;
 
@@ -139,6 +145,8 @@ export class NavigationPipeline {
       return await this.run(path, options, context, focus);
     } finally {
       if (this.committedFocus !== focus) focus.end();
+      if (this.pendingFocus === focus) this.pendingFocus = null;
+      this.mountingFocuses.delete(focus);
     }
   }
 
@@ -153,6 +161,7 @@ export class NavigationPipeline {
     const navId = this.nextNavId++;
     const tx = this.createTransaction(navId, path);
     this.cancelActiveNavigation();
+    this.pendingFocus = focus;
     this.activeNavId = navId;
     this.activeTransaction = tx;
     // Clearing runs the loading view's cleanup, which may itself navigate.
@@ -212,6 +221,8 @@ export class NavigationPipeline {
             redirectOpts.source = 'programmatic';
             redirectOpts.replace = true;
           }
+          // The redirect goes on with this navigation's focus state.
+          this.pendingFocus = null;
           return this.run(
             guardRes.redirect.redirect,
             redirectOpts,
@@ -319,13 +330,18 @@ export class NavigationPipeline {
       this.activeTransaction.isActive = false;
       this.activeTransaction.abortController.abort();
     }
+    this.pendingFocus?.end();
+    this.pendingFocus = null;
   }
 
   /** @codexApi {"parent":"pithy.router.core.pipeline","name":"dispose","stability":"internal","signature":"dispose(): void"} */
   dispose(): void {
     this.cancelActiveNavigation();
     this.disposed = true;
+    for (const focus of this.mountingFocuses) focus.end();
+    this.mountingFocuses.clear();
     this.committedFocus?.end();
+    this.committedFocus = null;
   }
 
   /**
@@ -460,9 +476,13 @@ export class NavigationPipeline {
           isNavigating: false, // Navigation completes after mount
           activeNavigation: null,
         },
-        entry
+        entry,
+        () => {
+          if (this.pendingFocus === focus) this.pendingFocus = null;
+          this.mountingFocuses.add(focus);
+        }
       );
-      if (committed && navId > this.committedNavId) {
+      if (committed && !this.isStale(navId)) {
         this.committedNavId = navId;
         this.committedFocus?.end();
         this.committedFocus = focus;
@@ -504,9 +524,11 @@ export class NavigationPipeline {
         queueMicrotask(() => {
           requestAnimationFrame(() => {
             // The router's own pass may still run in the next frame.
-            requestAnimationFrame(() => focus.end());
-            if (context.config.a11y === false || this.isStale(navId)) return;
-            if (this.keepsAnchorFocus(navId)) {
+            requestAnimationFrame(() => focus.finish());
+            if (this.isStale(navId)) return;
+            const keepsFocus = this.keepsAnchorFocus(navId);
+            if (context.config.a11y === false) return;
+            if (keepsFocus) {
               scrollFocusManager.announceRouteChange();
             } else {
               scrollFocusManager.manageFocus({ preventScroll: true });
