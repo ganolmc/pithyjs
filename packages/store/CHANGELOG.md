@@ -1,5 +1,11 @@
 # @pithyjs/store
 
+## 0.2.0-beta.7
+
+### Patch Changes
+
+- 7f82ff3: `BrowserAdapter.saveIf()` with `keepBackup: false` now deletes the backup and the archived snapshot even when `expected` refuses the write. Before, a secret an earlier build left in one of those copies stayed there until the next write that was accepted.
+
 ## 0.2.0-beta.6
 
 ### Minor Changes

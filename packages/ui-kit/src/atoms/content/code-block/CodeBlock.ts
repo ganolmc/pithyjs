@@ -136,6 +136,8 @@ export interface CodeBlockProps {
   /** Prefix for the AI prompt copy
    *  (default: `"Explain this code:"`) */
   promptPrefix?: string;
+  /** Called after the "Copy code" button has put `code` on the clipboard */
+  onCopied?: () => void;
   /** Accessible label forwarded as `aria-label` on the root element */
   ariaLabel?: string;
 }
@@ -186,6 +188,7 @@ export function CodeBlock({
   showCopy = true,
   showCopyAsPrompt = true,
   promptPrefix = 'Explain this code:',
+  onCopied,
   ariaLabel,
 }: CodeBlockProps): {
   el: HTMLElement | DocumentFragment;
@@ -244,6 +247,7 @@ export function CodeBlock({
     successMessage: string;
     failureMessage: string;
     getPayload: () => string;
+    onCopied?: () => void;
   }): void => {
     const done = signal(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -273,6 +277,8 @@ export function CodeBlock({
             done.set(false);
             announcement.set('');
           }, COPY_FEEDBACK_MS);
+          // Last, because it may destroy this block, or throw.
+          if (copied) opts.onCopied?.();
         });
       },
     });
@@ -290,6 +296,7 @@ export function CodeBlock({
       successMessage: 'Copied to clipboard!',
       failureMessage: 'Copying is unavailable in this browser',
       getPayload: () => code,
+      onCopied,
     });
   }
 

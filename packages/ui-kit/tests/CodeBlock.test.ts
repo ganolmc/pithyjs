@@ -233,6 +233,57 @@ describe('<CodeBlock> Docs Component', () => {
       expect(writeText).toHaveBeenCalledWith(code);
     });
 
+    it('calls onCopied after a copy of the code that worked, and only then', async () => {
+      const onCopied = vi.fn();
+      const { container, destroy } = render({ code: 'x', onCopied });
+      const [copy, prompt] = container.querySelectorAll('button');
+      writeText.mockRejectedValueOnce(new Error('denied'));
+      copy.click();
+      await flushClipboard();
+      await flushClipboard();
+      prompt.click();
+      await flushClipboard();
+      expect(onCopied).not.toHaveBeenCalled();
+
+      copy.click();
+      await flushClipboard();
+      expect(onCopied).toHaveBeenCalledTimes(1);
+
+      copy.click();
+      destroy();
+      await flushClipboard();
+      expect(onCopied).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves no timer when onCopied destroys the block', async () => {
+      vi.useFakeTimers();
+      try {
+        const block: ReturnType<typeof render> = render({
+          code: 'x',
+          onCopied: () => block.destroy(),
+        });
+        const before = vi.getTimerCount();
+        getCopyBtn(block.container)!.click();
+        await flushClipboard();
+        expect(vi.getTimerCount()).toBe(before);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('has given its feedback by the time onCopied runs', async () => {
+      let label: string | null | undefined;
+      const { container } = render({
+        code: 'x',
+        onCopied: () => {
+          label = container.querySelector('button')?.getAttribute('aria-label');
+        },
+      });
+      getCopyBtn(container)!.click();
+      await flushClipboard();
+      expect(label).toBe('Copied to clipboard');
+    });
+
     it('hides copy button when showCopy=false', () => {
       const { container } = render({
         code: 'x',

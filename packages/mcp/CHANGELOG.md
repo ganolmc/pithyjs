@@ -1,5 +1,12 @@
 # @pithyjs/mcp
 
+## 0.1.0-beta.28
+
+### Patch Changes
+
+- Updated dependencies [8e55f96]
+  - @pithyjs/ui-kit@1.0.0-beta.52
+
 ## 0.1.0-beta.27
 
 ### Patch Changes

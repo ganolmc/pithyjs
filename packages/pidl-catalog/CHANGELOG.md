@@ -1,5 +1,11 @@
 # @pithyjs/pidl-catalog
 
+## 0.1.0-beta.27
+
+### Patch Changes
+
+- 8e55f96: `CodeBlock` has an `onCopied` callback. It runs after the "Copy code" button has put the code on the clipboard, not after a failed copy or a copy as an AI prompt.
+
 ## 0.1.0-beta.26
 
 ### Patch Changes

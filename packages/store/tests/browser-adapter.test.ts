@@ -96,6 +96,32 @@ describe('BrowserAdapter', () => {
       single.close();
     });
 
+    it('clears older copies without touching a refused primary when it keeps no backup', async () => {
+      const name = `pithy:test-refused-${dbCounter}-${Date.now()}`;
+      const rotating = new BrowserAdapter<TestState>(name);
+      await rotating.save({ count: 1, items: ['secret'] });
+      await rotating.save({ count: 2, items: [] });
+      await rotating.quarantine({
+        reason: 'invalid',
+        errors: [],
+        value: 'secret',
+      });
+      expect(await rotating.loadBackup()).toEqual({
+        count: 1,
+        items: ['secret'],
+      });
+      rotating.close();
+
+      const single = new BrowserAdapter<TestState>(name, { keepBackup: false });
+      const applied = await single.saveIf({ count: 3, items: [] }, () => false);
+
+      expect(applied).toBe(false);
+      expect(await single.load()).toEqual({ count: 2, items: [] });
+      expect(await single.loadBackup()).toBeNull();
+      expect(await single.loadQuarantine()).toBeNull();
+      single.close();
+    });
+
     it('passes an empty primary as undefined', async () => {
       const seen: unknown[] = [];
 

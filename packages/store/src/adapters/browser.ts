@@ -86,8 +86,8 @@ export interface BrowserAdapterOptions {
    *
    * Set `false` for stores holding secrets. The copy outlives whatever removed
    * the value from `current`, so a user who revokes a credential leaves it
-   * readable one key over; `save()` then also deletes any backup an earlier
-   * build wrote.
+   * readable one key over; `save()` and `saveIf()` then also delete any copy
+   * an earlier build wrote, even when `saveIf()` leaves the primary alone.
    */
   keepBackup?: boolean;
 }
@@ -183,11 +183,12 @@ export class BrowserAdapter<T> implements PersistenceAdapter<T> {
       const currentRequest = store.get(CURRENT_KEY);
       currentRequest.onsuccess = () => {
         const current: unknown = currentRequest.result;
-        if (!expected(current)) return;
         if (!this.keepBackup) {
           store.delete(BACKUP_KEY);
           store.delete(REJECTED_KEY);
-        } else if (current !== undefined) {
+        }
+        if (!expected(current)) return;
+        if (this.keepBackup && current !== undefined) {
           store.put(current, BACKUP_KEY);
         }
         store.put(state, CURRENT_KEY);

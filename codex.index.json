@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T09:14:23.792Z",
+  "updatedAt": "2027-01-02T00:59:33.683Z",
   "entries": [
     {
       "id": "pithy.design-system.typography.accessibility.diagnostics",
@@ -1787,7 +1787,7 @@
       "title": "<CodeBlock> Docs Component",
       "category": "feature",
       "tags": [],
-      "updated": "2026-10-12T00:30:31.393Z",
+      "updated": "2027-01-01T07:15:22.947Z",
       "related": [],
       "apis": [
         {
@@ -3464,7 +3464,7 @@
       "title": "Browser Persistence Adapter (IndexedDB)",
       "category": "feature",
       "tags": [],
-      "updated": "2026-11-27T21:50:54.192Z",
+      "updated": "2027-01-01T03:57:46.377Z",
       "related": [],
       "apis": [
         {

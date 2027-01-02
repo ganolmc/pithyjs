@@ -70,6 +70,12 @@
       "description": "Text prepended before the markdown-fenced code block when 'Copy as AI prompt' is clicked."
     },
     {
+      "name": "onCopied",
+      "label": "On copied",
+      "type": "() => void",
+      "description": "Called after the 'Copy code' button has put the code on the clipboard. Not called for a failed copy or for 'Copy as AI prompt'."
+    },
+    {
       "name": "ariaLabel",
       "label": "ARIA label",
       "editor": { "tab": "settings" },
